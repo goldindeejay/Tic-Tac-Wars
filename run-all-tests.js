@@ -1,0 +1,162 @@
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const BASE = __dirname;
+let passed = 0, failed = 0;
+const assert = (c, m) => c ? passed++ : (failed++, console.error('❌ ' + m));
+const byId = new Map(), ls = new Map();
+
+function makeEl(tag = 'div', id = '') {
+    const el = {
+        tagName: tag.toUpperCase(), id, className: '', children: new Array(), parentNode: null,
+        dataset: {}, style: {}, attributes: {}, listeners: {}, checked: false, disabled: false, value: '', _text: '', _html: '',
+        classList: { set: new Set(), add(...c) { c.forEach(x => this.set.add(x)); }, remove(...c) { c.forEach(x => this.set.delete(x)); }, toggle(c, f) { (f === undefined ? !this.set.has(c) : f) ? this.set.add(c) : this.set.delete(c); }, contains(c) { return this.set.has(c); } },
+        get textContent() { return this._text; }, set textContent(v) { this._text = String(v); },
+        get innerHTML() { return this._html; }, set innerHTML(v) { this._html = String(v); this._text = String(v).replace(/<[^>]*>/g, ''); if (v === '') this.children = new Array(); const ids = this._html.match(/id="([^"]+)"/g); if (ids) ids.forEach(s => { const k = s.slice(4, -1); if (!byId.has(k)) makeEl('input', k); }); },
+        appendChild(c) { c.parentNode = this; this.children.push(c); if (c.id) byId.set(c.id, c); return c; },
+        append(...n) { n.forEach(x => this.appendChild(x)); }, prepend(...n) { n.reverse().forEach(x => { x.parentNode = this; this.children.unshift(x); }); }, removeChild(c) { this.children = this.children.filter(x => x !== c); },
+        remove() { if (this.parentNode) this.parentNode.removeChild(this); if (this.id) byId.delete(this.id); },
+        insertAdjacentElement(_, c) { if (this.parentNode) this.parentNode.appendChild(c); if (c.id) byId.set(c.id, c); },
+        setAttribute(k, v) { this.attributes[k] = v; if (k === 'id') { this.id = v; byId.set(v, el); } }, removeAttribute(k) { delete this.attributes[k]; },
+        getBoundingClientRect() { return { left: 10, top: 10, width: 50, height: 50 }; },
+        addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || new Array()).push(fn); },
+        dispatchEvent(ev) { (this.listeners[ev.type] || new Array()).forEach(fn => fn(ev)); }, click() { this.dispatchEvent({ type: 'click', target: this }); },
+        closest(s) { return s === '.cell' && this.className.includes('cell') ? this : null; },
+        querySelector(s) { return this.querySelectorAll(s).at(0) || null; },
+        querySelectorAll(s) { const out = new Array(); const walk = n => n.children.forEach(c => { if ((s === '.cell' && c.className.includes('cell')) || (s === '.tutorial-dot' && c.className.includes('tutorial-dot')) || (s === '.series-btn' && c.className.includes('series-btn'))) out.push(c); else if (s.startsWith('.tutorial-step') && c.className.includes('tutorial-step') && c.dataset.step === s.replace(/\D/g, '')) out.push(c); walk(c); }); walk(this); return out; }
+    };
+    if (id) byId.set(id, el); return el;
+}
+
+const body = makeEl('body'), modeC = makeEl('div'), gameC = makeEl('div'), boardEl = makeEl('div'), cellC = makeEl('div', 'cell-container');
+modeC.className = 'mode-container'; gameC.className = 'game-container'; boardEl.className = 'game-board'; boardEl.appendChild(cellC);
+const statusEl = makeEl('div'), scoresEl = makeEl('div', 'scores-text'), errEl = makeEl('div', 'error-text'), diffC = makeEl('div'), symC = makeEl('div'), specO = makeEl('div');
+statusEl.className = 'status-text'; diffC.className = 'difficulty-container'; symC.className = 'symbol-container'; specO.className = 'special-fields-options';
+const playB = makeEl('button'), restB = makeEl('button'), menuB = makeEl('button'), helpB = makeEl('button');
+playB.className = 'play-button'; restB.className = 'restart-button'; menuB.className = 'menu-button'; helpB.className = 'help-button';
+
+const modeBtns = new Array('computer', 'human').map((id, i) => { const b = makeEl('button', id); b.className = 'mode-button' + (i === 0 ? ' active' : ''); return b; });
+const diffBtns = new Array('easy', 'middle', 'hard', 'adaptive').map((id, i) => { const b = makeEl('button', id); b.className = 'difficulty-button' + (i === 1 ? ' active' : ''); return b; });
+const sizeBtns = new Array('size-3', 'size-5', 'size-7').map((id, i) => { const b = makeEl('button', id); b.className = 'board-size-button' + (i === 0 ? ' active' : ''); return b; });
+const symBtns = new Array('X', 'O').map((s, i) => { const b = makeEl('button'); b.textContent = s; b.className = 'symbol-button' + (i === 0 ? ' active' : ''); return b; });
+const toggles = new Array('special-fields-toggle', 'bomb-fields-toggle', 'shield-fields-toggle', 'swap-fields-toggle', 'wild-fields-toggle').map(id => makeEl('input', id));
+const tutC = makeEl('div'), tutDots = makeEl('div'), tutPrev = makeEl('button'), tutNext = makeEl('button'), tutClose = makeEl('button'), tutSteps = new Array();
+tutC.className = 'tutorial-container'; tutDots.className = 'tutorial-dots'; tutPrev.className = 'tutorial-prev'; tutNext.className = 'tutorial-next'; tutClose.className = 'tutorial-close';
+for (let i = 1; i <= 12; i++) { const s = makeEl('div'); s.className = 'tutorial-step' + (i === 1 ? ' active' : ''); s.dataset.step = String(i); tutC.appendChild(s); tutSteps.push(s); }
+tutC.append(tutDots, tutPrev, tutNext, tutClose);
+const legC = makeEl('div'), legClose = makeEl('button'); legC.className = 'legend-container'; legClose.className = 'legend-close'; legC.appendChild(legClose);
+modeC.append(diffC, symC, specO, makeEl('div', 'playerNamesContainer'), makeEl('input', 'player1Name'), makeEl('input', 'player2Name'), errEl, playB, makeEl('span', 'ai-memory-count'), makeEl('button', 'ai-memory-reset'), makeEl('div', 'ai-memory-bar'), ...modeBtns, ...diffBtns, ...sizeBtns, ...symBtns, ...toggles);
+gameC.append(statusEl, boardEl, restB, menuB, helpB, scoresEl); body.append(modeC, gameC, tutC, legC);
+
+const docListeners = {}, selMap = { '.mode-button': modeBtns, '.mode-button.active': modeBtns.filter(b => b.classList.contains('active')), '.difficulty-button': diffBtns, '.difficulty-button.active': diffBtns.filter(b => b.classList.contains('active')), '.board-size-button': sizeBtns, '.board-size-button.active': sizeBtns.filter(b => b.classList.contains('active')), '.symbol-button': symBtns, '.symbol-button.active': symBtns.filter(b => b.classList.contains('active')), '.tutorial-step': tutSteps, '.tutorial-step.active': tutSteps.filter(x => x.classList.contains('active')), '.mode-container': new Array(modeC), '.game-container': new Array(gameC), '.game-board': new Array(boardEl), '.status-text': new Array(statusEl), '.play-button': new Array(playB), '.restart-button': new Array(restB), '.menu-button': new Array(menuB), '.help-button': new Array(helpB), '.difficulty-container': new Array(diffC), '.symbol-container': new Array(symC), '.special-fields-options': new Array(specO), '.tutorial-container': new Array(tutC), '.legend-container': new Array(legC), '.tutorial-prev': new Array(tutPrev), '.tutorial-next': new Array(tutNext), '.tutorial-close': new Array(tutClose), '.tutorial-dots': new Array(tutDots), '.legend-close': new Array(legClose) };
+const document = { body, head: makeEl('head'), getElementById: id => byId.get(id) || null, createElement: tag => makeEl(tag), createElementNS: (_, tag) => makeEl(tag), addEventListener: (ev, fn) => { (docListeners[ev] = docListeners[ev] || new Array()).push(fn); }, dispatchEvent: ev => { (docListeners[ev.type] || new Array()).forEach(fn => fn(ev)); }, querySelector: s => document.querySelectorAll(s).at(0) || null, querySelectorAll: s => selMap[s] || new Array() };
+const win = { document, localStorage: { getItem: k => ls.has(k) ? ls.get(k) : null, setItem: (k, v) => ls.set(k, String(v)), removeItem: k => ls.delete(k) }, AudioContext: class { constructor() { this.currentTime = 0; this.state = 'running'; this.destination = {}; } resume() {} createOscillator() { return { type: '', frequency: { setValueAtTime() {} }, connect() {}, disconnect() {}, start() {}, stop() {} }; } createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; } }, setTimeout: fn => { fn(); return 1; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: class {}, confirm: () => true, safeParticlesLoad() {}, triggerParticleEffect() {}, triggerExplosionEffect() {}, triggerShieldEffect() {}, triggerSwapEffect() {}, triggerWildEffect() {} };
+win.window = win; const ctx = vm.createContext(win);
+
+const html = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
+new Array('ai-engine.js', 'comeback-system.js', 'audio-stats.js', 'special-field-logic.js', 'board-manager.js', 'ui-controller.js', 'tournament-timer.js', 'menu-controller.js', 'effects.js', 'game-logic.js').forEach(f => { assert(fs.existsSync(path.join(BASE, f)) && html.includes(`src="${f}"`), `Datei: ${f}`); vm.runInContext(fs.readFileSync(path.join(BASE, f), 'utf8').replace(/^const (TicTac\w+)/gm, 'window.$1'), ctx, { filename: f }); });
+for (let s = 1; s <= 12; s++) assert(html.includes(`data-step="${s}"`), `Tutorial ${s}`);
+
+const bm = ctx.TicTacBoardManager;
+new Array(3, 5, 7).forEach(sz => { const gs = { boardSize: sz, requiredToWin: sz, currentPlayer: 'X', board: Array(sz * sz).fill(''), combinationArray: new Array() }; for (let c = 0; c < sz - 1; c++) gs.board.splice(c, 1, 'X'); assert(bm.checkWinner(gs) === '', `${sz}x${sz} noch kein Sieg`); gs.board.splice(sz - 1, 1, 'X'); assert(bm.checkWinner(gs) === 'X', `${sz}x${sz} Sieg bei ${sz}`); });
+
+const ai = ctx.TicTacAI; ai.clearMemory();
+const aiS = { boardSize: 3, requiredToWin: 3, difficulty: 'adaptive', computerSymbol: 'O', playerSymbol: 'X', board: new Array('X', 'X', '', 'O', '', '', '', '', ''), specialFields: { enabled: false } };
+assert(ai.chooseMove(aiS, () => bm.checkWinner(aiS), p => bm.checkWinnerForPlayer(aiS, p)) === 2, 'KI blockiert Sieg');
+assert(ai.learnFromOutcome('ai_win') === 1 && ai.getMemorySize() === 1, 'KI speichert Gelerntes');
+
+
+const mockUI = { cellContainer: cellC, statusText: statusEl, gameContainer: gameC };
+for (let i = 0; i < 25; i++) { const c = document.createElement('div'); c.className = 'cell'; c.dataset.index = String(i); cellC.appendChild(c); }
+const sState = { boardSize: 5, requiredToWin: 5, currentPlayer: 'X', board: new Array('X', '', 'O', '', 'X').concat(Array(20).fill('')), specialFields: { enabled: true, shiftEnabled: true, shiftFields: new Array(0), shieldEnabled: true, shieldFields: new Array(2), bombEnabled: true, bombFields: new Array(1), cornerFields: new Array(), swapFields: new Array(), wildFields: new Array(), crossFields: new Array(), diagonalFields: new Array() }, activeSpecialEffects: { shield: 2, shieldOwner: 'O', extraTurn: false, swapMode: false, swapFirstCell: null } };
+vm.runInContext('globalThis.originalRandom = Math.random; Math.random = () => 0.1;', ctx);
+ctx.TicTacSpecialFieldLogic.activateShiftField({ gameState: sState, ui: mockUI, consumeSpecialField: (i, t) => bm.consumeSpecialField(sState, mockUI, i, t), isSpecialFieldType: (i, t) => bm.isSpecialFieldType(sState, i, t), showSpecialEffectIndicator() {}, removeSpecialEffectIndicator() {}, checkGameStateAfterSpecialEffect() {}, checkForExtraMoveAndContinue() {} }, 0);
+vm.runInContext('Math.random = originalRandom;', ctx);
+assert(sState.board.at(0) === '' && sState.board.at(1) === 'X' && sState.board.at(2) === 'O', 'Shift: X rutscht bis vor Schild');
+assert(!sState.specialFields.bombFields.includes(1), 'Shift: Überrollte Bombe verbraucht');
+
+tutC.style.display = 'flex';
+ctx.TicTacUIController.showTutorialStep({ tutorialContainer: tutC, tutorialSteps: tutSteps, tutorialDots: tutDots, tutorialPrev: tutPrev, tutorialNext: tutNext }, 1);
+assert(tutPrev.style.display === 'none', 'Tutorial: Zurück-Button auf Schritt 1 unsichtbar');
+document.dispatchEvent({ type: 'keydown', key: 'ArrowRight' });
+assert(tutPrev.style.display === 'inline-block', 'Tutorial: Pfeil-Rechts zeigt Zurück-Button');
+document.dispatchEvent({ type: 'keydown', key: 'Escape' });
+assert(tutC.style.display === 'none', 'Tutorial: Escape schließt Fenster');
+
+const tourneyS = { scores: { player: 2, computer: 0, ties: 0 }, player1Name: 'Spieler', player2Name: 'Computer' };
+ctx.TicTacTournamentTimer.injectMenuOptions(() => {});
+ctx.TicTacTournamentTimer.setSeriesTarget(2);
+assert(ctx.TicTacTournamentTimer.checkSeriesWinner(tourneyS, statusEl) === true, 'Turnier: Best of 3 erkennt Sieger');
+
+
+let swapContinued = false;
+ctx.TicTacSpecialFieldLogic.performSwap({ gameState: sState, ui: mockUI, delays: { animationDelay: 10 }, showSpecialEffectIndicator() {}, removeSpecialEffectIndicator() {}, checkGameStateAfterSpecialEffect() {}, checkForExtraMoveAndContinue() { swapContinued = true; } }, 1, 2);
+assert(sState.board.at(1) === 'O' && sState.board.at(2) === 'X' && swapContinued === true, 'Swap: Tausch & anschließende Zugfreigabe laufen fehlerfrei durch');
+
+
+const mState = { boardSize: 3, requiredToWin: 3, currentPlayer: 'X', board: new Array('X', '', '', '', '', '', '', '', ''), specialFields: { enabled: true, mirrorEnabled: true, mirrorFields: new Array(0), cornerFields: new Array(), bombFields: new Array(), shieldFields: new Array(), swapFields: new Array(), wildFields: new Array(), crossFields: new Array(), diagonalFields: new Array(), shiftFields: new Array() }, activeSpecialEffects: { shield: null } };
+vm.runInContext('globalThis.originalRandom = Math.random; Math.random = () => 0.1;', ctx);
+ctx.TicTacSpecialFieldLogic.activateMirrorField({ gameState: mState, ui: mockUI, consumeSpecialField: (i, t) => bm.consumeSpecialField(mState, mockUI, i, t), isAnySpecialField: () => false, showSpecialEffectIndicator() {}, removeSpecialEffectIndicator() {}, checkGameStateAfterSpecialEffect() {}, checkForExtraMoveAndContinue() {} }, 0, 'X');
+vm.runInContext('Math.random = originalRandom;', ctx);
+assert(mState.board.at(8) === 'X', 'Spiegelfeld: Kopiert X von Index 0 punktgespiegelt auf Index 8');
+
+// Regression tests for state-key collisions and alpha-beta transposition bounds.
+ai.clearMemory();
+const makeState = board => ({ boardSize: 3, requiredToWin: 3, difficulty: 'adaptive',
+    computerSymbol: 'O', playerSymbol: 'X', currentPlayer: 'O', board,
+    specialFields: { enabled: false } });
+const record = state => {
+    const move = ai.chooseMove(state, () => bm.checkWinner(state), p => bm.checkWinnerForPlayer(state, p));
+    ai.learnFromOutcome('ai_win');
+    return move;
+};
+// Same sequence of occupied symbols, same forced move, but different empty cells.
+const stateA = makeState(['X','X','','O','','','','','']);
+const stateB = makeState(['X','X','','','O','','','','']);
+assert(record(stateA) === 2 && record(stateB) === 2 && ai.getMemorySize() === 2,
+    'Regression: separate learning keys for distinct board positions');
+assert(JSON.parse(ls.get('tictacwars_ai_memory_v2') || '{}') &&
+    Object.keys(JSON.parse(ls.get('tictacwars_ai_memory_v2') || '{}')).length === 2,
+    'Regression: new memory format saved separately');
+ai.clearMemory();
+// Reference minimax without pruning/caching. The engine is optimal for classical 3x3 games.
+const lines = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const winner = b => { for (const [a,c,d] of lines) if (b[a] && b[a] === b[c] && b[a] === b[d]) return b[a]; return b.every(Boolean) ? 'Tie' : ''; };
+const referenceMemo = new Map();
+function reference(b, turn) {
+    const key = JSON.stringify([b,turn]);
+    if (referenceMemo.has(key)) return referenceMemo.get(key);
+    const w = winner(b);
+    if (w) return w === 'O' ? 1 : w === 'X' ? -1 : 0;
+    const values = [];
+    for (let i=0;i<9;i++) if (!b[i]) { b[i]=turn; values.push(reference(b,turn==='O'?'X':'O')); b[i]=''; }
+    const val = turn === 'O' ? Math.max(...values) : Math.min(...values);
+    referenceMemo.set(key,val); return val;
+}
+const visited = new Set(); let checked = 0, mismatches = 0;
+function enumerate(b, turn) {
+    const key=JSON.stringify([b,turn]); if(visited.has(key)||winner(b)) return; visited.add(key);
+    if(turn==='O') {
+        const state=makeState([...b]);state.difficulty='hard';
+        const move=ai.chooseMove(state,()=>bm.checkWinner(state),p=>bm.checkWinnerForPlayer(state,p));
+        const expected=reference([...b],'O');
+        if(move<0 || b[move]!=='' || JSON.stringify(state.board)!==JSON.stringify(b)) mismatches++;
+        else { b[move]='O'; if(reference(b,'X')!==expected) mismatches++; b[move]=''; }
+        checked++;
+    }
+    for(let i=0;i<9;i++) if(!b[i]) {b[i]=turn;enumerate(b,turn==='O'?'X':'O');b[i]='';}
+}
+enumerate(Array(9).fill(''),'X');
+assert(checked > 2000 && mismatches===0, `Regression: classical 3x3 AI optimal in ${checked} positions (${mismatches} mismatches)`);
+console.log(`Reference minimax: ${checked} positions, ${mismatches} mismatches`);
+const mirrorChoice = makeState(Array(9).fill(''));
+mirrorChoice.difficulty = 'hard';
+mirrorChoice.specialFields = { enabled: true, mirrorFields: [0] };
+assert(ai.chooseMove(mirrorChoice, () => bm.checkWinner(mirrorChoice), p => bm.checkWinnerForPlayer(mirrorChoice, p)) === 0,
+    'Regression: mirror field counted as special in AI evaluation');
+const unsafeName = '<img src=x onerror=alert(1)>';
+const unsafeStatus = makeEl('div');
+ctx.TicTacTournamentTimer.setSeriesTarget(2);
+ctx.TicTacTournamentTimer.checkSeriesWinner({scores:{player:2,computer:0,ties:0},player1Name:unsafeName,player2Name:'O'},unsafeStatus);
+assert(unsafeStatus.textContent.includes(unsafeName) && !unsafeStatus.innerHTML.includes('<img'), 'Regression: tournament player names rendered as text');
+
+console.log(`\n📊 TESTERGEBNIS: ${passed} bestanden | ${failed} fehlgeschlagen`);
+if (failed > 0) process.exit(1);
