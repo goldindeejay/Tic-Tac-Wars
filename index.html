@@ -37,6 +37,9 @@
                     <button id="easy" class="difficulty-button">Leicht</button>
                     <button id="middle" class="difficulty-button active">Mittel</button>
                     <button id="hard" class="difficulty-button">Schwer</button>
+                <button id="adaptive" class="difficulty-button">Lernende KI 🧠</button>
+            </div>
+            <div id="ai-memory-bar" style="text-align:center; margin-top:10px; font-size:0.88rem; color:#8d99ae;">🧠 KI-Gedächtnis: <span id="ai-memory-count">0</span> gelernte Stellungen <button id="ai-memory-reset" type="button" style="margin-left:8px; padding:3px 10px; font-size:0.8rem; border-radius:6px; border:1px solid #ff9900; background:#0f3460; color:#fff; cursor:pointer;">Zurücksetzen</button>
                 </div>
             </div>
             
@@ -49,7 +52,7 @@
                 </div>
             </div>
             
-            <div class="mode-section">
+            <div class="mode-section symbol-container">
                 <div class="mode-title">Dein Symbol</div>
                 <div class="symbol-buttons">
                     <button class="symbol-button active">X</button>
@@ -73,25 +76,25 @@
                             <input type="checkbox" id="bomb-fields-toggle">
                             <span class="slider round"></span>
                         </label>
-                        <span class="toggle-label">Bombenfelder</span>
+                        <span class="toggle-label">Bombenfelder (💣)</span>
                     </div>
-                    <div class="special-field-description">Entfernt alle Symbole in einem 3x3-Bereich.</div>
+                    <div class="special-field-description">Entfernt alle Symbole in einem 3x3-Bereich (75 % Zündchance).</div>
                     
                     <div class="special-field-option">
                         <label class="switch">
                             <input type="checkbox" id="shield-fields-toggle">
                             <span class="slider round"></span>
                         </label>
-                        <span class="toggle-label">Schildfelder</span>
+                        <span class="toggle-label">Schildfelder (🛡️)</span>
                     </div>
-                    <div class="special-field-description">Schützt vor Bomben und anderen negativen Effekten.</div>
+                    <div class="special-field-description">Schützt das Feld dauerhaft und neutralisiert zusätzlich den nächsten gegnerischen Spezialeffekt.</div>
                     
                     <div class="special-field-option">
                         <label class="switch">
                             <input type="checkbox" id="swap-fields-toggle">
                             <span class="slider round"></span>
                         </label>
-                        <span class="toggle-label">Tauschfelder</span>
+                        <span class="toggle-label">Tauschfelder (🔄)</span>
                     </div>
                     <div class="special-field-description">Tauscht zwei Felder miteinander.</div>
                     
@@ -100,9 +103,9 @@
                             <input type="checkbox" id="wild-fields-toggle">
                             <span class="slider round"></span>
                         </label>
-                        <span class="toggle-label">Jokerfelder</span>
+                        <span class="toggle-label">Jokerfelder (🃏)</span>
                     </div>
-                    <div class="special-field-description">Zählt als beliebiges Symbol für Gewinnkombinationen.</div>
+                    <div class="special-field-description">Übernimmt mit 65 % Chance ein ungeschütztes gegnerisches Feld und wandelt es in dein Symbol um.</div>
                     
                     <!-- Neue Spezialfelder werden dynamisch hinzugefügt -->
                 </div>
@@ -119,6 +122,7 @@
             <div id="error-text"></div>
             
             <button class="play-button">Starte das Spiel</button>
+            <button class="tutorial-button" style="display: block; margin: 12px auto 0 auto;">Tutorial</button>
         </div>
         
         <!-- Spielbereich -->
@@ -132,7 +136,8 @@
             <div class="game-controls">
                 <button class="restart-button">Neues Spiel</button>
                 <button class="menu-button">Zurück zum Menü</button>
-                <button class="help-button">Hilfe</button>
+                <button class="help-button">Legende</button>
+                <button class="tutorial-button">Tutorial</button>
             </div>
             
             <div id="scores-text"></div>
@@ -147,12 +152,12 @@
                 <div class="tutorial-step" data-step="1">
                     <h3>Grundregeln</h3>
                     <p>Tic-Tac-Wars ist eine erweiterte Version des klassischen Tic-Tac-Toe. Ziel ist es, eine Reihe deiner Symbole zu bilden.</p>
-                    <p>Bei 3x3-Feldern benötigst du 3 in einer Reihe, bei 5x5-Feldern 4 in einer Reihe und bei 7x7-Feldern 5 in einer Reihe.</p>
+                    <p>Bei 3x3-Feldern benötigst du 3 in einer Reihe, bei 5x5-Feldern 5 in einer Reihe und bei 7x7-Feldern 7 in einer Reihe.</p>
                 </div>
                 
                 <div class="tutorial-step" data-step="2">
                     <h3>Spielbeginn</h3>
-                    <p>Zu Beginn jedes Spiels wird zufällig bestimmt, wer den ersten Zug macht - du oder der Computer. Die Wahrscheinlichkeit beträgt jeweils 50%.</p>
+                    <p>Zu Beginn jedes Spiels wird per Zufall (50 %) bestimmt, welcher Spieler oder ob der Computer den ersten Zug macht.</p>
                 </div>
                 
                 <div class="tutorial-step" data-step="3">
@@ -162,13 +167,13 @@
                 
                 <div class="tutorial-step" data-step="4">
                     <h3>Bombenfelder</h3>
-                    <p>Bombenfelder entfernen bei Aktivierung alle Symbole in einem 3x3-Bereich um das Feld herum.</p>
+                    <p>Bombenfelder zünden mit 75 % Chance und entfernen alle ungeschützten Symbole im 3x3-Umfeld.</p>
                     <div class="field-example bomb-field-example">💣</div>
                 </div>
                 
                 <div class="tutorial-step" data-step="5">
                     <h3>Schildfelder</h3>
-                    <p>Schildfelder schützen vor Bomben und anderen negativen Effekten.</p>
+                    <p>Schildfelder schützen das eigene Feld vor Bomben, Tausch, Joker & Shift und neutralisieren zusätzlich den nächsten gegnerischen Spezialeffekt.</p>
                     <div class="field-example shield-field-example">🛡️</div>
                 </div>
                 
@@ -180,25 +185,42 @@
                 
                 <div class="tutorial-step" data-step="7">
                     <h3>Jokerfelder</h3>
-                    <p>Jokerfelder zählen als beliebiges Symbol für Gewinnkombinationen.</p>
+                    <p>Jokerfelder übernehmen mit 65 % Chance ein ungeschütztes gegnerisches Feld und wandeln es in dein Symbol um.</p>
                     <div class="field-example wild-field-example">🃏</div>
                 </div>
                 
                 <div class="tutorial-step" data-step="8">
                     <h3>Kreuzfelder</h3>
-                    <p>Kreuzfelder setzen bei Aktivierung in alle horizontalen und vertikalen Richtungen ein Symbol.</p>
+                    <p>Kreuzfelder besetzen mit 85 % Chance die vier benachbarten freien Felder oben, unten, links und rechts.</p>
                     <div class="field-example cross-field-example">➕</div>
                 </div>
                 
                 <div class="tutorial-step" data-step="9">
                     <h3>Diagonalfelder</h3>
-                    <p>Diagonalfelder setzen bei Aktivierung in alle diagonalen Richtungen ein Symbol.</p>
+                    <p>Diagonalfelder besetzen mit 85 % Chance die vier diagonal benachbarten freien Felder.</p>
                     <div class="field-example diagonal-field-example">✖️</div>
                 </div>
                 
                 <div class="tutorial-step" data-step="10">
+                    <h3>Shift-Felder</h3>
+                    <p>Shift-Felder schieben mit 80 % Chance alle ungeschützten Symbole der aktuellen Reihe nach rechts zusammen. Schildfelder wirken als feste Blocker.</p>
+                    <div class="field-example">⏩</div>
+                </div>
+                
+                <div class="tutorial-step" data-step="11">
+                    <h3>Spiegelfelder</h3>
+                    <p>Spiegelfelder kopieren dein Symbol mit 70 % Chance zusätzlich auf das gegenüberliegende, punktgespiegelte freie Feld.</p>
+                    <div class="field-example">🪞</div>
+                </div>
+                <div class="tutorial-step" data-step="12">
+                    <h3>Eckfelder</h3>
+                    <p>Die vier Ecken des Spielfelds sind besondere Bonusfelder: Wer sie zuerst besetzt, erhält einmalig einen direkten Extrazug.</p>
+                    <div class="field-example">⭐</div>
+                </div>
+                
+                <div class="tutorial-step" data-step="13">
                     <h3>Hilfe-Button</h3>
-                    <p>Über den Hilfe-Button kannst du jederzeit diese Informationen abrufen.</p>
+                    <p>Über den Button „Legende“ unter dem Spielfeld kannst du alle Feldtypen jederzeit nachschlagen.</p>
                     <p>Viel Spaß beim Spielen!</p>
                 </div>
                 
@@ -213,15 +235,16 @@
         
         <!-- Legende für Spezialfelder -->
         <div class="legend-container">
+            <div class="legend-panel">
             <h2>Feldtypen-Legende</h2>
             <div class="legend-content">
                 <div class="legend-item">
                     <div class="legend-symbol bomb-symbol">💣</div>
-                    <div class="legend-description">Bombenfeld: Entfernt alle Symbole in einem 3x3-Bereich.</div>
+                    <div class="legend-description">Bombenfeld: Entfernt alle Symbole in einem 3x3-Bereich (75 % Zündchance).</div>
                 </div>
                 <div class="legend-item">
                     <div class="legend-symbol shield-symbol">🛡️</div>
-                    <div class="legend-description">Schildfeld: Schützt vor Bomben und anderen negativen Effekten.</div>
+                    <div class="legend-description">Schildfeld: Schützt das Feld dauerhaft und neutralisiert zusätzlich den nächsten gegnerischen Spezialeffekt.</div>
                 </div>
                 <div class="legend-item">
                     <div class="legend-symbol swap-symbol">🔄</div>
@@ -229,15 +252,23 @@
                 </div>
                 <div class="legend-item">
                     <div class="legend-symbol wild-symbol">🃏</div>
-                    <div class="legend-description">Jokerfeld: Zählt als beliebiges Symbol für Gewinnkombinationen.</div>
+                    <div class="legend-description">Jokerfeld: Übernimmt mit 65 % Chance ein ungeschütztes gegnerisches Feld und wandelt es in dein Symbol um.</div>
                 </div>
                 <div class="legend-item">
                     <div class="legend-symbol cross-symbol">➕</div>
-                    <div class="legend-description">Kreuzfeld: Setzt in alle horizontalen und vertikalen Richtungen ein Symbol.</div>
+                    <div class="legend-description">Kreuzfeld: Setzt das Symbol mit 85 % Chance auf die direkt benachbarten Felder oben, unten, links und rechts.</div>
                 </div>
                 <div class="legend-item">
                     <div class="legend-symbol diagonal-symbol">✖️</div>
-                    <div class="legend-description">Diagonalfeld: Setzt in alle diagonalen Richtungen ein Symbol.</div>
+                    <div class="legend-description">Diagonalfeld: Setzt das Symbol mit 85 % Chance auf die vier direkt diagonal benachbarten Felder.</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-symbol">⏩</div>
+                    <div class="legend-description">Shift-Feld: Schiebt mit 80 % Chance alle ungeschützten Symbole der aktuellen Reihe nach rechts zusammen (Schildfelder blockieren).</div>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-symbol">🪞</div>
+                    <div class="legend-description">Spiegelfeld: Kopiert dein gesetztes Symbol mit 70 % Chance zusätzlich auf das gegenüberliegende, punktgespiegelte freie Feld.</div>
                 </div>
                 <div class="legend-item">
                     <div class="legend-symbol corner-symbol">⭐</div>
@@ -245,13 +276,23 @@
                 </div>
             </div>
             <button class="legend-close">Schließen</button>
+            </div>
         </div>
+        <div id="tsparticles" aria-hidden="true"></div>
     </div>
     
     <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.9.3/tsparticles.bundle.min.js"></script>
-    <script src="game-logic.js"></script>
+    <script src="ai-engine.js"></script>
+    <script src="comeback-system.js"></script>
+    <script src="audio-stats.js"></script>
+    <script src="special-field-logic.js"></script>
+    <script src="board-manager.js"></script>
+    <script src="ui-controller.js"></script>
+    <script src="tournament-timer.js"></script>
+    <script src="menu-controller.js"></script>
     <script src="special-fields.js"></script>
     <script src="effects.js"></script>
+    <script src="game-logic.js"></script>
     <script src="tutorial.js"></script>
 </body>
 </html>

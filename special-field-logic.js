@@ -1,0 +1,460 @@
+const TicTacSpecialFieldLogic = (() => {
+    function isValidIndex(gameState, idx) { return Number.isInteger(idx) && idx >= 0 && idx < gameState.board.length; }
+    function playAudio(sound) {
+        if (typeof TicTacAudioStats !== 'undefined') TicTacAudioStats.playSound(sound);
+    }
+
+    function activateBombField(ctx, index) {
+        ctx.consumeSpecialField(index, 'bomb');
+        const { gameState, ui, delays, consumeSpecialField, getNeighborCells, isSpecialFieldType, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
+        index = Number(index);
+        const cell = ui.cellContainer.children[index];
+        consumeSpecialField(index, 'bomb');
+
+        if (Math.random() > 0.75) {
+            ui.statusText.textContent = 'Blindgänger! Die Bombe hat nicht gezündet (75% Chance).';
+            ui.statusText.classList.add('updated');
+            setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+            showSpecialEffectIndicator('bomb', 'Blindgänger! Bombe nicht gezündet.');
+            playAudio('dud');
+            setTimeout(() => {
+                removeSpecialEffectIndicator();
+                checkGameStateAfterSpecialEffect();
+                checkForExtraMoveAndContinue(index);
+            }, 900);
+            return;
+        }
+
+        cell.classList.add('bomb-active');
+        const rect = cell.getBoundingClientRect();
+        triggerExplosionEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+        const neighbors = getNeighborCells(index);
+        ui.statusText.textContent = 'Bombenfeld aktiviert! Benachbarte Felder werden zerstört.';
+        ui.statusText.classList.add('updated');
+        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+
+        showSpecialEffectIndicator('bomb', 'Bombenfeld aktiviert!');
+        playAudio('bomb');
+
+        setTimeout(() => {
+            neighbors.forEach(neighborIndex => {
+                if (!isValidIndex(gameState, neighborIndex)) return;
+                const nCell = ui.cellContainer.children[neighborIndex];
+                if (gameState.activeSpecialEffects.shield === neighborIndex ||
+                    (isSpecialFieldType(neighborIndex, 'shield') && nCell && nCell.classList.contains('shield-active'))) {
+                    nCell.classList.add('shield-active');
+                    const shieldRect = nCell.getBoundingClientRect();
+                    triggerShieldEffect(shieldRect.left + shieldRect.width / 2, shieldRect.top + shieldRect.height / 2);
+                    setTimeout(() => {
+                        nCell.classList.remove('shield-active');
+                        gameState.activeSpecialEffects.shield = null;
+                        gameState.activeSpecialEffects.shieldOwner = null;
+                        consumeSpecialField(neighborIndex, 'shield');
+                        ctx.showSpecialEffectIndicator('shield', `Schild auf Z${Math.floor(neighborIndex/gameState.boardSize)+1}/S${(neighborIndex%gameState.boardSize)+1} wehrt Bombe ab!`);
+                    }, 1000);
+                    return;
+                }
+
+                if (gameState.board[neighborIndex] !== "" && nCell) {
+                    gameState.board[neighborIndex] = "";
+                    nCell.textContent = "";
+                    nCell.classList.remove('symbol-placed', 'x-symbol', 'o-symbol', 'winner');
+                    const nRect = nCell.getBoundingClientRect();
+                    triggerParticleEffect(nRect.left + nRect.width / 2, nRect.top + nRect.height / 2, ["#ff0000", "#ff5500"], 30, 8);
+                }
+            });
+
+            cell.classList.remove('bomb-active');
+            removeSpecialEffectIndicator();
+            checkGameStateAfterSpecialEffect();
+            checkForExtraMoveAndContinue(index);
+        }, delays.explosionDelay);
+    }
+
+    function activateShieldField(ctx, index) {
+        const { gameState, ui, delays, consumeSpecialField, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkForExtraMoveAndContinue } = ctx;
+        consumeSpecialField(index, 'shield');
+        const cell = ui.cellContainer.children[index];
+        gameState.activeSpecialEffects.shield = parseInt(index);
+        gameState.activeSpecialEffects.shieldOwner = gameState.currentPlayer;
+        cell.classList.add('shield-active');
+
+        const rect = cell.getBoundingClientRect();
+        triggerShieldEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+        ui.statusText.textContent = 'Schildfeld aktiviert! Schützt vor dem nächsten Angriff.';
+        ui.statusText.classList.add('updated');
+        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+
+        showSpecialEffectIndicator('shield', 'Schild aktiviert!');
+        playAudio('shield');
+
+        setTimeout(() => checkForExtraMoveAndContinue(index), delays.animationDelay);
+        setTimeout(removeSpecialEffectIndicator, 2000);
+    }
+
+    function activateSwapField(ctx, index) {
+        const { gameState, ui, consumeSpecialField, isSpecialFieldType, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
+        index = Number(index);
+        consumeSpecialField(index, 'swap');
+        const cell = ui.cellContainer.children[index];
+        const opponent = gameState.currentPlayer === 'X' ? 'O' : 'X';
+
+        let targets = 0;
+        ui.cellContainer.querySelectorAll('.cell').forEach((otherCell, otherIndex) => {
+            const isShielded = gameState.activeSpecialEffects.shield === otherIndex || isSpecialFieldType(otherIndex, 'shield');
+            if (otherIndex !== index && gameState.board[otherIndex] === opponent && !isShielded) {
+                otherCell.classList.add('swap-target');
+                targets++;
+            }
+        });
+
+        if (targets === 0) {
+            ui.statusText.textContent = 'Tauschfeld aktiviert, aber kein ungeschütztes Gegnerfeld verfügbar!';
+            showSpecialEffectIndicator('swap', 'Kein Gegnerfeld zum Tauschen frei!');
+            setTimeout(() => {
+                removeSpecialEffectIndicator();
+                checkGameStateAfterSpecialEffect();
+                checkForExtraMoveAndContinue(index);
+            }, 1100);
+            return;
+        }
+
+        gameState.activeSpecialEffects.swapMode = true;
+        gameState.activeSpecialEffects.swapFirstCell = index;
+        cell.classList.add('swap-active');
+        const rect = cell.getBoundingClientRect();
+        triggerSwapEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+        ui.statusText.textContent = 'Tauschfeld aktiviert! Wähle ein markiertes Gegnerfeld zum Tauschen.';
+        ui.statusText.classList.add('updated');
+        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+        showSpecialEffectIndicator('swap', 'Wähle ein Gegnerfeld zum Tauschen!');
+        playAudio('special');
+
+        let cancelBtn = document.getElementById('cancel-swap-btn');
+        if (!cancelBtn && ui.gameContainer) {
+            cancelBtn = document.createElement('button');
+            cancelBtn.id = 'cancel-swap-btn';
+            cancelBtn.textContent = '❌ Tausch abbrechen';
+            cancelBtn.style.cssText = 'display:block; margin:10px auto; padding:8px 16px; border-radius:8px; border:none; background:#e63946; color:#fff; font-weight:bold; cursor:pointer;';
+            cancelBtn.onclick = () => {
+                gameState.activeSpecialEffects.swapMode = false;
+                gameState.activeSpecialEffects.swapFirstCell = null;
+                ui.cellContainer.querySelectorAll('.cell').forEach(c => c.classList.remove('swap-target', 'swap-active'));
+                removeSpecialEffectIndicator();
+                cancelBtn.remove();
+                checkForExtraMoveAndContinue(index);
+            };
+            ui.statusText.insertAdjacentElement('afterend', cancelBtn);
+        }
+        gameState.clicksEnabled = true;
+        if (typeof TicTacTournamentTimer !== 'undefined') TicTacTournamentTimer.stopTurnTimer();
+    }
+
+    function performSwap(ctx, index1, index2) {
+        const { gameState, ui, delays, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
+        index1 = parseInt(index1);
+        index2 = parseInt(index2);
+        if (!isValidIndex(gameState, index1) || !isValidIndex(gameState, index2)) return;
+
+        const temp = gameState.board[index1];
+        gameState.board[index1] = gameState.board[index2];
+        gameState.board[index2] = temp;
+
+        [index1, index2].forEach(idx => {
+            const cell = ui.cellContainer.children[idx];
+            cell.textContent = gameState.board[idx];
+            cell.classList.remove('x-symbol', 'o-symbol');
+            if (gameState.board[idx] === 'X') cell.classList.add('x-symbol');
+            else if (gameState.board[idx] === 'O') cell.classList.add('o-symbol');
+            cell.classList.add('swap-active');
+            const rect = cell.getBoundingClientRect();
+            triggerSwapEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        });
+
+        ui.statusText.textContent = 'Symbole getauscht!';
+        const sz = gameState.boardSize;
+        showSpecialEffectIndicator('swap', `Tausch: (Z${Math.floor(index1/sz)+1}/S${(index1%sz)+1} ↔ Z${Math.floor(index2/sz)+1}/S${(index2%sz)+1})`);
+        ui.statusText.classList.add('updated');
+        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+
+        ui.cellContainer.querySelectorAll('.cell').forEach(c => c.classList.remove('swap-target')); const cb = document.getElementById('cancel-swap-btn'); if (cb) cb.remove();
+
+        setTimeout(() => {
+            try {
+                if (ui.cellContainer.children[index1]) ui.cellContainer.children[index1].classList.remove('swap-active');
+                if (ui.cellContainer.children[index2]) ui.cellContainer.children[index2].classList.remove('swap-active');
+                gameState.activeSpecialEffects.swapMode = false;
+                gameState.activeSpecialEffects.swapFirstCell = null;
+                removeSpecialEffectIndicator();
+                checkGameStateAfterSpecialEffect();
+                if (!gameState.gameRunning) checkForExtraMoveAndContinue(index1);
+            } catch (err) {
+                console.error('Swap-Fehler:', err);
+                ui.statusText.textContent = 'Fehler nach Tausch: ' + err.message;
+            }
+        }, delays.animationDelay);
+    }
+
+    function activateWildField(ctx, index) {
+        const { gameState, ui, delays, consumeSpecialField, isSpecialFieldType, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
+        consumeSpecialField(index, 'wild');
+        const cell = ui.cellContainer.children[index];
+        const owner = gameState.currentPlayer;
+        const opponent = owner === 'X' ? 'O' : 'X';
+
+        gameState.board[index] = owner;
+        cell.textContent = owner;
+        cell.classList.remove('x-symbol', 'o-symbol');
+        cell.classList.add(owner === 'X' ? 'x-symbol' : 'o-symbol', 'wild-active');
+
+        const rect = cell.getBoundingClientRect();
+        triggerWildEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
+
+        const candidates = new Array();
+        for (let i = 0; i < gameState.board.length; i++) {
+            if (gameState.board[i] === opponent && !isSpecialFieldType(i, 'shield') && gameState.activeSpecialEffects.shield !== i) {
+                candidates.push(i);
+            }
+        }
+
+        if (candidates.length > 0 && Math.random() > 0.65) {
+            ui.statusText.textContent = 'Joker-Energie schwach! Keine Übernahme ausgelöst (65% Chance).';
+            showSpecialEffectIndicator('wild', 'Joker ohne Übernahme!');
+        } else if (candidates.length > 0) {
+            const targetIndex = candidates.at(Math.floor(Math.random() * candidates.length));
+            gameState.board[targetIndex] = owner;
+            const targetCell = ui.cellContainer.children[targetIndex];
+            if (targetCell) {
+                targetCell.textContent = owner;
+                targetCell.classList.remove('x-symbol', 'o-symbol');
+                targetCell.classList.add(owner === 'X' ? 'x-symbol' : 'o-symbol', 'wild-active');
+                const tRect = targetCell.getBoundingClientRect();
+                triggerWildEffect(tRect.left + tRect.width / 2, tRect.top + tRect.height / 2);
+                setTimeout(() => targetCell.classList.remove('wild-active'), 2000);
+            }
+            ui.statusText.textContent = `Übernahme-Joker! Ein gegnerisches Feld (${opponent} → ${owner}) wurde übernommen!`;
+            showSpecialEffectIndicator('wild', 'Übernahme-Joker: Gegnerfeld bekehrt!');
+            playAudio('wild');
+        } else {
+            ui.statusText.textContent = 'Jokerfeld besetzt! (Kein ungeschütztes Gegnerfeld zur Übernahme frei.)';
+            showSpecialEffectIndicator('wild', 'Jokerfeld besetzt!');
+        }
+
+ui.statusText.classList.add('updated');
+setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+setTimeout(() => {
+checkGameStateAfterSpecialEffect();
+checkForExtraMoveAndContinue(index);
+}, delays.animationDelay);
+setTimeout(() => {
+removeSpecialEffectIndicator();
+cell.classList.remove('wild-active');
+}, 2000);
+}
+function activateDirectionalField(ctx, index, symbol, type, offsets, colors, statusMsg, indicatorMsg) {
+        index = Number(index);
+        if (!isValidIndex(ctx.gameState, index)) return;
+        if (Math.random() > 0.85) {
+            ctx.consumeSpecialField(index, type);
+            const label = type === 'cross' ? 'Kreuzfeld' : 'Diagonalfeld';
+            ctx.ui.statusText.textContent = `${label} überladen! Ausbreitung fehlgeschlagen (85 % Chance).`;
+            ctx.ui.statusText.classList.add('updated');
+            setTimeout(() => ctx.ui.statusText.classList.remove('updated'), 500);
+            ctx.showSpecialEffectIndicator(type, `${label} nicht ausgelöst!`);
+            playAudio('dud');
+            setTimeout(() => {
+                ctx.removeSpecialEffectIndicator();
+                ctx.checkGameStateAfterSpecialEffect();
+                ctx.checkForExtraMoveAndContinue(index);
+            }, 900);
+            return;
+        }
+const { gameState, ui, consumeSpecialField, isAnySpecialField, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
+consumeSpecialField(index, type);
+const cell = ui.cellContainer.children[index];
+cell.classList.add(type + '-active');
+const rect = cell.getBoundingClientRect();
+triggerParticleEffect(rect.left + rect.width / 2, rect.top + rect.height / 2, colors, 70, 10);
+ui.statusText.textContent = statusMsg;
+ui.statusText.classList.add('updated');
+setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+showSpecialEffectIndicator(type, indicatorMsg);
+playAudio('special');
+gameState.board[index] = symbol;
+const size = gameState.boardSize;
+const row = Math.floor(index / size);
+const col = index % size;
+let animationDelay = 0;
+let step = 0;
+offsets.forEach(({ dr, dc }) => {
+const nr = row + dr;
+const nc = col + dc;
+if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+const cellIndex = nr * size + nc;
+if (gameState.board[cellIndex] === '' && !isAnySpecialField(cellIndex)) {
+step++;
+gameState.board[cellIndex] = symbol;
+const delay = 200 * step;
+setTimeout(() => {
+const targetCell = ui.cellContainer.children[cellIndex];
+if (targetCell) {
+targetCell.textContent = symbol;
+targetCell.classList.add(type + '-effect', symbol === 'X' ? 'x-symbol' : 'o-symbol');
+setTimeout(() => targetCell.classList.remove(type + '-effect'), 500);
+}
+}, delay);
+animationDelay = Math.max(animationDelay, delay + 500);
+}
+}
+});
+setTimeout(() => {
+removeSpecialEffectIndicator();
+cell.classList.remove(type + '-active');
+checkGameStateAfterSpecialEffect();
+checkForExtraMoveAndContinue(index);
+}, animationDelay + 200);
+}
+function activateCrossField(ctx, index, symbol) {
+activateDirectionalField(
+ctx, index, symbol, 'cross',
+[{ dr: -1, dc: 0 }, { dr: 1, dc: 0 }, { dr: 0, dc: -1 }, { dr: 0, dc: 1 }],
+["#ff9800", "#ffcc80"],
+'Kreuzfeld aktiviert! Setzt Symbole in benachbarten horizontalen und vertikalen Zellen.',
+'Kreuzfeld aktiviert!'
+);
+}
+function activateDiagonalField(ctx, index, symbol) {
+activateDirectionalField(
+ctx, index, symbol, 'diagonal',
+[{ dr: -1, dc: -1 }, { dr: -1, dc: 1 }, { dr: 1, dc: -1 }, { dr: 1, dc: 1 }],
+["#795548", "#a1887f"],
+'Diagonalfeld aktiviert! Setzt Symbole in benachbarten diagonalen Zellen.',
+'Diagonalfeld aktiviert!'
+);
+}
+    function activateShiftField(ctx, index) {
+        const { gameState, ui, consumeSpecialField, isSpecialFieldType, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
+        index = Number(index);
+        if (!isValidIndex(gameState, index)) return;
+        consumeSpecialField(index, 'shift');
+
+        if (Math.random() > 0.80) {
+            ui.statusText.textContent = 'Shift-Feld überladen! Verschiebung fehlgeschlagen (80 % Chance).';
+            ui.statusText.classList.add('updated');
+            setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+            showSpecialEffectIndicator('shift', 'Shift-Feld nicht ausgelöst!');
+            playAudio('dud');
+            setTimeout(() => {
+                removeSpecialEffectIndicator();
+                checkGameStateAfterSpecialEffect();
+                checkForExtraMoveAndContinue(index);
+            }, 900);
+            return;
+        }
+
+        const cell = ui.cellContainer.children[index];
+        if (cell) cell.classList.add('shift-active');
+        const rect = cell.getBoundingClientRect();
+        triggerParticleEffect(rect.left + rect.width / 2, rect.top + rect.height / 2, ["#00b4d8", "#90e0ef"], 60, 9);
+
+        const size = gameState.boardSize;
+        const row = Math.floor(index / size);
+        const rowIndices = [];
+        for (let c = 0; c < size; c++) rowIndices.push(row * size + c);
+
+        let segment = [];
+        let anyMoved = false;
+        const flushSegment = () => {
+            if (segment.length === 0) return;
+            const symbols = segment.map(idx => gameState.board[idx]).filter(s => s !== "");
+            const newVals = Array(segment.length - symbols.length).fill("").concat(symbols);
+            segment.forEach((idx, pos) => {
+                const prevVal = gameState.board[idx];
+                const nextVal = newVals[pos];
+                if (prevVal !== nextVal) anyMoved = true;
+                gameState.board[idx] = nextVal;
+                if (prevVal === "" && nextVal !== "") consumeSpecialField(idx, 'shift');
+                const cEl = ui.cellContainer.children[idx];
+                if (cEl) {
+                    cEl.textContent = nextVal;
+                    cEl.classList.remove('x-symbol', 'o-symbol', 'symbol-placed');
+                    if (nextVal === 'X') cEl.classList.add('x-symbol', 'symbol-placed');
+                    else if (nextVal === 'O') cEl.classList.add('o-symbol', 'symbol-placed');
+                }
+            });
+            segment = [];
+        };
+
+        rowIndices.forEach(idx => {
+            if (gameState.activeSpecialEffects.shield === idx || isSpecialFieldType(idx, 'shield')) flushSegment();
+            else segment.push(idx);
+        });
+        flushSegment();
+
+        ui.statusText.textContent = anyMoved ? `Shift-Feld aktiviert! Reihe ${row + 1} wurde nach rechts zusammengeschoben.` : `Shift-Feld aktiviert, aber Reihe ${row + 1} war bereits blockiert!`;
+        ui.statusText.classList.add('updated');
+        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+        showSpecialEffectIndicator('shift', `Shift: Reihe ${row + 1} verschoben!`);
+        playAudio('special');
+
+        setTimeout(() => {
+            if (cell) cell.classList.remove('shift-active');
+            removeSpecialEffectIndicator();
+            checkGameStateAfterSpecialEffect();
+            checkForExtraMoveAndContinue(index);
+        }, 700);
+    }
+
+    function activateMirrorField(ctx, index, symbol) {
+        const { gameState, ui, consumeSpecialField, isAnySpecialField, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
+        index = Number(index);
+        if (!isValidIndex(gameState, index)) return;
+        consumeSpecialField(index, 'mirror');
+
+        if (Math.random() > 0.70) {
+            ui.statusText.textContent = 'Spiegelfeld blind! Keine Spiegelung ausgelöst (70 % Chance).';
+            showSpecialEffectIndicator('mirror', 'Spiegelfeld nicht ausgelöst!');
+            playAudio('dud');
+            setTimeout(() => { removeSpecialEffectIndicator(); checkGameStateAfterSpecialEffect(); checkForExtraMoveAndContinue(index); }, 850);
+            return;
+        }
+
+        const total = gameState.boardSize * gameState.boardSize;
+        const target = total - 1 - index;
+        const cell = ui.cellContainer.children[index];
+        if (cell) cell.classList.add('mirror-active');
+
+        let copied = false;
+        if (target !== index && gameState.board[target] === "" && !isAnySpecialField(target) && gameState.activeSpecialEffects.shield !== target) {
+            gameState.board[target] = symbol;
+            const tCell = ui.cellContainer.children[target];
+            if (tCell) {
+                tCell.textContent = symbol;
+                tCell.classList.add(symbol === 'X' ? 'x-symbol' : 'o-symbol', 'symbol-placed', 'mirror-active');
+                setTimeout(() => tCell.classList.remove('mirror-active'), 700);
+            }
+            copied = true;
+        }
+
+        const sz = gameState.boardSize;
+        ui.statusText.textContent = copied ? `Spiegelfeld aktiviert! Symbol auf (Z${Math.floor(target/sz)+1}/S${(target%sz)+1}) gespiegelt.` : 'Spiegelfeld aktiviert, aber Zielfeld war bereits blockiert!';
+        showSpecialEffectIndicator('mirror', copied ? `Spiegelfeld → Z${Math.floor(target/sz)+1}/S${(target%sz)+1}` : 'Spiegelziel blockiert!');
+        playAudio('special');
+        setTimeout(() => { if (cell) cell.classList.remove('mirror-active'); removeSpecialEffectIndicator(); checkGameStateAfterSpecialEffect(); checkForExtraMoveAndContinue(index); }, 700);
+    }
+
+    return {
+activateBombField,
+activateShieldField,
+activateSwapField,
+performSwap,
+activateWildField,
+activateCrossField,
+activateDiagonalField,
+activateShiftField,
+        activateMirrorField
+    };
+})();

@@ -6,9 +6,19 @@
 // Spezialfeld-Funktionen werden im Hauptspiel-Objekt definiert
 // Diese Datei dient als Erweiterung für die Hauptspiellogik
 
+// Partikel dürfen einen Zug nicht abbrechen, wenn die Bibliothek oder der Container fehlt.
+function safeParticlesLoad(id, options) {
+    try {
+        if (typeof tsParticles === "undefined" || !document.getElementById(id)) return;
+        tsParticles.load(id, options);
+    } catch (error) {
+        console.warn("Partikeleffekt übersprungen:", error);
+    }
+}
+
 // Partikeleffekte für Spezialfelder
 function triggerParticleEffect(x, y, colors = ["#ffffff"], particleCount = 50, size = 5) {
-    tsParticles.load("tsparticles", {
+    safeParticlesLoad("tsparticles", {
         fullScreen: {
             enable: false
         },
@@ -72,7 +82,7 @@ function triggerParticleEffect(x, y, colors = ["#ffffff"], particleCount = 50, s
 
 // Explosionseffekt für Bombenfelder
 function triggerExplosionEffect(x, y) {
-    tsParticles.load("tsparticles", {
+    safeParticlesLoad("tsparticles", {
         fullScreen: {
             enable: false
         },
@@ -136,7 +146,7 @@ function triggerExplosionEffect(x, y) {
 
 // Schildeffekt für Schildfelder
 function triggerShieldEffect(x, y) {
-    tsParticles.load("tsparticles", {
+    safeParticlesLoad("tsparticles", {
         fullScreen: {
             enable: false
         },
@@ -202,7 +212,7 @@ function triggerShieldEffect(x, y) {
 
 // Tauscheffekt für Tauschfelder
 function triggerSwapEffect(x, y) {
-    tsParticles.load("tsparticles", {
+    safeParticlesLoad("tsparticles", {
         fullScreen: {
             enable: false
         },
@@ -276,7 +286,7 @@ function triggerSwapEffect(x, y) {
 
 // Jokereffekt für Jokerfelder
 function triggerWildEffect(x, y) {
-    tsParticles.load("tsparticles", {
+    safeParticlesLoad("tsparticles", {
         fullScreen: {
             enable: false
         },

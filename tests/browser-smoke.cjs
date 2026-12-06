@@ -1,0 +1,105 @@
+// Browser smoke tests for the static game. Run with Node.js 22 and Playwright.
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const { chromium } = require('playwright');
+
+const root = path.resolve(__dirname, '..');
+const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' };
+const server = http.createServer(async (req, res) => {
+    try {
+        const name = new URL(req.url, 'http://localhost').pathname;
+        const file = path.resolve(root, '.' + (name === '/' ? '/index.html' : name));
+        if (!file.startsWith(root + path.sep)) {
+            res.writeHead(403).end();
+            return;
+        }
+        const data = await fs.readFile(file);
+        res.writeHead(200, { 'Content-Type': mime[path.extname(file)] || 'application/octet-stream' });
+        res.end(data);
+    } catch {
+        res.writeHead(404).end();
+    }
+});
+
+async function main() {
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    let browser;
+    try {
+        browser = await chromium.launch({ headless: true });
+        const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+        page.setDefaultTimeout(10000);
+        const errors = [];
+        page.on('pageerror', error => errors.push(error.message));
+        // Verify the game is playable even when the optional effects CDN is unavailable.
+        await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+        await page.goto('http://127.0.0.1:' + server.address().port + '/');
+        assert.equal(await page.title(), 'Tic-Tac-Wars');
+        await page.locator('.tutorial-container').waitFor({ state: 'visible' });
+        await page.keyboard.press('Escape');
+        await page.locator('.tutorial-container').waitFor({ state: 'hidden' });
+        console.log('PASS: startup, tutorial and Escape');
+
+        const cells = page.locator('#cell-container .cell');
+        const status = page.locator('.status-text');
+        const waitStatus = text => page.waitForFunction(t => document.querySelector('.status-text').textContent.includes(t), text);
+        async function start(mode, size) {
+            await page.locator('#' + mode).click();
+            await page.locator('#size-' + size).click();
+            if (mode === 'computer') await page.locator('#hard').click();
+            await page.locator('.play-button').click();
+            await page.locator('.game-container').waitFor({ state: 'visible' });
+            await page.waitForFunction(n => document.querySelectorAll('#cell-container .cell').length === n, size * size);
+        }
+        await page.locator('#human').click();
+        await page.locator('#player1Name').fill('Alice');
+        await page.locator('#player2Name').fill('Bob');
+        await start('human', 3);
+        const first = (await status.innerText()).includes('(X)') ? 'X' : 'O';
+        const second = first === 'X' ? 'O' : 'X';
+        const moves = [[0, first], [3, second], [1, first], [4, second], [2, first]];
+        for (let i = 0; i < moves.length; i++) {
+            const [index, symbol] = moves[i];
+            await waitStatus('(' + symbol + ')');
+            await cells.nth(index).click();
+            await page.waitForFunction(({ index, symbol }) => document.querySelectorAll('#cell-container .cell')[index].textContent === symbol, { index, symbol });
+        }
+        await waitStatus('gewinnt!');
+        assert.match(await status.innerText(), first === 'X' ? /Alice gewinnt!/ : /Bob gewinnt!/);
+        console.log('PASS: local 3x3 match and victory');
+
+        await page.locator('.restart-button').click();
+        assert.equal(await cells.nth(0).textContent(), '');
+        await page.locator('.help-button').click();
+        await page.locator('.legend-container').waitFor({ state: 'visible' });
+        await page.keyboard.press('Escape');
+        await page.locator('.legend-container').waitFor({ state: 'hidden' });
+        console.log('PASS: restart and legend');
+
+        for (const size of [5, 7]) {
+            await page.locator('.menu-button').click();
+            await start('human', size);
+            assert.equal(await cells.count(), size * size);
+            console.log('PASS: ' + size + 'x' + size + ' board');
+        }
+
+        await page.locator('.menu-button').click();
+        await start('computer', 3);
+        await waitStatus('Dein Zug');
+        const before = await cells.allTextContents();
+        const pos = before.indexOf('');
+        assert.ok(pos >= 0);
+        const oldO = before.filter(v => v === 'O').length;
+        await cells.nth(pos).click();
+        await page.waitForFunction(index => document.querySelectorAll('#cell-container .cell')[index].textContent === 'X', pos);
+        await page.waitForFunction(n => [...document.querySelectorAll('#cell-container .cell')].filter(cell => cell.textContent === 'O').length > n, oldO);
+        console.log('PASS: hard-mode computer response');
+        assert.deepEqual(errors, [], 'Uncaught JavaScript errors');
+        console.log('PASS: no uncaught JavaScript errors during smoke tests');
+    } finally {
+        if (browser) await browser.close();
+        server.close();
+    }
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
