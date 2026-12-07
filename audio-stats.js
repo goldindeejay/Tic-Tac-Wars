@@ -111,7 +111,7 @@ const TicTacAudioStats = (() => {
         if (document.getElementById('audio-control-bar')) return;
         const bar = document.createElement('div');
         bar.id = 'audio-control-bar';
-        bar.style.cssText = 'position:fixed; top:16px; right:18px; z-index:1001; display:flex; align-items:center; gap:8px; background:rgba(15,52,96,0.92); padding:6px 12px; border-radius:24px; border:1px solid rgba(255,153,0,0.45); box-shadow:0 4px 12px rgba(0,0,0,0.35);';
+        bar.style.cssText = 'display:flex; align-items:center; gap:8px; background:rgba(15,52,96,0.92); padding:6px 12px; border-radius:24px; border:1px solid rgba(255,153,0,0.45); box-shadow:0 4px 12px rgba(0,0,0,0.35);';
 
         const muteBtn = document.createElement('button');
         muteBtn.type = 'button';
@@ -143,7 +143,7 @@ const TicTacAudioStats = (() => {
         themeSel.onchange = () => { prefs.theme = themeSel.value; savePrefs(); playSound('place'); };
 
         bar.append(muteBtn, volSlider, themeSel);
-        document.body.appendChild(bar);
+        (document.querySelector('.container') || document.body).appendChild(bar);
         renderStatsBanner();
     }
 

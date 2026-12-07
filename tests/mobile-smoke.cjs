@@ -47,6 +47,10 @@ module.exports = async function testMobile(browser, url) {
             assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
             const buttons = await el('.game-controls button').evaluateAll(items => items.map(b => b.getBoundingClientRect().height));
             assert.ok(buttons.every(height => height >= 44));
+            const toolbar = await el('#audio-control-bar').boundingBox();
+            const game = await el('.game-container').boundingBox();
+            assert.ok(toolbar.y >= game.y + game.height, 'Audio controls do not overlay the game or header');
+            assert.ok(await el('#audio-control-bar button').evaluate(b => b.getBoundingClientRect().width >= 44));
             // Touch just inside the edge where it meets the adjacent cell.
             await cells.nth(6).tap({ position: { x: 2, y: 22 } });
             assert.equal(await cells.nth(6).textContent(), 'X');
