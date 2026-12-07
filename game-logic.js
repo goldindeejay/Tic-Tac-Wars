@@ -380,6 +380,8 @@ const TicTacWars = (() => {
             triggerRoundStartComebackSpawn();
         }
 
+        // Nach einem Turniersieg wurden die Punkte für die nächste Serie zurückgesetzt.
+        updateScoresDisplay();
         // Spiel neu starten
         startGame();
         focusFirstCell();
@@ -478,7 +480,7 @@ const TicTacWars = (() => {
                     if (empty.length > 0) {
                         const rnd = empty[Math.floor(Math.random() * empty.length)];
                         addMoveLog('⚡ Zeit abgelaufen! Zufallszug ausgeführt.');
-                        handleCellClick({ target: ui.cellContainer.children[rnd] });
+                        handleCellClick({ target: ui.cellContainer.children[rnd] }, true);
                     }
                 });
             }
@@ -535,7 +537,7 @@ const TicTacWars = (() => {
     
 
     // Funktion zum Behandeln spezieller Felder
-    function handleSpecialField(index) {
+    function handleSpecialField(index, blitzRemaining = null) {
         gameState.lastTriggeredIndex = Number(index);
         const offensiveTypes = ['bomb', 'swap', 'wild', 'cross', 'diagonal', 'shift', 'mirror'];
         const triggeredOffensive = offensiveTypes.find(t => isSpecialFieldType(index, t));
@@ -619,6 +621,9 @@ const TicTacWars = (() => {
                     return;
                 }
                 activateSwapField(index);
+                if (gameState.activeSpecialEffects.swapMode && blitzRemaining !== null) {
+                    startBlitzSwapSelection(blitzRemaining);
+                }
                 return;
             }
         }
@@ -788,8 +793,21 @@ const TicTacWars = (() => {
     function checkWinnerForPlayer(player) { return TicTacBoardManager.checkWinnerForPlayer(gameState, player); }
 
     
+    function startBlitzSwapSelection(remaining) {
+        const finish = () => {
+            if (!gameState.clicksEnabled || !gameState.activeSpecialEffects.swapMode) return;
+            const targets = ui.cellContainer.querySelectorAll('.swap-target');
+            if (!targets.length) return;
+            const target = targets[Math.floor(Math.random() * targets.length)];
+            addMoveLog('⚡ Zeit abgelaufen! Tauschziel automatisch gewählt.');
+            handleCellClick({ target });
+        };
+        if (remaining <= 0) finish();
+        else TicTacTournamentTimer.startTurnTimer(ui.gameContainer, finish, remaining);
+    }
+
     // Klick-Ereignis für Zellen
-    function handleCellClick(e) {
+    function handleCellClick(e, timedOut = false) {
         const index = parseInt(e.target.dataset.index);
         
         // Wenn Tausch-Modus aktiv ist und ein zweites Feld ausgewählt wird
@@ -801,17 +819,20 @@ const TicTacWars = (() => {
             const opponent = gameState.currentPlayer === 'X' ? 'O' : 'X';
             if (gameState.board[index] === opponent && index !== gameState.activeSpecialEffects.swapFirstCell) {
                 toggleCellClickListeners(false);
+                if (typeof TicTacTournamentTimer !== 'undefined') TicTacTournamentTimer.stopTurnTimer();
                 performSwap(gameState.activeSpecialEffects.swapFirstCell, index);
             } else {
-                ui.statusText.textContent = 'Bitte wähle ein blinkendes Gegnerfeld zum Tauschen (oder klicke auf „Tausch abbrechen“)!';
+                ui.statusText.textContent = 'Bitte wähle ein markiertes Gegnerfeld zum Tauschen (oder klicke auf „Tausch abbrechen“)!';
             }
             return;
         }
         
         // Normaler Spielzug
         if (gameState.board[index] === '' && !gameState.gameRunning) {
-            // Deaktiviere Klick-Ereignisse während des Zuges
-            toggleCellClickListeners(false); if (typeof TicTacTournamentTimer !== 'undefined') TicTacTournamentTimer.stopTurnTimer();
+            // Während der Animation pausiert die Uhr. Die Tauschzielwahl nutzt nur die Restzeit.
+            toggleCellClickListeners(false);
+            const remaining = typeof TicTacTournamentTimer !== 'undefined' ? TicTacTournamentTimer.pauseTurnTimer() : null;
+            const blitzRemaining = timedOut ? 0 : remaining;
             
             // Symbol setzen
             const cell = e.target;
@@ -844,7 +865,7 @@ const TicTacWars = (() => {
             
             // Prüfe auf spezielle Feldtypen
             scheduleRoundTask(() => {
-                handleSpecialField(index);
+                handleSpecialField(index, blitzRemaining);
             }, delays.animationDelay);
         }
     }

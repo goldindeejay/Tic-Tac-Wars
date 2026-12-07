@@ -138,8 +138,11 @@ const TicTacSpecialFieldLogic = (() => {
             cancelBtn = document.createElement('button');
             cancelBtn.id = 'cancel-swap-btn';
             cancelBtn.textContent = '❌ Tausch abbrechen';
-            cancelBtn.style.cssText = 'display:block; margin:10px auto; padding:8px 16px; border-radius:8px; border:none; background:#e63946; color:#fff; font-weight:bold; cursor:pointer;';
+            cancelBtn.type = 'button';
             cancelBtn.onclick = () => {
+                if (!gameState.clicksEnabled || !gameState.activeSpecialEffects.swapMode) return;
+                gameState.clicksEnabled = false;
+                if (typeof TicTacTournamentTimer !== 'undefined') TicTacTournamentTimer.stopTurnTimer();
                 gameState.activeSpecialEffects.swapMode = false;
                 gameState.activeSpecialEffects.swapFirstCell = null;
                 ui.cellContainer.querySelectorAll('.cell').forEach(c => c.classList.remove('swap-target', 'swap-active'));
@@ -147,10 +150,10 @@ const TicTacSpecialFieldLogic = (() => {
                 cancelBtn.remove();
                 checkForExtraMoveAndContinue(index);
             };
-            ui.statusText.insertAdjacentElement('afterend', cancelBtn);
+            const anchor = ui.gameContainer.querySelector('.game-board') || ui.statusText;
+            anchor.insertAdjacentElement('afterend', cancelBtn);
         }
         gameState.clicksEnabled = true;
-        if (typeof TicTacTournamentTimer !== 'undefined') TicTacTournamentTimer.stopTurnTimer();
     }
 
     function performSwap(ctx, index1, index2) {

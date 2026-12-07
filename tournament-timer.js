@@ -2,7 +2,9 @@ const TicTacTournamentTimer = (() => {
     let seriesTarget = 1; // 1 = Einzelspiel, 2 = Best of 3, 3 = Best of 5
     let blitzEnabled = false;
     let timerInterval = null;
-    let timeLeft = 10;
+    let timerTimeout = null;
+    let deadline = null;
+    const turnDuration = 10_000;
 
     function injectMenuOptions(onReset) {
         const diffSection = document.querySelector('.difficulty-container');
@@ -40,12 +42,20 @@ const TicTacTournamentTimer = (() => {
     }
 
     function stopTurnTimer() {
-        if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+        clearInterval(timerInterval);
+        clearTimeout(timerTimeout);
+        timerInterval = timerTimeout = deadline = null;
         const bar = document.getElementById('blitz-timer-wrap');
-        if (bar) bar.style.display = 'none';
+        if (bar) bar.style.visibility = 'hidden';
     }
 
-    function startTurnTimer(gameContainer, onTimeout) {
+    function pauseTurnTimer() {
+        const remaining = deadline === null ? null : Math.max(0, deadline - performance.now());
+        stopTurnTimer();
+        return remaining;
+    }
+
+    function startTurnTimer(gameContainer, onTimeout, duration = turnDuration) {
         stopTurnTimer();
         if (!blitzEnabled || !gameContainer) return;
 
@@ -58,23 +68,22 @@ const TicTacTournamentTimer = (() => {
             const board = gameContainer.querySelector('.game-board');
             if (board) board.insertAdjacentElement('beforebegin', wrap);
         }
-        wrap.style.display = 'block';
+        wrap.style.visibility = 'visible';
         const fill = document.getElementById('blitz-timer-fill');
-        timeLeft = 10.0;
-        if (fill) { fill.style.width = '100%'; fill.style.background = '#4caf50'; }
-
-        timerInterval = setInterval(() => {
-            timeLeft = Number((timeLeft - 0.2).toFixed(1));
-            const pct = Math.max(0, (timeLeft / 10) * 100);
+        deadline = performance.now() + duration;
+        const render = () => {
+            const remaining = Math.max(0, deadline - performance.now());
             if (fill) {
-                fill.style.width = pct + '%';
-                fill.style.background = timeLeft <= 3 ? '#e63946' : (timeLeft <= 6 ? '#ff9900' : '#4caf50');
+                fill.style.width = (remaining / turnDuration * 100) + '%';
+                fill.style.background = remaining <= 3000 ? '#e63946' : (remaining <= 6000 ? '#ff9900' : '#4caf50');
             }
-            if (timeLeft <= 0) {
-                stopTurnTimer();
-                if (typeof onTimeout === 'function') onTimeout();
-            }
-        }, 200);
+        };
+        render();
+        timerInterval = setInterval(render, 100);
+        timerTimeout = setTimeout(() => {
+            stopTurnTimer();
+            onTimeout?.();
+        }, duration);
     }
 
     function checkSeriesWinner(gameState, statusEl) {
@@ -97,6 +106,7 @@ const TicTacTournamentTimer = (() => {
         seriesTarget = 1;
         blitzEnabled = false;
         stopTurnTimer();
+        document.getElementById('blitz-timer-wrap')?.remove();
         const sec = document.getElementById('tournament-mode-section');
         if (sec) {
             sec.querySelectorAll('.series-btn').forEach(b => b.classList.remove('active'));
@@ -111,6 +121,7 @@ const TicTacTournamentTimer = (() => {
         injectMenuOptions, setSeriesTarget: t => { seriesTarget = t; }, resetOptions,
         startTurnTimer,
         stopTurnTimer,
+        pauseTurnTimer,
         checkSeriesWinner,
         getSeriesLabel: () => seriesTarget > 1 ? ` (Best of ${seriesTarget * 2 - 1})` : ''
     };
