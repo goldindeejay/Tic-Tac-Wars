@@ -50,36 +50,12 @@ const TicTacMenuController = (() => {
             });
         });
 
-        if (ui.specialFieldsToggle) {
-            ui.specialFieldsToggle.addEventListener('change', () => {
-                gameState.specialFields.enabled = ui.specialFieldsToggle.checked;
-                const opts = document.querySelector('.special-fields-options');
-                if (opts) opts.style.display = ui.specialFieldsToggle.checked ? 'block' : 'none';
-            });
-        }
-
-        const toggleMap = [
-            ['bombFieldsToggle', 'bombEnabled'],
-            ['shieldFieldsToggle', 'shieldEnabled'],
-            ['swapFieldsToggle', 'swapEnabled'],
-            ['wildFieldsToggle', 'wildEnabled']
-        ];
-        toggleMap.forEach(([elKey, stateKey]) => {
-            if (ui[elKey]) {
-                ui[elKey].addEventListener('change', () => {
-                    gameState.specialFields[stateKey] = ui[elKey].checked;
-                });
-            }
-        });
-
-        TicTacUIController.createNewSpecialFieldsUI(gameState, ui);
+        TicTacUIController.initSpecialFieldOptions(ui);
         if (typeof TicTacTournamentTimer !== 'undefined') TicTacTournamentTimer.injectMenuOptions(callbacks.resetScores);
         ui.playButton.addEventListener('click', () => handlePlayClick(gameState, ui, callbacks));
         ui.restartButton.addEventListener('click', callbacks.resetGame);
         ui.menuButton.addEventListener('click', callbacks.returnToMainMenu);
 
-        const opts = document.querySelector('.special-fields-options');
-        if (opts) opts.style.display = 'none';
         refreshAIMemoryDisplay();
         const symContainer = document.querySelector('.symbol-container');
         if (symContainer) symContainer.style.display = 'block';
@@ -127,13 +103,7 @@ const TicTacMenuController = (() => {
         const sym = document.querySelector('.symbol-button');
         if (sym) sym.classList.add('active');
 
-        ['specialFieldsToggle', 'bombFieldsToggle', 'shieldFieldsToggle', 'swapFieldsToggle', 'wildFieldsToggle', 'crossFieldsToggle', 'diagonalFieldsToggle', 'shiftFieldsToggle', 'mirrorFieldsToggle'].forEach(k => {
-            if (ui[k]) ui[k].checked = false;
-        });
-        if (ui.comebackToggle) ui.comebackToggle.checked = false;
-
-        const opts = document.querySelector('.special-fields-options');
-        if (opts) opts.style.display = 'none';
+        TicTacUIController.resetSpecialFieldOptions(ui);
         refreshAIMemoryDisplay();
         if (typeof TicTacTournamentTimer !== 'undefined' && TicTacTournamentTimer.resetOptions) TicTacTournamentTimer.resetOptions();
     }

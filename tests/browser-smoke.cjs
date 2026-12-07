@@ -186,6 +186,7 @@ async function main() {
         console.log('PASS: no uncaught JavaScript errors during smoke tests');
         await require('./mobile-smoke.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
         await require('./field-animations.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
+        await require('./special-menu.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
     } finally {
         if (browser) await browser.close();
         server.close();

@@ -219,7 +219,6 @@ const TicTacWars = (() => {
         TicTacUIController.initTutorialAndLegend(ui);
     };
 
-    function createNewSpecialFieldsUI() { TicTacUIController.createNewSpecialFieldsUI(gameState, ui); }
     function initTutorialAndLegend() { TicTacUIController.initTutorialAndLegend(ui); }
     function showTutorial() { TicTacUIController.openTutorial(ui); }
     function showLegend() { ui.legendContainer.style.display = 'flex'; }

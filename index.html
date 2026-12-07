@@ -60,57 +60,130 @@
                 </div>
             </div>
             
-            <div class="mode-section special-fields-container">
-                <div class="special-fields-title">Spezielle Felder</div>
-                <div class="special-field-option">
-                    <label class="switch">
-                        <input type="checkbox" id="special-fields-toggle">
-                        <span class="slider round"></span>
-                    </label>
-                    <span class="toggle-label">Aktivieren</span>
+            <section class="mode-section special-fields-container" aria-labelledby="special-fields-title">
+                <h2 class="special-fields-title" id="special-fields-title">Spezialfelder</h2>
+                <label class="special-field-option">
+                    <span class="switch">
+                        <input type="checkbox" id="special-fields-toggle" aria-controls="special-field-options">
+                        <span class="slider round" aria-hidden="true"></span>
+                    </span>
+                    <span class="toggle-label">Spezialfelder im Spiel verwenden</span>
+                </label>
+                <div class="special-fields-options" id="special-field-options" hidden>
+                    <div class="special-field-toolbar">
+                        <label class="special-field-option">
+                            <span class="switch">
+                                <input type="checkbox" id="master-special-toggle">
+                                <span class="slider round" aria-hidden="true"></span>
+                            </span>
+                            <span class="toggle-label">Alle acht Feldtypen</span>
+                        </label>
+                        <p id="special-fields-summary" role="status">0 von 8 Feldtypen aktiv</p>
+                        <div class="special-field-presets" role="group" aria-label="Voreinstellungen für Spezialfelder">
+                            <button type="button" class="preset-btn" data-preset="classic" aria-pressed="true" title="Nur Eckfelder, ohne Comeback">Nur Eckfelder</button>
+                            <button type="button" class="preset-btn" data-preset="tactic" aria-pressed="false" title="Schild, Tausch, Joker und Shift, ohne Comeback">Taktik-Mix</button>
+                            <button type="button" class="preset-btn" data-preset="chaos" aria-pressed="false" title="Alle acht Feldtypen und Comeback">Alles + Comeback</button>
+                        </div>
+                        <p class="special-field-note">Die Eckfelder sind automatisch dabei. Comeback ist eine eigene Spielregel.</p>
+                    </div>
+                    <div class="special-field-grid">
+                        <div class="special-field-card">
+                            <label class="special-field-option">
+                                <span class="switch">
+                                    <input type="checkbox" id="bomb-fields-toggle" aria-describedby="bomb-fields-toggle-description">
+                                    <span class="slider round" aria-hidden="true"></span>
+                                </span>
+                                <span class="toggle-label"><span class="special-field-icon" aria-hidden="true">💣</span><span class="special-field-name">Bombenfelder</span></span>
+                            </label>
+                            <p class="special-field-description" id="bomb-fields-toggle-description">Entfernt mit 75 % Chance benachbarte, ungeschützte Symbole im 3×3-Umfeld.</p>
+                        </div>
+                        <div class="special-field-card">
+                            <label class="special-field-option">
+                                <span class="switch">
+                                    <input type="checkbox" id="shield-fields-toggle" aria-describedby="shield-fields-toggle-description">
+                                    <span class="slider round" aria-hidden="true"></span>
+                                </span>
+                                <span class="toggle-label"><span class="special-field-icon" aria-hidden="true">🛡️</span><span class="special-field-name">Schildfelder</span></span>
+                            </label>
+                            <p class="special-field-description" id="shield-fields-toggle-description">Schützt das Feld und neutralisiert den nächsten gegnerischen Spezialeffekt.</p>
+                        </div>
+                        <div class="special-field-card">
+                            <label class="special-field-option">
+                                <span class="switch">
+                                    <input type="checkbox" id="swap-fields-toggle" aria-describedby="swap-fields-toggle-description">
+                                    <span class="slider round" aria-hidden="true"></span>
+                                </span>
+                                <span class="toggle-label"><span class="special-field-icon" aria-hidden="true">🔄</span><span class="special-field-name">Tauschfelder</span></span>
+                            </label>
+                            <p class="special-field-description" id="swap-fields-toggle-description">Tauscht dein Symbol mit einem ungeschützten gegnerischen Symbol deiner Wahl.</p>
+                        </div>
+                        <div class="special-field-card">
+                            <label class="special-field-option">
+                                <span class="switch">
+                                    <input type="checkbox" id="wild-fields-toggle" aria-describedby="wild-fields-toggle-description">
+                                    <span class="slider round" aria-hidden="true"></span>
+                                </span>
+                                <span class="toggle-label"><span class="special-field-icon" aria-hidden="true">🃏</span><span class="special-field-name">Jokerfelder</span></span>
+                            </label>
+                            <p class="special-field-description" id="wild-fields-toggle-description">Wandelt mit 65 % Chance ein ungeschütztes gegnerisches Symbol in deins um.</p>
+                        </div>
+                        <div class="special-field-card">
+                            <label class="special-field-option">
+                                <span class="switch">
+                                    <input type="checkbox" id="cross-fields-toggle" aria-describedby="cross-fields-toggle-description">
+                                    <span class="slider round" aria-hidden="true"></span>
+                                </span>
+                                <span class="toggle-label"><span class="special-field-icon" aria-hidden="true">➕</span><span class="special-field-name">Kreuzfelder</span></span>
+                            </label>
+                            <p class="special-field-description" id="cross-fields-toggle-description">Besetzt mit 85 % Chance freie Nachbarfelder in Kreuzform. Am Rand kann der Effekt abprallen.</p>
+                        </div>
+                        <div class="special-field-card">
+                            <label class="special-field-option">
+                                <span class="switch">
+                                    <input type="checkbox" id="diagonal-fields-toggle" aria-describedby="diagonal-fields-toggle-description">
+                                    <span class="slider round" aria-hidden="true"></span>
+                                </span>
+                                <span class="toggle-label"><span class="special-field-icon" aria-hidden="true">✖️</span><span class="special-field-name">Diagonalfelder</span></span>
+                            </label>
+                            <p class="special-field-description" id="diagonal-fields-toggle-description">Besetzt mit 85 % Chance freie diagonale Nachbarfelder. Am Rand kann der Effekt abprallen.</p>
+                        </div>
+                        <div class="special-field-card">
+                            <label class="special-field-option">
+                                <span class="switch">
+                                    <input type="checkbox" id="shift-fields-toggle" aria-describedby="shift-fields-toggle-description">
+                                    <span class="slider round" aria-hidden="true"></span>
+                                </span>
+                                <span class="toggle-label"><span class="special-field-icon" aria-hidden="true">⏩</span><span class="special-field-name">Shift-Felder</span></span>
+                            </label>
+                            <p class="special-field-description" id="shift-fields-toggle-description">Schiebt mit 80 % Chance die ungeschützten Symbole der Reihe nach rechts.</p>
+                        </div>
+                        <div class="special-field-card">
+                            <label class="special-field-option">
+                                <span class="switch">
+                                    <input type="checkbox" id="mirror-fields-toggle" aria-describedby="mirror-fields-toggle-description">
+                                    <span class="slider round" aria-hidden="true"></span>
+                                </span>
+                                <span class="toggle-label"><span class="special-field-icon" aria-hidden="true">🪞</span><span class="special-field-name">Spiegelfelder</span></span>
+                            </label>
+                            <p class="special-field-description" id="mirror-fields-toggle-description">Kopiert dein Symbol mit 70 % Chance auf das freie, gegenüberliegende Spiegelfeld.</p>
+                        </div>
+                    </div>
+                    <div class="special-field-optional">
+                        <h3>Optionale Spielregel</h3>
+                        <div class="special-field-card">
+                            <label class="special-field-option">
+                                <span class="switch">
+                                    <input type="checkbox" id="comeback-mechanism-toggle" aria-describedby="comeback-mechanism-toggle-description">
+                                    <span class="slider round" aria-hidden="true"></span>
+                                </span>
+                                <span class="toggle-label"><span class="special-field-icon" aria-hidden="true">⚡</span><span class="special-field-name">Comeback-Mechanismus</span></span>
+                            </label>
+                            <p class="special-field-description" id="comeback-mechanism-toggle-description">Fügt unter bestimmten Spielständen zusätzliche Spezialfelder hinzu.</p>
+                        </div>
+                    </div>
                 </div>
-                
-                <div class="special-fields-options">
-                    <div class="special-field-option">
-                        <label class="switch">
-                            <input type="checkbox" id="bomb-fields-toggle">
-                            <span class="slider round"></span>
-                        </label>
-                        <span class="toggle-label">Bombenfelder (💣)</span>
-                    </div>
-                    <div class="special-field-description">Entfernt alle Symbole in einem 3x3-Bereich (75 % Zündchance).</div>
-                    
-                    <div class="special-field-option">
-                        <label class="switch">
-                            <input type="checkbox" id="shield-fields-toggle">
-                            <span class="slider round"></span>
-                        </label>
-                        <span class="toggle-label">Schildfelder (🛡️)</span>
-                    </div>
-                    <div class="special-field-description">Schützt das Feld dauerhaft und neutralisiert zusätzlich den nächsten gegnerischen Spezialeffekt.</div>
-                    
-                    <div class="special-field-option">
-                        <label class="switch">
-                            <input type="checkbox" id="swap-fields-toggle">
-                            <span class="slider round"></span>
-                        </label>
-                        <span class="toggle-label">Tauschfelder (🔄)</span>
-                    </div>
-                    <div class="special-field-description">Tauscht zwei Felder miteinander.</div>
-                    
-                    <div class="special-field-option">
-                        <label class="switch">
-                            <input type="checkbox" id="wild-fields-toggle">
-                            <span class="slider round"></span>
-                        </label>
-                        <span class="toggle-label">Jokerfelder (🃏)</span>
-                    </div>
-                    <div class="special-field-description">Übernimmt mit 65 % Chance ein ungeschütztes gegnerisches Feld und wandelt es in dein Symbol um.</div>
-                    
-                    <!-- Neue Spezialfelder werden dynamisch hinzugefügt -->
-                </div>
-            </div>
-            
+            </section>
+
             <div id="playerNamesContainer" style="display: none;">
                 <div class="mode-section">
                     <div class="mode-title">Spielernamen</div>

@@ -30,7 +30,7 @@ function makeEl(tag = 'div', id = '') {
 
 const body = makeEl('body'), modeC = makeEl('div'), gameC = makeEl('div'), boardEl = makeEl('div'), cellC = makeEl('div', 'cell-container');
 modeC.className = 'mode-container'; gameC.className = 'game-container'; boardEl.className = 'game-board'; boardEl.appendChild(cellC);
-const statusEl = makeEl('div'), scoresEl = makeEl('div', 'scores-text'), errEl = makeEl('div', 'error-text'), diffC = makeEl('div'), symC = makeEl('div'), specO = makeEl('div');
+const statusEl = makeEl('div'), scoresEl = makeEl('div', 'scores-text'), errEl = makeEl('div', 'error-text'), diffC = makeEl('div'), symC = makeEl('div'), specO = makeEl('div', 'special-field-options');
 statusEl.className = 'status-text'; diffC.className = 'difficulty-container'; symC.className = 'symbol-container'; specO.className = 'special-fields-options';
 const playB = makeEl('button'), restB = makeEl('button'), menuB = makeEl('button'), helpB = makeEl('button');
 playB.className = 'play-button'; restB.className = 'restart-button'; menuB.className = 'menu-button'; helpB.className = 'help-button';
@@ -39,7 +39,7 @@ const modeBtns = new Array('computer', 'human').map((id, i) => { const b = makeE
 const diffBtns = new Array('easy', 'middle', 'hard', 'adaptive').map((id, i) => { const b = makeEl('button', id); b.className = 'difficulty-button' + (i === 1 ? ' active' : ''); return b; });
 const sizeBtns = new Array('size-3', 'size-5', 'size-7').map((id, i) => { const b = makeEl('button', id); b.className = 'board-size-button' + (i === 0 ? ' active' : ''); return b; });
 const symBtns = new Array('X', 'O').map((s, i) => { const b = makeEl('button'); b.textContent = s; b.className = 'symbol-button' + (i === 0 ? ' active' : ''); return b; });
-const toggles = new Array('special-fields-toggle', 'bomb-fields-toggle', 'shield-fields-toggle', 'swap-fields-toggle', 'wild-fields-toggle').map(id => makeEl('input', id));
+const toggles = new Array('special-fields-toggle', 'bomb-fields-toggle', 'shield-fields-toggle', 'swap-fields-toggle', 'wild-fields-toggle', 'cross-fields-toggle', 'diagonal-fields-toggle', 'shift-fields-toggle', 'mirror-fields-toggle', 'comeback-mechanism-toggle', 'master-special-toggle').map(id => makeEl('input', id));
 const menuTutorial = makeEl('button');
 const tutC = makeEl('dialog'), tutDots = makeEl('div'), tutPrev = makeEl('button'), tutNext = makeEl('button'), tutClose = makeEl('button'), tutSteps = new Array();
 tutC.className = 'tutorial-container'; tutDots.className = 'tutorial-dots'; tutPrev.className = 'tutorial-prev'; tutNext.className = 'tutorial-next'; tutClose.className = 'tutorial-close';

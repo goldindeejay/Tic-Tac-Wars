@@ -1,113 +1,69 @@
 const TicTacUIController = (() => {
-    function syncAllSpecialFieldToggles(gameState, ui) {
-        const map = [
-            [ui.bombFieldsToggle, 'bombEnabled'],
-            [ui.shieldFieldsToggle, 'shieldEnabled'],
-            [ui.swapFieldsToggle, 'swapEnabled'],
-            [ui.wildFieldsToggle, 'wildEnabled'],
-            [ui.crossFieldsToggle, 'crossEnabled'],
-            [ui.diagonalFieldsToggle, 'diagonalEnabled'],
-            [ui.shiftFieldsToggle, 'shiftEnabled'],
-            [ui.mirrorFieldsToggle, 'mirrorEnabled']
-        ];
-        let allOn = true;
-        map.forEach(([el, prop]) => {
-            if (el) {
-                el.checked = Boolean(gameState.specialFields[prop]);
-                if (!el.checked) allOn = false;
-            }
-        });
+    const fieldToggleIds = {
+        bombFieldsToggle: 'bomb-fields-toggle',
+        shieldFieldsToggle: 'shield-fields-toggle',
+        swapFieldsToggle: 'swap-fields-toggle',
+        wildFieldsToggle: 'wild-fields-toggle',
+        crossFieldsToggle: 'cross-fields-toggle',
+        diagonalFieldsToggle: 'diagonal-fields-toggle',
+        shiftFieldsToggle: 'shift-fields-toggle',
+        mirrorFieldsToggle: 'mirror-fields-toggle'
+    };
+    const fieldPresets = {
+        classic: { fields: [], comeback: false },
+        tactic: { fields: ['shieldFieldsToggle', 'swapFieldsToggle', 'wildFieldsToggle', 'shiftFieldsToggle'], comeback: false },
+        chaos: { fields: Object.keys(fieldToggleIds), comeback: true }
+    };
+
+    function syncSpecialFieldOptions(ui) {
+        const panel = document.getElementById('special-field-options');
+        if (panel) panel.hidden = !ui.specialFieldsToggle.checked;
+        const enabled = Object.keys(fieldToggleIds).filter(key => ui[key].checked);
+        const total = Object.keys(fieldToggleIds).length;
         const master = document.getElementById('master-special-toggle');
-        if (master) master.checked = allOn;
+        if (master) {
+            master.checked = enabled.length === total;
+            master.indeterminate = enabled.length > 0 && enabled.length < total;
+        }
+        const summary = document.getElementById('special-fields-summary');
+        const text = enabled.length + ' von ' + total + ' Feldtypen aktiv';
+        if (summary && summary.textContent !== text) summary.textContent = text;
+        panel?.querySelectorAll('[data-preset]').forEach(button => {
+            const preset = fieldPresets[button.dataset.preset];
+            const selected = ui.comebackToggle.checked === preset.comeback &&
+                enabled.length === preset.fields.length && enabled.every(key => preset.fields.includes(key));
+            button.setAttribute('aria-pressed', String(selected));
+        });
     }
 
-    function createNewSpecialFieldsUI(gameState, ui) {
-        const container = document.querySelector('.special-fields-options');
-        if (!container || document.getElementById('cross-fields-toggle')) return;
-
-        const bar = document.createElement('div');
-        bar.id = 'special-presets-bar';
-        bar.style.cssText = 'grid-column: 1 / -1; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; margin-bottom:10px; background:rgba(15,52,96,0.75); border-radius:10px; border:1px solid rgba(255,153,0,0.4);';
-        bar.innerHTML = `
-            <label style="display:flex; align-items:center; gap:8px; cursor:pointer; font-weight:bold; color:#ff9900; font-size:0.92rem;">
-                <input type="checkbox" id="master-special-toggle" style="width:18px; height:18px; accent-color:#ff9900; cursor:pointer;">
-                <span>⚡ Alle Spezialfelder</span>
-            </label>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                <button type="button" class="preset-btn" data-preset="classic" style="padding:4px 10px; border-radius:6px; border:1px solid #4361ee; background:#16213e; color:#fff; font-size:0.8rem; cursor:pointer;">Klassik</button>
-                <button type="button" class="preset-btn" data-preset="tactic" style="padding:4px 10px; border-radius:6px; border:1px solid #4361ee; background:#16213e; color:#fff; font-size:0.8rem; cursor:pointer;">Taktik-Mix</button>
-                <button type="button" class="preset-btn" data-preset="chaos" style="padding:4px 10px; border-radius:6px; border:1px solid #ff9900; background:#16213e; color:#ff9900; font-weight:bold; cursor:pointer;">Full Chaos 🔥</button>
-            </div>
-        `;
-        container.prepend(bar);
-
-        const items = [
-            { id: 'cross-fields-toggle', label: 'Kreuzfelder (➕)', desc: 'Besetzt mit 85 % Chance die vier benachbarten Felder oben, unten, links und rechts.', checked: false, prop: 'crossEnabled', target: 'specialFields' },
-            { id: 'diagonal-fields-toggle', label: 'Diagonalfelder (✖️)', desc: 'Besetzt mit 85 % Chance die vier diagonal benachbarten Felder.', checked: false, prop: 'diagonalEnabled', target: 'specialFields' },
-            { id: 'shift-fields-toggle', label: 'Shift-Felder (⏩)', desc: 'Schiebt mit 80 % Chance alle ungeschützten Symbole der Reihe nach rechts zusammen.', checked: false, prop: 'shiftEnabled', target: 'specialFields' },
-            { id: 'mirror-fields-toggle', label: 'Spiegelfelder (🪞)', desc: 'Kopiert dein Symbol mit 70 % Chance zusätzlich auf das punktgespiegelte freie Feld.', checked: false, prop: 'mirrorEnabled', target: 'specialFields' },
-            { id: 'comeback-mechanism-toggle', label: 'Comeback-Mechanismus', desc: 'Spawnt bei Gleichstand oder drohender Niederlage taktische Zusatzfelder (➕, ✖️, 🛡️, 🃏, 💣).', checked: false, prop: 'enabled', target: 'comebackMechanism', divider: true }
-        ];
-
-        items.forEach(item => {
-            if (item.divider) {
-                const sep = document.createElement('div');
-                sep.style.cssText = 'margin: 14px 0 10px 0; padding-top: 10px; border-top: 1px solid rgba(255, 153, 0, 0.35); color: #ff9900; font-weight: bold; font-size: 0.9rem; text-align: center;';
-                sep.textContent = '⚡ Optionale Spielregel';
-                container.appendChild(sep);
-            }
-            const opt = document.createElement('div');
-            opt.className = 'special-field-option';
-            opt.innerHTML = `<label class="switch"><input type="checkbox" id="${item.id}" ${item.checked ? 'checked' : ''}><span class="slider round"></span></label><span class="toggle-label">${item.label}</span>`;
-            const desc = document.createElement('div');
-            desc.className = 'special-field-description';
-            desc.textContent = item.desc;
-            container.append(opt, desc);
-        });
-
-        ui.crossFieldsToggle = document.getElementById('cross-fields-toggle');
-        ui.diagonalFieldsToggle = document.getElementById('diagonal-fields-toggle');
-        ui.shiftFieldsToggle = document.getElementById('shift-fields-toggle');
-        ui.mirrorFieldsToggle = document.getElementById('mirror-fields-toggle');
+    function initSpecialFieldOptions(ui) {
+        for (const [key, id] of Object.entries(fieldToggleIds)) ui[key] = document.getElementById(id);
         ui.comebackToggle = document.getElementById('comeback-mechanism-toggle');
+        const sync = () => syncSpecialFieldOptions(ui);
 
-        ui.crossFieldsToggle.addEventListener('change', () => { gameState.specialFields.crossEnabled = ui.crossFieldsToggle.checked; });
-        ui.diagonalFieldsToggle.addEventListener('change', () => { gameState.specialFields.diagonalEnabled = ui.diagonalFieldsToggle.checked; });
-        ui.shiftFieldsToggle.addEventListener('change', () => { gameState.specialFields.shiftEnabled = ui.shiftFieldsToggle.checked; });
-        ui.mirrorFieldsToggle.addEventListener('change', () => { gameState.specialFields.mirrorEnabled = ui.mirrorFieldsToggle.checked; });
-
-        const allProps = ['bombEnabled', 'shieldEnabled', 'swapEnabled', 'wildEnabled', 'crossEnabled', 'diagonalEnabled', 'shiftEnabled', 'mirrorEnabled'];
-        const setAll = (val) => {
-            allProps.forEach(p => { gameState.specialFields[p] = val; });
-            syncAllSpecialFieldToggles(gameState, ui);
-        };
-        const masterEl = document.getElementById('master-special-toggle');
-        if (masterEl) masterEl.addEventListener('change', () => setAll(masterEl.checked));
-
-        container.querySelectorAll('.preset-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const mode = btn.dataset.preset;
-                if (mode === 'classic') {
-                    setAll(false);
-                    gameState.comebackMechanism.enabled = false;
-                } else if (mode === 'tactic') {
-                    setAll(false);
-                    ['shieldEnabled', 'swapEnabled', 'wildEnabled', 'shiftEnabled'].forEach(p => { gameState.specialFields[p] = true; });
-                    gameState.comebackMechanism.enabled = false;
-                } else if (mode === 'chaos') {
-                    setAll(true);
-                    gameState.comebackMechanism.enabled = true;
-                }
-                const cb = document.getElementById('comeback-mechanism-toggle');
-                if (cb) cb.checked = gameState.comebackMechanism.enabled;
-                syncAllSpecialFieldToggles(gameState, ui);
+        [ui.specialFieldsToggle, ui.comebackToggle, ...Object.keys(fieldToggleIds).map(key => ui[key])]
+            .forEach(input => input.addEventListener('change', sync));
+        const master = document.getElementById('master-special-toggle');
+        master?.addEventListener('change', () => {
+            for (const key of Object.keys(fieldToggleIds)) ui[key].checked = master.checked;
+            sync();
+        });
+        document.getElementById('special-field-options')?.querySelectorAll('[data-preset]').forEach(button => {
+            button.addEventListener('click', () => {
+                const preset = fieldPresets[button.dataset.preset];
+                for (const key of Object.keys(fieldToggleIds)) ui[key].checked = preset.fields.includes(key);
+                ui.comebackToggle.checked = preset.comeback;
+                sync();
             });
         });
+        sync();
+    }
 
-        [ui.bombFieldsToggle, ui.shieldFieldsToggle, ui.swapFieldsToggle, ui.wildFieldsToggle, ui.crossFieldsToggle, ui.diagonalFieldsToggle, ui.shiftFieldsToggle, ui.mirrorFieldsToggle].forEach(t => {
-            if (t) t.addEventListener('change', () => syncAllSpecialFieldToggles(gameState, ui));
-        });
-        ui.comebackToggle.addEventListener('change', () => { gameState.comebackMechanism.enabled = ui.comebackToggle.checked; });
+    function resetSpecialFieldOptions(ui) {
+        ui.specialFieldsToggle.checked = false;
+        ui.comebackToggle.checked = false;
+        for (const key of Object.keys(fieldToggleIds)) ui[key].checked = false;
+        syncSpecialFieldOptions(ui);
     }
 
     let tutorialOpener = null;
@@ -272,7 +228,8 @@ const TicTacUIController = (() => {
     }
 
     return {
-        createNewSpecialFieldsUI,
+        initSpecialFieldOptions,
+        resetSpecialFieldOptions,
         initTutorialAndLegend,
         openTutorial,
         updateScoresDisplay,
