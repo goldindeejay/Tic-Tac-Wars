@@ -146,10 +146,11 @@
         </div>
         
         <!-- Tutorial und Hilfe-Bereich -->
-        <div class="tutorial-container">
+        <dialog class="tutorial-container" aria-labelledby="tutorial-title">
             <div class="tutorial-content">
-                <h2>Willkommen bei Tic-Tac-Wars!</h2>
+                <h2 id="tutorial-title">Willkommen bei Tic-Tac-Wars!</h2>
                 <p>Dieses Tutorial erklärt dir die Grundlagen und Besonderheiten des Spiels.</p>
+                <p id="tutorial-progress" role="status"></p>
                 
                 <div class="tutorial-step" data-step="1">
                     <h3>Grundregeln</h3>
@@ -227,13 +228,13 @@
                 </div>
                 
                 <div class="tutorial-navigation">
-                    <button class="tutorial-prev">Zurück</button>
-                    <div class="tutorial-dots"></div>
-                    <button class="tutorial-next">Weiter</button>
-                    <button class="tutorial-close">Schließen</button>
+                    <button type="button" class="tutorial-prev">Zurück</button>
+                    <div class="tutorial-dots" role="group" aria-label="Tutorialschritte"></div>
+                    <button type="button" class="tutorial-next" autofocus>Weiter</button>
+                    <button type="button" class="tutorial-close">Schließen</button>
                 </div>
             </div>
-        </div>
+        </dialog>
         
         <!-- Legende für Spezialfelder -->
         <div class="legend-container">

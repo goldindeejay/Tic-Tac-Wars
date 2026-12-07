@@ -681,6 +681,32 @@ input:checked + .slider:before {
     z-index: 1000;
 }
 
+.tutorial-container {
+    inset: 0;
+    max-width: none;
+    max-height: none;
+    border: 0;
+    color: inherit;
+}
+
+.tutorial-container[open] {
+    display: flex;
+}
+
+.tutorial-container::backdrop {
+    background: transparent;
+}
+
+.tutorial-container button:focus-visible {
+    outline: 3px solid #fff;
+    outline-offset: 3px;
+}
+
+#tutorial-progress {
+    margin-top: 12px;
+    color: #dce5f4;
+}
+
 .tutorial-content, .legend-panel {
     background-color: #16213e;
     border-radius: 15px;
@@ -719,10 +745,11 @@ input:checked + .slider:before {
 }
 
 .tutorial-dot {
-    width: 12px;
-    height: 12px;
+    width: 24px;
+    height: 24px;
+    border: 0;
     border-radius: 50%;
-    background-color: #0f3460;
+    background-color: #244b7a;
     cursor: pointer;
     transition: all 0.3s ease;
 }
@@ -809,10 +836,7 @@ input:checked + .slider:before {
         flex-direction: column;
         gap: 15px;
     }
-    
-    .tutorial-dots {
-        order: -1;
-    }
+
 }
 
 /* Anpassungen für verschiedene Spielfeldgrößen */
@@ -881,7 +905,6 @@ input:checked + .slider:before {
 
 .tutorial-navigation { flex-wrap: wrap; gap: 10px; justify-content: center; }
 .tutorial-dots { gap: 5px; flex-wrap: wrap; justify-content: center; }
-.tutorial-dot { width: 8px; height: 8px; }
 
 @media (min-width: 720px) {
     .special-fields-options[style*="block"] {

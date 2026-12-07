@@ -110,30 +110,58 @@ const TicTacUIController = (() => {
         ui.comebackToggle.addEventListener('change', () => { gameState.comebackMechanism.enabled = ui.comebackToggle.checked; });
     }
 
+    let tutorialOpener = null;
+
     function getCurrentTutorialStep(ui) {
         const activeStep = ui.tutorialContainer.querySelector('.tutorial-step.active');
-        return activeStep ? parseInt(activeStep.dataset.step) : 1;
+        return activeStep ? Number(activeStep.dataset.step) : 1;
     }
 
     function showTutorialStep(ui, step) {
-        ui.tutorialSteps.forEach(s => s.classList.remove('active'));
-        ui.tutorialDots.querySelectorAll('.tutorial-dot').forEach(d => d.classList.remove('active'));
+        ui.tutorialSteps.forEach(s => s.classList.toggle('active', Number(s.dataset.step) === step));
+        Array.from(ui.tutorialDots.children).forEach(dot => {
+            const active = Number(dot.dataset.step) === step;
+            dot.classList.toggle('active', active);
+            if (active) dot.setAttribute('aria-current', 'step');
+            else dot.removeAttribute('aria-current');
+        });
 
-        const currentStep = ui.tutorialContainer.querySelector(`.tutorial-step[data-step="${step}"]`);
-        if (currentStep) currentStep.classList.add('active');
-        const currentDot = ui.tutorialDots.querySelector(`.tutorial-dot[data-step="${step}"]`);
-        if (currentDot) currentDot.classList.add('active');
-
+        const prevHadFocus = document.activeElement === ui.tutorialPrev;
         ui.tutorialPrev.style.display = step === 1 ? 'none' : 'inline-block';
         ui.tutorialNext.textContent = step === ui.tutorialSteps.length ? 'Fertig' : 'Weiter';
-        ui.tutorialNext.disabled = false;
+        if (step === 1 && prevHadFocus) ui.tutorialNext.focus();
+
+        const progress = document.getElementById('tutorial-progress');
+        if (progress) {
+            const title = ui.tutorialSteps[step - 1]?.querySelector('h3')?.textContent;
+            progress.textContent = 'Schritt ' + step + ' von ' + ui.tutorialSteps.length + (title ? ': ' + title : '');
+        }
+    }
+
+    function openTutorial(ui, opener = ui.tutorialButtons[0]) {
+        if (ui.tutorialContainer.open) return;
+        tutorialOpener = opener;
+        showTutorialStep(ui, 1);
+        ui.tutorialContainer.showModal();
+        ui.tutorialNext.focus();
+    }
+
+    function closeTutorial(ui) {
+        if (!ui.tutorialContainer.open) return;
+        const opener = tutorialOpener;
+        tutorialOpener = null;
+        ui.tutorialContainer.close();
+        opener?.focus();
     }
 
     function initTutorialAndLegend(ui) {
         for (let i = 0; i < ui.tutorialSteps.length; i++) {
-            const dot = document.createElement('div');
+            const dot = document.createElement('button');
+            dot.type = 'button';
             dot.className = 'tutorial-dot';
             dot.dataset.step = i + 1;
+            const title = ui.tutorialSteps[i].querySelector('h3')?.textContent;
+            dot.setAttribute('aria-label', 'Schritt ' + (i + 1) + (title ? ': ' + title : ''));
             dot.addEventListener('click', () => showTutorialStep(ui, i + 1));
             ui.tutorialDots.appendChild(dot);
         }
@@ -144,26 +172,35 @@ const TicTacUIController = (() => {
         ui.tutorialNext.addEventListener('click', () => {
             const cur = getCurrentTutorialStep(ui);
             if (cur < ui.tutorialSteps.length) showTutorialStep(ui, cur + 1);
-            else ui.tutorialContainer.style.display = 'none';
+            else closeTutorial(ui);
         });
-        ui.tutorialClose.addEventListener('click', () => { ui.tutorialContainer.style.display = 'none'; });
+        ui.tutorialClose.addEventListener('click', () => closeTutorial(ui));
         ui.legendClose.addEventListener('click', () => { ui.legendContainer.style.display = 'none'; });
         ui.helpButton.addEventListener('click', () => { ui.legendContainer.style.display = 'flex'; });
-        ui.tutorialButtons.forEach(btn => btn.addEventListener('click', () => {
-            ui.tutorialContainer.style.display = 'flex';
-            showTutorialStep(ui, 1);
-        }));
+        ui.tutorialButtons.forEach(btn => btn.addEventListener('click', () => openTutorial(ui, btn)));
+        ui.tutorialContainer.addEventListener('cancel', (e) => {
+            e.preventDefault();
+            closeTutorial(ui);
+        });
         document.addEventListener('keydown', (e) => {
-            const tutOpen = ui.tutorialContainer && ui.tutorialContainer.style.display === 'flex';
-            if (e.key === 'Escape') {
-                if (tutOpen) ui.tutorialContainer.style.display = 'none';
-                if (ui.legendContainer && ui.legendContainer.style.display === 'flex') ui.legendContainer.style.display = 'none';
-            } else if (tutOpen && e.key === 'ArrowRight') {
-                const cur = getCurrentTutorialStep(ui);
-                if (cur < ui.tutorialSteps.length) showTutorialStep(ui, cur + 1);
-            } else if (tutOpen && e.key === 'ArrowLeft') {
-                const cur = getCurrentTutorialStep(ui);
-                if (cur > 1) showTutorialStep(ui, cur - 1);
+            if (ui.tutorialContainer.open) {
+                if (e.key === 'Tab') {
+                    const first = ui.tutorialPrev.style.display === 'none' ? ui.tutorialDots.children[0] : ui.tutorialPrev;
+                    const last = ui.tutorialClose;
+                    if (e.shiftKey && document.activeElement === first) {
+                        e.preventDefault();
+                        last.focus();
+                    } else if (!e.shiftKey && document.activeElement === last) {
+                        e.preventDefault();
+                        first.focus();
+                    }
+                } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    const step = getCurrentTutorialStep(ui) + (e.key === 'ArrowRight' ? 1 : -1);
+                    if (step >= 1 && step <= ui.tutorialSteps.length) showTutorialStep(ui, step);
+                }
+            } else if (e.key === 'Escape' && ui.legendContainer?.style.display === 'flex') {
+                ui.legendContainer.style.display = 'none';
             }
         });
     }
@@ -235,7 +272,7 @@ const TicTacUIController = (() => {
     return {
         createNewSpecialFieldsUI,
         initTutorialAndLegend,
-        showTutorialStep,
+        openTutorial,
         updateScoresDisplay,
         addMoveLog,
         clearMoveLog

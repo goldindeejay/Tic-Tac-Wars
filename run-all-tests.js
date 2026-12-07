@@ -20,9 +20,10 @@ function makeEl(tag = 'div', id = '') {
         addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || new Array()).push(fn); },
         dispatchEvent(ev) { (this.listeners[ev.type] || new Array()).forEach(fn => fn(ev)); }, click() { this.dispatchEvent({ type: 'click', target: this }); },
         focus() { document.activeElement = this; },
+        showModal() { this.open = true; }, close() { this.open = false; },
         closest(s) { return s === '.cell' && this.className.includes('cell') ? this : null; },
         querySelector(s) { return this.querySelectorAll(s).at(0) || null; },
-        querySelectorAll(s) { const out = new Array(); const walk = n => n.children.forEach(c => { if ((s === '.cell' && c.className.includes('cell')) || (s === '.tutorial-dot' && c.className.includes('tutorial-dot')) || (s === '.series-btn' && c.className.includes('series-btn'))) out.push(c); else if (s.startsWith('.tutorial-step') && c.className.includes('tutorial-step') && c.dataset.step === s.replace(/\D/g, '')) out.push(c); walk(c); }); walk(this); return out; }
+        querySelectorAll(s) { const out = new Array(); const walk = n => n.children.forEach(c => { if ((s === '.cell' && c.className.includes('cell')) || (s === '.tutorial-dot' && c.className.includes('tutorial-dot')) || (s === '.series-btn' && c.className.includes('series-btn'))) out.push(c); else if (s.startsWith('.tutorial-step') && c.className.includes('tutorial-step') && (s.endsWith('.active') ? c.classList.contains('active') : c.dataset.step === s.replace(/\D/g, ''))) out.push(c); walk(c); }); walk(this); return out; }
     };
     if (id) byId.set(id, el); return el;
 }
@@ -39,15 +40,17 @@ const diffBtns = new Array('easy', 'middle', 'hard', 'adaptive').map((id, i) => 
 const sizeBtns = new Array('size-3', 'size-5', 'size-7').map((id, i) => { const b = makeEl('button', id); b.className = 'board-size-button' + (i === 0 ? ' active' : ''); return b; });
 const symBtns = new Array('X', 'O').map((s, i) => { const b = makeEl('button'); b.textContent = s; b.className = 'symbol-button' + (i === 0 ? ' active' : ''); return b; });
 const toggles = new Array('special-fields-toggle', 'bomb-fields-toggle', 'shield-fields-toggle', 'swap-fields-toggle', 'wild-fields-toggle').map(id => makeEl('input', id));
-const tutC = makeEl('div'), tutDots = makeEl('div'), tutPrev = makeEl('button'), tutNext = makeEl('button'), tutClose = makeEl('button'), tutSteps = new Array();
+const menuTutorial = makeEl('button');
+const tutC = makeEl('dialog'), tutDots = makeEl('div'), tutPrev = makeEl('button'), tutNext = makeEl('button'), tutClose = makeEl('button'), tutSteps = new Array();
 tutC.className = 'tutorial-container'; tutDots.className = 'tutorial-dots'; tutPrev.className = 'tutorial-prev'; tutNext.className = 'tutorial-next'; tutClose.className = 'tutorial-close';
-for (let i = 1; i <= 12; i++) { const s = makeEl('div'); s.className = 'tutorial-step' + (i === 1 ? ' active' : ''); s.dataset.step = String(i); tutC.appendChild(s); tutSteps.push(s); }
-tutC.append(tutDots, tutPrev, tutNext, tutClose);
+for (let i = 1; i <= 13; i++) { const s = makeEl('div'); s.className = 'tutorial-step' + (i === 1 ? ' active' : ''); s.dataset.step = String(i); tutC.appendChild(s); tutSteps.push(s); }
+tutC.append(makeEl('p', 'tutorial-progress'), tutPrev, tutDots, tutNext, tutClose);
+modeC.appendChild(menuTutorial);
 const legC = makeEl('div'), legClose = makeEl('button'); legC.className = 'legend-container'; legClose.className = 'legend-close'; legC.appendChild(legClose);
 modeC.append(diffC, symC, specO, makeEl('div', 'playerNamesContainer'), makeEl('input', 'player1Name'), makeEl('input', 'player2Name'), errEl, playB, makeEl('span', 'ai-memory-count'), makeEl('button', 'ai-memory-reset'), makeEl('div', 'ai-memory-bar'), ...modeBtns, ...diffBtns, ...sizeBtns, ...symBtns, ...toggles);
 gameC.append(statusEl, boardEl, restB, menuB, helpB, scoresEl); body.append(modeC, gameC, tutC, legC);
 
-const docListeners = {}, selMap = { '.mode-button': modeBtns, '.mode-button.active': modeBtns.filter(b => b.classList.contains('active')), '.difficulty-button': diffBtns, '.difficulty-button.active': diffBtns.filter(b => b.classList.contains('active')), '.board-size-button': sizeBtns, '.board-size-button.active': sizeBtns.filter(b => b.classList.contains('active')), '.symbol-button': symBtns, '.symbol-button.active': symBtns.filter(b => b.classList.contains('active')), '.tutorial-step': tutSteps, '.tutorial-step.active': tutSteps.filter(x => x.classList.contains('active')), '.mode-container': new Array(modeC), '.game-container': new Array(gameC), '.game-board': new Array(boardEl), '.status-text': new Array(statusEl), '.play-button': new Array(playB), '.restart-button': new Array(restB), '.menu-button': new Array(menuB), '.help-button': new Array(helpB), '.difficulty-container': new Array(diffC), '.symbol-container': new Array(symC), '.special-fields-options': new Array(specO), '.tutorial-container': new Array(tutC), '.legend-container': new Array(legC), '.tutorial-prev': new Array(tutPrev), '.tutorial-next': new Array(tutNext), '.tutorial-close': new Array(tutClose), '.tutorial-dots': new Array(tutDots), '.legend-close': new Array(legClose) };
+const docListeners = {}, selMap = { '.mode-button': modeBtns, '.mode-button.active': modeBtns.filter(b => b.classList.contains('active')), '.difficulty-button': diffBtns, '.difficulty-button.active': diffBtns.filter(b => b.classList.contains('active')), '.board-size-button': sizeBtns, '.board-size-button.active': sizeBtns.filter(b => b.classList.contains('active')), '.symbol-button': symBtns, '.symbol-button.active': symBtns.filter(b => b.classList.contains('active')), '.tutorial-step': tutSteps, '.tutorial-step.active': tutSteps.filter(x => x.classList.contains('active')), '.mode-container': new Array(modeC), '.game-container': new Array(gameC), '.game-board': new Array(boardEl), '.status-text': new Array(statusEl), '.play-button': new Array(playB), '.restart-button': new Array(restB), '.menu-button': new Array(menuB), '.help-button': new Array(helpB), '.difficulty-container': new Array(diffC), '.symbol-container': new Array(symC), '.special-fields-options': new Array(specO), '.tutorial-button': [menuTutorial], '.tutorial-container': new Array(tutC), '.legend-container': new Array(legC), '.tutorial-prev': new Array(tutPrev), '.tutorial-next': new Array(tutNext), '.tutorial-close': new Array(tutClose), '.tutorial-dots': new Array(tutDots), '.legend-close': new Array(legClose) };
 const document = { body, head: makeEl('head'), getElementById: id => byId.get(id) || null, createElement: tag => makeEl(tag), createElementNS: (_, tag) => makeEl(tag), addEventListener: (ev, fn) => { (docListeners[ev] = docListeners[ev] || new Array()).push(fn); }, dispatchEvent: ev => { (docListeners[ev.type] || new Array()).forEach(fn => fn(ev)); }, querySelector: s => document.querySelectorAll(s).at(0) || null, querySelectorAll: s => selMap[s] || new Array() };
 const intervalCallbacks = [];
 const win = { document, localStorage: { getItem: k => ls.has(k) ? ls.get(k) : null, setItem: (k, v) => ls.set(k, String(v)), removeItem: k => ls.delete(k) }, AudioContext: class { constructor() { this.currentTime = 0; this.state = 'running'; this.destination = {}; } resume() {} createOscillator() { return { type: '', frequency: { setValueAtTime() {} }, connect() {}, disconnect() {}, start() {}, stop() {} }; } createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; } }, setTimeout: fn => { fn(); return 1; }, clearTimeout() {}, setInterval: fn => intervalCallbacks.push(fn), clearInterval() {}, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: class {}, confirm: () => true, safeParticlesLoad() {}, triggerParticleEffect() {}, triggerExplosionEffect() {}, triggerShieldEffect() {}, triggerSwapEffect() {}, triggerWildEffect() {} };
@@ -55,7 +58,7 @@ win.window = win; const ctx = vm.createContext(win);
 
 const html = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
 new Array('ai-engine.js', 'comeback-system.js', 'audio-stats.js', 'special-field-logic.js', 'board-manager.js', 'ui-controller.js', 'tournament-timer.js', 'menu-controller.js', 'effects.js', 'game-logic.js').forEach(f => { assert(fs.existsSync(path.join(BASE, f)) && html.includes(`src="${f}"`), `Datei: ${f}`); vm.runInContext(fs.readFileSync(path.join(BASE, f), 'utf8').replace(/^const (TicTac\w+)/gm, 'window.$1'), ctx, { filename: f }); });
-for (let s = 1; s <= 12; s++) assert(html.includes(`data-step="${s}"`), `Tutorial ${s}`);
+for (let s = 1; s <= 13; s++) assert(html.includes(`data-step="${s}"`), `Tutorial ${s}`);
 
 const bm = ctx.TicTacBoardManager;
 new Array(3, 5, 7).forEach(sz => { const gs = { boardSize: sz, requiredToWin: sz, currentPlayer: 'X', board: Array(sz * sz).fill(''), combinationArray: new Array() }; for (let c = 0; c < sz - 1; c++) gs.board.splice(c, 1, 'X'); assert(bm.checkWinner(gs) === '', `${sz}x${sz} noch kein Sieg`); gs.board.splice(sz - 1, 1, 'X'); assert(bm.checkWinner(gs) === 'X', `${sz}x${sz} Sieg bei ${sz}`); });
@@ -75,13 +78,28 @@ vm.runInContext('Math.random = originalRandom;', ctx);
 assert(sState.board.at(0) === '' && sState.board.at(1) === 'X' && sState.board.at(2) === 'O', 'Shift: X rutscht bis vor Schild');
 assert(!sState.specialFields.bombFields.includes(1), 'Shift: Überrollte Bombe verbraucht');
 
-tutC.style.display = 'flex';
-ctx.TicTacUIController.showTutorialStep({ tutorialContainer: tutC, tutorialSteps: tutSteps, tutorialDots: tutDots, tutorialPrev: tutPrev, tutorialNext: tutNext }, 1);
+const tutorialKey = (key, shiftKey = false) => document.dispatchEvent({ type: 'keydown', key, shiftKey, preventDefault() {} });
+ctx.TicTacWars.showTutorial();
+assert(tutC.open && document.activeElement === tutNext, 'Tutorial: Fokus startet auf Weiter');
 assert(tutPrev.style.display === 'none', 'Tutorial: Zurück-Button auf Schritt 1 unsichtbar');
-document.dispatchEvent({ type: 'keydown', key: 'ArrowRight' });
+tutorialKey('ArrowRight');
 assert(tutPrev.style.display === 'inline-block', 'Tutorial: Pfeil-Rechts zeigt Zurück-Button');
-document.dispatchEvent({ type: 'keydown', key: 'Escape' });
-assert(tutC.style.display === 'none', 'Tutorial: Escape schließt Fenster');
+tutPrev.focus();
+tutPrev.click();
+assert(document.activeElement === tutNext, 'Tutorial: Fokus bleibt erhalten, wenn Zurück ausgeblendet wird');
+tutClose.focus();
+tutorialKey('Tab');
+assert(document.activeElement === tutDots.children[0], 'Tutorial: Tab bleibt im geöffneten Fenster');
+tutorialKey('Tab', true);
+assert(document.activeElement === tutClose, 'Tutorial: Umschalt+Tab bleibt im geöffneten Fenster');
+tutDots.children[12].click();
+assert(tutNext.textContent === 'Fertig' && tutDots.children[12].attributes['aria-current'] === 'step',
+    'Tutorial: Letzter Schritt markiert, Fertig schließt das Fenster');
+tutNext.click();
+assert(!tutC.open && document.activeElement === menuTutorial, 'Tutorial: Fertig gibt Fokus ans Menü zurück');
+menuTutorial.click();
+tutC.dispatchEvent({ type: 'cancel', preventDefault() {} });
+assert(!tutC.open && document.activeElement === menuTutorial, 'Tutorial: Escape gibt Fokus an Auslöser zurück');
 
 const tourneyS = { scores: { player: 2, computer: 0, ties: 0 }, player1Name: 'Spieler', player2Name: 'Computer' };
 ctx.TicTacTournamentTimer.injectMenuOptions(() => {});

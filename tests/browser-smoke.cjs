@@ -36,10 +36,39 @@ async function main() {
         await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
         await page.goto('http://127.0.0.1:' + server.address().port + '/');
         assert.equal(await page.title(), 'Tic-Tac-Wars');
-        await page.locator('.tutorial-container').waitFor({ state: 'visible' });
+        const tutorial = page.locator('.tutorial-container');
+        const tutorialButton = page.locator('.mode-container .tutorial-button');
+        const activeClass = () => page.evaluate(() => document.activeElement?.className);
+        await tutorial.waitFor({ state: 'visible' });
+        assert.equal(await activeClass(), 'tutorial-next', 'Initial focus is inside the tutorial');
+        await page.keyboard.press('Tab');
+        assert.equal(await activeClass(), 'tutorial-close');
+        await page.keyboard.press('Tab');
+        assert.match(await activeClass(), /tutorial-dot/);
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(await activeClass(), 'tutorial-close');
+        await page.keyboard.press('Shift+Tab');
+        await page.keyboard.press('Enter'); // Weiter → step 2
+        assert.match(await page.locator('#tutorial-progress').innerText(), /Schritt 2 von 13/);
+        await page.keyboard.press('ArrowLeft');
+        assert.match(await page.locator('#tutorial-progress').innerText(), /Schritt 1 von 13/);
         await page.keyboard.press('Escape');
-        await page.locator('.tutorial-container').waitFor({ state: 'hidden' });
-        console.log('PASS: startup, tutorial and Escape');
+        await tutorial.waitFor({ state: 'hidden' });
+        assert.equal(await activeClass(), 'tutorial-button');
+        assert.equal(await tutorialButton.evaluate(el => document.activeElement === el), true);
+
+        await page.keyboard.press('Enter'); // Reopen via the restored menu focus.
+        await tutorial.waitFor({ state: 'visible' });
+        await page.keyboard.press('Tab'); // Schließen
+        await page.keyboard.press('Tab'); // first dot
+        for (let step = 1; step < 13; step++) await page.keyboard.press('Tab');
+        await page.keyboard.press('Space'); // last dot
+        assert.match(await page.locator('#tutorial-progress').innerText(), /Schritt 13 von 13/);
+        await page.keyboard.press('Tab'); // Fertig
+        await page.keyboard.press('Enter');
+        await tutorial.waitFor({ state: 'hidden' });
+        assert.equal(await tutorialButton.evaluate(el => document.activeElement === el), true);
+        console.log('PASS: tutorial initial focus, keyboard navigation, focus wrap and return');
 
         const cells = page.locator('#cell-container .cell');
         const status = page.locator('.status-text');
@@ -68,6 +97,17 @@ async function main() {
         await waitStatus('gewinnt!');
         assert.match(await status.innerText(), first === 'X' ? /Alice gewinnt!/ : /Bob gewinnt!/);
         console.log('PASS: local 3x3 match and victory');
+
+        const inGameTutorial = page.locator('.game-container .tutorial-button');
+        await inGameTutorial.focus();
+        await page.keyboard.press('Enter');
+        await tutorial.waitFor({ state: 'visible' });
+        assert.equal(await activeClass(), 'tutorial-next');
+        await page.keyboard.press('Tab'); // Schließen
+        await page.keyboard.press('Space');
+        await tutorial.waitFor({ state: 'hidden' });
+        assert.equal(await inGameTutorial.evaluate(el => document.activeElement === el), true);
+        console.log('PASS: tutorial restores the in-game opener');
 
         await page.locator('.restart-button').click();
         assert.equal(await cells.nth(0).textContent(), '');

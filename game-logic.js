@@ -220,7 +220,7 @@ const TicTacWars = (() => {
 
     function createNewSpecialFieldsUI() { TicTacUIController.createNewSpecialFieldsUI(gameState, ui); }
     function initTutorialAndLegend() { TicTacUIController.initTutorialAndLegend(ui); }
-    function showTutorial() { ui.tutorialContainer.style.display = 'flex'; TicTacUIController.showTutorialStep(ui, 1); }
+    function showTutorial() { TicTacUIController.openTutorial(ui); }
     function showLegend() { ui.legendContainer.style.display = 'flex'; }
     function addMoveLog(msg) { TicTacUIController.addMoveLog(ui, msg, gameState); }
     function clearMoveLog() { TicTacUIController.clearMoveLog();
@@ -312,7 +312,7 @@ const TicTacWars = (() => {
     }
     
     function isBoardHelpOpen() {
-        return ui.tutorialContainer?.style.display === 'flex' || ui.legendContainer?.style.display === 'flex';
+        return ui.tutorialContainer?.open || ui.legendContainer?.style.display === 'flex';
     }
 
     function focusFirstCell() {
