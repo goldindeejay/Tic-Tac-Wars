@@ -89,10 +89,45 @@ async function main() {
         assert.ok((await cells.allTextContents()).every(value => value === ''));
         console.log('PASS: pending move cannot change the restarted round');
 
+        const expectBoardFocus = async index => {
+            assert.equal(await page.evaluate(() => document.activeElement?.dataset.index), String(index));
+            assert.equal(await page.locator('#cell-container button[tabindex="0"]').count(), 1);
+        };
+        await expectBoardFocus(0); // Restart transfers focus to an actionable cell.
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('ArrowRight');
+        await expectBoardFocus(4);
+        assert.equal(await cells.nth(4).getAttribute('aria-label'), 'Zeile 2, Spalte 2, leer');
+        assert.equal(await cells.nth(4).evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(() => document.activeElement?.className), 'restart-button');
+        await page.keyboard.press('Shift+Tab');
+        await expectBoardFocus(4);
+        const firstKeySymbol = newRoundStatus.includes('(X)') ? 'X' : 'O';
+        const secondKeySymbol = firstKeySymbol === 'X' ? 'O' : 'X';
+        await page.keyboard.press('Enter');
+        assert.equal(await cells.nth(4).textContent(), firstKeySymbol);
+        assert.equal(await cells.nth(4).getAttribute('aria-label'), 'Zeile 2, Spalte 2, ' + firstKeySymbol);
+        await waitStatus('(' + secondKeySymbol + ')');
+        await page.keyboard.press('ArrowLeft');
+        await page.keyboard.press('Space');
+        assert.equal(await cells.nth(3).textContent(), secondKeySymbol);
+        await waitStatus('(' + firstKeySymbol + ')');
+        await page.keyboard.press('ArrowRight');
+        await page.keyboard.press('Enter');
+        assert.equal(await cells.nth(4).textContent(), firstKeySymbol, 'Cannot overwrite an occupied field');
+        console.log('PASS: real keyboard navigation, activation, screen-reader labels and Tab exit');
+
         for (const size of [5, 7]) {
             await page.locator('.menu-button').click();
             await start('human', size);
             assert.equal(await cells.count(), size * size);
+            await expectBoardFocus(0);
+            for (let col = 0; col < size; col++) await page.keyboard.press('ArrowRight');
+            await expectBoardFocus(size - 1); // No wrapping across the right edge.
+            for (let row = 0; row < size; row++) await page.keyboard.press('ArrowDown');
+            await expectBoardFocus(size * size - 1);
+
             console.log('PASS: ' + size + 'x' + size + ' board');
         }
 

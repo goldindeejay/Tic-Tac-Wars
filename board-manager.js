@@ -108,6 +108,60 @@ const TicTacBoardManager = (() => {
         });
     }
 
+    function setBoardTabStop(container, cell) {
+        if (!cell) return;
+        for (const other of container.children) other.tabIndex = other === cell ? 0 : -1;
+    }
+
+    function handleBoardKeydown(event, container, size) {
+        const cell = event.target.closest('.cell');
+        if (!cell || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+        // Activation uses native button clicks and the existing game input lock.
+        if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
+            event.preventDefault();
+            return;
+        }
+        const index = Number(cell.dataset.index);
+        let row = Math.floor(index / size), col = index % size;
+        switch (event.key) {
+            case 'ArrowUp': row--; break;
+            case 'ArrowDown': row++; break;
+            case 'ArrowLeft': col--; break;
+            case 'ArrowRight': col++; break;
+            default: return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        if (row >= 0 && row < size && col >= 0 && col < size) {
+            const nextCell = container.children[row * size + col];
+            setBoardTabStop(container, nextCell);
+            nextCell?.focus();
+        }
+    }
+
+    const fieldLabels = {
+        bomb: 'Bombenfeld', shield: 'Schildfeld', swap: 'Tauschfeld',
+        wild: 'Jokerfeld', cross: 'Kreuzfeld', diagonal: 'Diagonalfeld',
+        shift: 'Shift-Feld', mirror: 'Spiegelfeld'
+    };
+
+    function refreshCellLabels(gameState, ui) {
+        const size = gameState.boardSize;
+        Array.from(ui.cellContainer.children).forEach((cell, index) => {
+            const parts = [
+                'Zeile ' + (Math.floor(index / size) + 1),
+                'Spalte ' + (index % size + 1),
+                gameState.board[index] || 'leer'
+            ];
+            const type = Object.keys(fieldLabels).find(key => isSpecialFieldType(gameState, index, key));
+            if (type) parts.push(fieldLabels[type]);
+            else if (isCornerCell(gameState, index)) parts.push('Eckfeld');
+            if (gameState.activeSpecialEffects.shield === index) parts.push('geschützt');
+            if (cell.classList.contains('swap-target')) parts.push('Tauschziel');
+            cell.setAttribute('aria-label', parts.join(', '));
+        });
+    }
+
     function checkWinnerForPlayer(gameState, player) {
         const size = gameState.boardSize, req = gameState.requiredToWin;
         const dirs = [{ dr: 0, dc: 1 }, { dr: 1, dc: 0 }, { dr: 1, dc: 1 }, { dr: 1, dc: -1 }];
@@ -137,5 +191,5 @@ const TicTacBoardManager = (() => {
         return gameState.board.every(cell => cell !== "") ? "Tie" : "";
     }
 
-    return { getCornerIndices, isCornerCell, isSpecialFieldType, isAnySpecialField, getNeighborCells, consumeSpecialField, initializeSpecialFields, checkWinnerForPlayer, checkWinner };
+    return { setBoardTabStop, handleBoardKeydown, refreshCellLabels, getCornerIndices, isCornerCell, isSpecialFieldType, isAnySpecialField, getNeighborCells, consumeSpecialField, initializeSpecialFields, checkWinnerForPlayer, checkWinner };
 })();

@@ -197,13 +197,21 @@ const TicTacWars = (() => {
             applyBoardSize,
             resetGame, resetScores,
             returnToMainMenu,
-            startConfiguredGame: () => { initGameVariables(); mainGame(); }
+            startConfiguredGame: () => { initGameVariables(); mainGame(); focusFirstCell(); }
         });
 
         if (ui.cellContainer) {
+            ui.cellContainer.addEventListener('focusin', (e) => {
+                TicTacBoardManager.setBoardTabStop(ui.cellContainer, e.target.closest('.cell'));
+            });
+            ui.cellContainer.addEventListener('keydown', (e) => {
+                if (!isBoardHelpOpen()) TicTacBoardManager.handleBoardKeydown(e, ui.cellContainer, gameState.boardSize);
+            });
             ui.cellContainer.addEventListener('click', (e) => {
                 const cell = e.target.closest('.cell');
-                if (cell && gameState.clicksEnabled) handleCellClick({ target: cell });
+                if (!cell || isBoardHelpOpen()) return;
+                TicTacBoardManager.setBoardTabStop(ui.cellContainer, cell);
+                if (gameState.clicksEnabled) handleCellClick({ target: cell });
             });
         }
 
@@ -288,8 +296,10 @@ const TicTacWars = (() => {
         
         // Zellen erstellen
         for (let i = 0; i < gameState.boardSize * gameState.boardSize; i++) {
-            const cell = document.createElement('div');
+            const cell = document.createElement('button');
+            cell.type = 'button';
             cell.className = 'cell';
+            cell.tabIndex = i === 0 ? 0 : -1;
             cell.dataset.index = i;
             ui.cellContainer.appendChild(cell);
         }
@@ -301,6 +311,18 @@ const TicTacWars = (() => {
         }
     }
     
+    function isBoardHelpOpen() {
+        return ui.tutorialContainer?.style.display === 'flex' || ui.legendContainer?.style.display === 'flex';
+    }
+
+    function focusFirstCell() {
+        const firstCell = ui.cellContainer.children[0];
+        TicTacBoardManager.setBoardTabStop(ui.cellContainer, firstCell);
+        firstCell?.focus();
+    }
+
+    function refreshCellLabels() { TicTacBoardManager.refreshCellLabels(gameState, ui); }
+
     function initializeSpecialFields() { TicTacBoardManager.initializeSpecialFields(gameState, ui); }
     function isCornerCell(index) { return TicTacBoardManager.isCornerCell(gameState, index); }
     function isSpecialFieldType(index, type) { return TicTacBoardManager.isSpecialFieldType(gameState, index, type); }
@@ -360,6 +382,7 @@ const TicTacWars = (() => {
 
         // Spiel neu starten
         startGame();
+        focusFirstCell();
     }
 
     // Funktion zum Starten des Spiels
@@ -388,6 +411,7 @@ const TicTacWars = (() => {
 
     // Funktion für den Spielablauf
     function runGame() {
+        refreshCellLabels();
         // Spezialeffekte werten das Spielende bereits aus. Nicht ein zweites Mal punkten.
         if (gameState.gameRunning) {
             return;
@@ -487,6 +511,7 @@ const TicTacWars = (() => {
                 }
                 
                 gameState.board[move] = gameState.computerSymbol;
+                refreshCellLabels();
                 addMoveLog(`🤖 Computer (${gameState.computerSymbol}) → Zeile ${Math.floor(move / gameState.boardSize) + 1}, Spalte ${(move % gameState.boardSize) + 1}`);
                 
                 // Position für Partikeleffekt ermitteln
@@ -696,8 +721,14 @@ const TicTacWars = (() => {
 
     function activateBombField(index) { TicTacSpecialFieldLogic.activateBombField(getSpecialFieldContext(), index); }
     function activateShieldField(index) { TicTacSpecialFieldLogic.activateShieldField(getSpecialFieldContext(), index); }
-    function activateSwapField(index) { TicTacSpecialFieldLogic.activateSwapField(getSpecialFieldContext(), index); }
-    function performSwap(index1, index2) { TicTacSpecialFieldLogic.performSwap(getSpecialFieldContext(), index1, index2); }
+    function activateSwapField(index) {
+        TicTacSpecialFieldLogic.activateSwapField(getSpecialFieldContext(), index);
+        refreshCellLabels();
+    }
+    function performSwap(index1, index2) {
+        TicTacSpecialFieldLogic.performSwap(getSpecialFieldContext(), index1, index2);
+        refreshCellLabels();
+    }
     function activateWildField(index) { TicTacSpecialFieldLogic.activateWildField(getSpecialFieldContext(), index); }
     function activateCrossField(index, symbol) { TicTacSpecialFieldLogic.activateCrossField(getSpecialFieldContext(), index, symbol); }
     function activateDiagonalField(index, symbol) { TicTacSpecialFieldLogic.activateDiagonalField(getSpecialFieldContext(), index, symbol); }
@@ -718,6 +749,7 @@ const TicTacWars = (() => {
     
     // Funktion zum Überprüfen des Spielzustands nach einem speziellen Effekt
     function checkGameStateAfterSpecialEffect() {
+        refreshCellLabels();
         // Prüfe auf Gewinner
         const result = checkWinner();
         if (result !== "") {
@@ -745,6 +777,7 @@ const TicTacWars = (() => {
         resetSpecialEffectsState();
 
         TicTacMenuController.resetMenuUI(ui);
+        ui.playButtons[0]?.focus();
 
         // Punkte zurücksetzen und ausblenden beim Zurück zum Hauptmenü
         resetScores();
@@ -788,6 +821,7 @@ const TicTacWars = (() => {
             
             cell.textContent = currentSymbol;
             gameState.board[index] = currentSymbol;
+            refreshCellLabels();
             addMoveLog(`👤 ${currentSymbol} → Zeile ${Math.floor(index / gameState.boardSize) + 1}, Spalte ${(index % gameState.boardSize) + 1}`);
             
             // Farbklasse basierend auf Symbol hinzufügen

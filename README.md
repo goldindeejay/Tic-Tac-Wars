@@ -16,6 +16,10 @@ Open `index.html` in a modern browser, or serve this directory using `python3 -m
 
 The AI evaluates ordinary placements and special-field bonuses; it does not fully simulate every random special-field effect. The adaptive mode is not a full Q-learning implementation.
 
+## Keyboard controls
+
+Use Tab to enter or leave the board, the arrow keys to select a cell, and Enter or Space to play (or confirm a swap target).
+
 ## Tests
 
 With Node.js 22 installed, run:

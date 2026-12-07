@@ -19,6 +19,7 @@ function makeEl(tag = 'div', id = '') {
         getBoundingClientRect() { return { left: 10, top: 10, width: 50, height: 50 }; },
         addEventListener(ev, fn) { (this.listeners[ev] = this.listeners[ev] || new Array()).push(fn); },
         dispatchEvent(ev) { (this.listeners[ev.type] || new Array()).forEach(fn => fn(ev)); }, click() { this.dispatchEvent({ type: 'click', target: this }); },
+        focus() { document.activeElement = this; },
         closest(s) { return s === '.cell' && this.className.includes('cell') ? this : null; },
         querySelector(s) { return this.querySelectorAll(s).at(0) || null; },
         querySelectorAll(s) { const out = new Array(); const walk = n => n.children.forEach(c => { if ((s === '.cell' && c.className.includes('cell')) || (s === '.tutorial-dot' && c.className.includes('tutorial-dot')) || (s === '.series-btn' && c.className.includes('series-btn'))) out.push(c); else if (s.startsWith('.tutorial-step') && c.className.includes('tutorial-step') && c.dataset.step === s.replace(/\D/g, '')) out.push(c); walk(c); }); walk(this); return out; }
@@ -200,8 +201,22 @@ assert(unsafeStatus.textContent.includes(unsafeName) && !unsafeStatus.innerHTML.
     const fieldIndex = name => cellC.children.findIndex(c => c.classList.contains(name + '-field'));
 
     begin();
+    const boardFocusAt = i => document.activeElement === cell(i) && cell(i).tabIndex === 0;
+    const press = key => {
+        let cancelled = false;
+        cellC.dispatchEvent({ type: 'keydown', key, target: document.activeElement,
+            preventDefault() { cancelled = true; }, stopPropagation() {} });
+        return cancelled;
+    };
+    assert(cell(0).tagName === 'BUTTON' && boardFocusAt(0), 'Tastatur: Spielbeginn fokussiert Schaltfläche');
+    assert(press('ArrowLeft') && boardFocusAt(0), 'Tastatur: linker Rand läuft nicht um');
+    assert(press('ArrowDown') && press('ArrowRight') && boardFocusAt(4)
+        && cellC.children.filter(c => c.tabIndex === 0).length === 1,
+        'Tastatur: Zeile/Spalte stimmen, genau ein Tab-Stopp');
+    assert(cell(4).attributes['aria-label'] === 'Zeile 2, Spalte 2, leer', 'Tastatur: leeres Feld benannt');
     clickCell(4);
-    assert(cell(4).textContent === 'X', 'Integration: erster Zug wurde gesetzt');
+    assert(cell(4).textContent === 'X' && cell(4).attributes['aria-label'] === 'Zeile 2, Spalte 2, X',
+        'Integration: erster Zug wurde gesetzt und beschriftet');
     game.resetGame();
     tick(350);
     assert(symbols().every(s => s === '') && statusEl.textContent.includes('Alice ist am Zug'),
