@@ -48,7 +48,8 @@ gameC.append(statusEl, boardEl, restB, menuB, helpB, scoresEl); body.append(mode
 
 const docListeners = {}, selMap = { '.mode-button': modeBtns, '.mode-button.active': modeBtns.filter(b => b.classList.contains('active')), '.difficulty-button': diffBtns, '.difficulty-button.active': diffBtns.filter(b => b.classList.contains('active')), '.board-size-button': sizeBtns, '.board-size-button.active': sizeBtns.filter(b => b.classList.contains('active')), '.symbol-button': symBtns, '.symbol-button.active': symBtns.filter(b => b.classList.contains('active')), '.tutorial-step': tutSteps, '.tutorial-step.active': tutSteps.filter(x => x.classList.contains('active')), '.mode-container': new Array(modeC), '.game-container': new Array(gameC), '.game-board': new Array(boardEl), '.status-text': new Array(statusEl), '.play-button': new Array(playB), '.restart-button': new Array(restB), '.menu-button': new Array(menuB), '.help-button': new Array(helpB), '.difficulty-container': new Array(diffC), '.symbol-container': new Array(symC), '.special-fields-options': new Array(specO), '.tutorial-container': new Array(tutC), '.legend-container': new Array(legC), '.tutorial-prev': new Array(tutPrev), '.tutorial-next': new Array(tutNext), '.tutorial-close': new Array(tutClose), '.tutorial-dots': new Array(tutDots), '.legend-close': new Array(legClose) };
 const document = { body, head: makeEl('head'), getElementById: id => byId.get(id) || null, createElement: tag => makeEl(tag), createElementNS: (_, tag) => makeEl(tag), addEventListener: (ev, fn) => { (docListeners[ev] = docListeners[ev] || new Array()).push(fn); }, dispatchEvent: ev => { (docListeners[ev.type] || new Array()).forEach(fn => fn(ev)); }, querySelector: s => document.querySelectorAll(s).at(0) || null, querySelectorAll: s => selMap[s] || new Array() };
-const win = { document, localStorage: { getItem: k => ls.has(k) ? ls.get(k) : null, setItem: (k, v) => ls.set(k, String(v)), removeItem: k => ls.delete(k) }, AudioContext: class { constructor() { this.currentTime = 0; this.state = 'running'; this.destination = {}; } resume() {} createOscillator() { return { type: '', frequency: { setValueAtTime() {} }, connect() {}, disconnect() {}, start() {}, stop() {} }; } createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; } }, setTimeout: fn => { fn(); return 1; }, clearTimeout() {}, setInterval: () => 1, clearInterval() {}, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: class {}, confirm: () => true, safeParticlesLoad() {}, triggerParticleEffect() {}, triggerExplosionEffect() {}, triggerShieldEffect() {}, triggerSwapEffect() {}, triggerWildEffect() {} };
+const intervalCallbacks = [];
+const win = { document, localStorage: { getItem: k => ls.has(k) ? ls.get(k) : null, setItem: (k, v) => ls.set(k, String(v)), removeItem: k => ls.delete(k) }, AudioContext: class { constructor() { this.currentTime = 0; this.state = 'running'; this.destination = {}; } resume() {} createOscillator() { return { type: '', frequency: { setValueAtTime() {} }, connect() {}, disconnect() {}, start() {}, stop() {} }; } createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }; } }, setTimeout: fn => { fn(); return 1; }, clearTimeout() {}, setInterval: fn => intervalCallbacks.push(fn), clearInterval() {}, URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} }, Blob: class {}, confirm: () => true, safeParticlesLoad() {}, triggerParticleEffect() {}, triggerExplosionEffect() {}, triggerShieldEffect() {}, triggerSwapEffect() {}, triggerWildEffect() {} };
 win.window = win; const ctx = vm.createContext(win);
 
 const html = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
@@ -68,7 +69,7 @@ const mockUI = { cellContainer: cellC, statusText: statusEl, gameContainer: game
 for (let i = 0; i < 25; i++) { const c = document.createElement('div'); c.className = 'cell'; c.dataset.index = String(i); cellC.appendChild(c); }
 const sState = { boardSize: 5, requiredToWin: 5, currentPlayer: 'X', board: new Array('X', '', 'O', '', 'X').concat(Array(20).fill('')), specialFields: { enabled: true, shiftEnabled: true, shiftFields: new Array(0), shieldEnabled: true, shieldFields: new Array(2), bombEnabled: true, bombFields: new Array(1), cornerFields: new Array(), swapFields: new Array(), wildFields: new Array(), crossFields: new Array(), diagonalFields: new Array() }, activeSpecialEffects: { shield: 2, shieldOwner: 'O', extraTurn: false, swapMode: false, swapFirstCell: null } };
 vm.runInContext('globalThis.originalRandom = Math.random; Math.random = () => 0.1;', ctx);
-ctx.TicTacSpecialFieldLogic.activateShiftField({ gameState: sState, ui: mockUI, consumeSpecialField: (i, t) => bm.consumeSpecialField(sState, mockUI, i, t), isSpecialFieldType: (i, t) => bm.isSpecialFieldType(sState, i, t), showSpecialEffectIndicator() {}, removeSpecialEffectIndicator() {}, checkGameStateAfterSpecialEffect() {}, checkForExtraMoveAndContinue() {} }, 0);
+ctx.TicTacSpecialFieldLogic.activateShiftField({ scheduleRoundTask: win.setTimeout, gameState: sState, ui: mockUI, consumeSpecialField: (i, t) => bm.consumeSpecialField(sState, mockUI, i, t), isSpecialFieldType: (i, t) => bm.isSpecialFieldType(sState, i, t), showSpecialEffectIndicator() {}, removeSpecialEffectIndicator() {}, checkGameStateAfterSpecialEffect() {}, checkForExtraMoveAndContinue() {} }, 0);
 vm.runInContext('Math.random = originalRandom;', ctx);
 assert(sState.board.at(0) === '' && sState.board.at(1) === 'X' && sState.board.at(2) === 'O', 'Shift: X rutscht bis vor Schild');
 assert(!sState.specialFields.bombFields.includes(1), 'Shift: Überrollte Bombe verbraucht');
@@ -88,13 +89,13 @@ assert(ctx.TicTacTournamentTimer.checkSeriesWinner(tourneyS, statusEl) === true,
 
 
 let swapContinued = false;
-ctx.TicTacSpecialFieldLogic.performSwap({ gameState: sState, ui: mockUI, delays: { animationDelay: 10 }, showSpecialEffectIndicator() {}, removeSpecialEffectIndicator() {}, checkGameStateAfterSpecialEffect() {}, checkForExtraMoveAndContinue() { swapContinued = true; } }, 1, 2);
+ctx.TicTacSpecialFieldLogic.performSwap({ scheduleRoundTask: win.setTimeout, gameState: sState, ui: mockUI, delays: { animationDelay: 10 }, showSpecialEffectIndicator() {}, removeSpecialEffectIndicator() {}, checkGameStateAfterSpecialEffect() {}, checkForExtraMoveAndContinue() { swapContinued = true; } }, 1, 2);
 assert(sState.board.at(1) === 'O' && sState.board.at(2) === 'X' && swapContinued === true, 'Swap: Tausch & anschließende Zugfreigabe laufen fehlerfrei durch');
 
 
 const mState = { boardSize: 3, requiredToWin: 3, currentPlayer: 'X', board: new Array('X', '', '', '', '', '', '', '', ''), specialFields: { enabled: true, mirrorEnabled: true, mirrorFields: new Array(0), cornerFields: new Array(), bombFields: new Array(), shieldFields: new Array(), swapFields: new Array(), wildFields: new Array(), crossFields: new Array(), diagonalFields: new Array(), shiftFields: new Array() }, activeSpecialEffects: { shield: null } };
 vm.runInContext('globalThis.originalRandom = Math.random; Math.random = () => 0.1;', ctx);
-ctx.TicTacSpecialFieldLogic.activateMirrorField({ gameState: mState, ui: mockUI, consumeSpecialField: (i, t) => bm.consumeSpecialField(mState, mockUI, i, t), isAnySpecialField: () => false, showSpecialEffectIndicator() {}, removeSpecialEffectIndicator() {}, checkGameStateAfterSpecialEffect() {}, checkForExtraMoveAndContinue() {} }, 0, 'X');
+ctx.TicTacSpecialFieldLogic.activateMirrorField({ scheduleRoundTask: win.setTimeout, gameState: mState, ui: mockUI, consumeSpecialField: (i, t) => bm.consumeSpecialField(mState, mockUI, i, t), isAnySpecialField: () => false, showSpecialEffectIndicator() {}, removeSpecialEffectIndicator() {}, checkGameStateAfterSpecialEffect() {}, checkForExtraMoveAndContinue() {} }, 0, 'X');
 vm.runInContext('Math.random = originalRandom;', ctx);
 assert(mState.board.at(8) === 'X', 'Spiegelfeld: Kopiert X von Index 0 punktgespiegelt auf Index 8');
 
@@ -157,6 +158,116 @@ const unsafeStatus = makeEl('div');
 ctx.TicTacTournamentTimer.setSeriesTarget(2);
 ctx.TicTacTournamentTimer.checkSeriesWinner({scores:{player:2,computer:0,ties:0},player1Name:unsafeName,player2Name:'O'},unsafeStatus);
 assert(unsafeStatus.textContent.includes(unsafeName) && !unsafeStatus.innerHTML.includes('<img'), 'Regression: tournament player names rendered as text');
+
+// Drive real game event handlers with a deterministic clock and the simulated DOM.
+{
+    const pending = [];
+    let now = 0;
+    win.setTimeout = (callback, delay = 0) => {
+        pending.push({ callback, at: now + delay });
+        return pending.length;
+    };
+    function tick(ms) {
+        const end = now + ms;
+        while (pending.length) {
+            pending.sort((a, b) => a.at - b.at);
+            if (pending[0].at > end) break;
+            const task = pending.shift();
+            now = task.at;
+            task.callback();
+        }
+        now = end;
+    }
+    const game = ctx.TicTacWars;
+    const random = n => vm.runInContext('Math.random = () => ' + n, ctx);
+    function begin(mode = 'human', size = 3, field = null, rng = 0.1) {
+        game.returnToMainMenu();
+        modeBtns.find(b => b.id === mode).click();
+        selMap['.mode-button.active'] = [modeBtns.find(b => b.id === mode)];
+        selMap['.symbol-button.active'] = [symBtns[0]];
+        selMap['.board-size-button.active'] = [sizeBtns.find(b => b.id === 'size-' + size)];
+        selMap['.difficulty-button.active'] = [diffBtns[1]];
+        document.getElementById('player1Name').value = 'Alice';
+        document.getElementById('player2Name').value = 'Bob';
+        document.getElementById('special-fields-toggle').checked = Boolean(field);
+        if (field) document.getElementById(field + '-fields-toggle').checked = true;
+        random(rng);
+        playB.click();
+    }
+    const cell = i => cellC.children[i];
+    const clickCell = i => cellC.dispatchEvent({ type: 'click', target: cell(i) });
+    const symbols = () => cellC.children.map(c => c.textContent);
+    const fieldIndex = name => cellC.children.findIndex(c => c.classList.contains(name + '-field'));
+
+    begin();
+    clickCell(4);
+    assert(cell(4).textContent === 'X', 'Integration: erster Zug wurde gesetzt');
+    game.resetGame();
+    tick(350);
+    assert(symbols().every(s => s === '') && statusEl.textContent.includes('Alice ist am Zug'),
+        'Neustart: alter Zug wechselt den Startspieler der neuen Runde nicht');
+    clickCell(4);
+    tick(350);
+    assert(cell(4).textContent === 'X' && statusEl.textContent.includes('Bob ist am Zug'),
+        'Neustart: regulärer Zug und Zugwechsel bleiben funktionsfähig');
+
+    begin();
+    clickCell(4);
+    // Old watchdog intervals could unblock input while the first move was still resolving.
+    intervalCallbacks.forEach(callback => callback());
+    clickCell(1);
+    tick(350);
+    assert(symbols().filter(Boolean).join('') === 'X',
+        'Zugabwicklung: schneller zweiter Klick setzt kein zweites Symbol');
+
+    begin('human', 5, 'cross');
+    const cross = fieldIndex('cross');
+    assert(cross >= 0, 'Integration: Kreuzfeld vorhanden');
+    clickCell(cross);
+    tick(300);
+    tick(200);
+    assert(symbols().filter(Boolean).length > 1, 'Integration: Kreuzfeld-Effekt läuft');
+    game.resetGame();
+    tick(2000);
+    assert(symbols().every(s => s === '') && statusEl.textContent.includes('Alice ist am Zug'),
+        'Neustart: unterbrochener Kreuzfeld-Effekt schreibt nichts aufs neue Brett');
+
+    begin('human', 5, 'cross');
+    clickCell(fieldIndex('cross'));
+    tick(300);
+    begin('human', 3);
+    tick(2000);
+    assert(symbols().length === 9 && symbols().every(s => s === '') && statusEl.textContent.includes('Alice ist am Zug'),
+        'Menüwechsel: Effekt auf altem 5×5-Brett erreicht neues 3×3-Brett nicht');
+
+    begin('computer', 3, null, 0.9);
+    tick(100);
+    game.resetGame();
+    tick(300);
+    assert(symbols().every(s => s === ''), 'KI: älterer geplanter Computerzug verfällt');
+    tick(100);
+    assert(symbols().filter(Boolean).join('') === 'O' && statusEl.textContent.includes('Dein Zug'),
+        'KI: genau ein gültiger Computerzug in der neuen Runde');
+
+    begin('human', 5, 'swap');
+    const swap = fieldIndex('swap');
+    const plain = cellC.children.map((_, i) => i)
+        .filter(i => !cell(i).classList.contains('corner-field') && !cell(i).classList.contains('swap-field'));
+    const [x1, o1, x2, o2] = plain;
+    for (const index of [x1, o1, x2, o2]) { clickCell(index); tick(300); }
+    clickCell(swap);
+    tick(300);
+    assert(cell(swap).textContent === 'X' && cell(o1).classList.contains('swap-target')
+        && cell(o2).classList.contains('swap-target'), 'Integration: zwei gültige Tauschziele');
+    clickCell(o1);
+    clickCell(o2);
+    tick(300);
+    assert(cell(swap).textContent === 'O' && cell(o1).textContent === 'X'
+        && cell(o2).textContent === 'O' && statusEl.textContent.includes('Bob ist am Zug'),
+        'Tausch: genau eine Zielauswahl und genau ein Zugwechsel');
+
+    vm.runInContext('Math.random = originalRandom;', ctx);
+}
 
 console.log(`\n📊 TESTERGEBNIS: ${passed} bestanden | ${failed} fehlgeschlagen`);
 if (failed > 0) process.exit(1);

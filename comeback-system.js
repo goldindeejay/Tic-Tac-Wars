@@ -20,7 +20,7 @@ const TicTacComeback = (() => {
             if (typeof triggerParticleEffect === 'function') {
                 triggerParticleEffect(rect.left + rect.width / 2, rect.top + rect.height / 2, ["#ffd700", "#00ffff"], 35, 6);
             }
-            setTimeout(() => cell.classList.remove(`${type}-active`), 1500);
+            ctx.scheduleRoundTask(() => cell.classList.remove(`${type}-active`), 1500);
         }
         return true;
     }
@@ -70,7 +70,7 @@ const TicTacComeback = (() => {
         const type = Math.random() < 0.5 ? 'cross' : 'diagonal';
         if (spawnDynamicSpecialField(ctx, type, chosen)) { gameState.lastTriggeredIndex = chosen;
             showSpecialEffectIndicator(type, `Comeback-Hilfe: ${type === 'cross' ? 'Kreuzfeld (➕)' : 'Diagonalfeld (✖️)'} gespawnt!`);
-            setTimeout(removeSpecialEffectIndicator, 2400);
+            ctx.scheduleRoundTask(removeSpecialEffectIndicator, 2400);
         }
     }
 
@@ -93,7 +93,7 @@ const TicTacComeback = (() => {
                 if (spawnDynamicSpecialField(ctx, 'bomb', targetIdx)) { gameState.lastTriggeredIndex = targetIdx;
                     gameState.comebackMechanism.emergencySpawned = true;
                     showSpecialEffectIndicator('bomb', 'Comeback-Notbremse: Bombenfeld (💣) erschienen!');
-                    setTimeout(removeSpecialEffectIndicator, 2600);
+                    ctx.scheduleRoundTask(removeSpecialEffectIndicator, 2600);
                     return;
                 }
             }
@@ -107,7 +107,7 @@ const TicTacComeback = (() => {
                 if (spawnDynamicSpecialField(ctx, type, chosenThreat.emptyIndex)) { gameState.lastTriggeredIndex = chosenThreat.emptyIndex;
                     gameState.comebackMechanism.midMatchSpawned = true;
                     showSpecialEffectIndicator(type, `Gleichstands-Twist: ${type === 'shield' ? 'Schildfeld (🛡️)' : 'Übernahme-Joker (🃏)'} erschienen!`);
-                    setTimeout(removeSpecialEffectIndicator, 2600);
+                    ctx.scheduleRoundTask(removeSpecialEffectIndicator, 2600);
                 }
             }
         }

@@ -128,6 +128,14 @@ const TicTacWars = (() => {
         legendClose: document.querySelector('.legend-close')
     };
 
+    // A delayed move or effect belongs only to the round that scheduled it.
+    function scheduleRoundTask(callback, delay) {
+        const roundId = gameState.roundId;
+        return setTimeout(() => {
+            if (gameState.roundId === roundId) callback();
+        }, delay);
+    }
+
     function resetSpecialEffectsState() {
         gameState.activeSpecialEffects.extraTurn = false;
         gameState.activeSpecialEffects.shield = null;
@@ -144,6 +152,7 @@ const TicTacWars = (() => {
     }
 
     function clearBoardCells() {
+        ui.statusText.classList.remove('updated');
         if (typeof removeVictoryLine === 'function') removeVictoryLine();
         const cb = document.getElementById('cancel-swap-btn');
         if (cb) cb.remove();
@@ -151,7 +160,7 @@ const TicTacWars = (() => {
             cell.textContent = '';
             cell.classList.remove('winner', 'symbol-placed', 'x-symbol', 'o-symbol', 'special-field',
                 'bomb-field', 'shield-field', 'swap-field', 'wild-field', 'cross-field', 'diagonal-field', 'shift-field', 'mirror-field', 'corner-field',
-                'bomb-active', 'shield-active', 'swap-active', 'wild-active', 'cross-active', 'diagonal-active', 'shift-active', 'mirror-active', 'swap-target');
+                'bomb-active', 'shield-active', 'swap-active', 'wild-active', 'cross-active', 'diagonal-active', 'shift-active', 'mirror-active', 'swap-target', 'cross-effect', 'diagonal-effect');
         });
     }
 
@@ -160,7 +169,7 @@ const TicTacWars = (() => {
             ui.statusText.textContent = 'Unentschieden!';
             addMoveLog('🤝 Rundenende: Unentschieden!');
             ui.statusText.classList.add('updated');
-            setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+            scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
             gameState.scores.ties++;
             if (typeof TicTacAudioStats !== 'undefined') TicTacAudioStats.recordOutcome('tie'); if (typeof TicTacAI !== 'undefined' && gameState.playMode === 'computer' && gameState.difficulty === 'adaptive') { const n = TicTacAI.learnFromOutcome('tie'); if (n > 0) addMoveLog(`🧠 KI lernt aus ${n} Zügen (Muster: ${TicTacAI.getMemorySize()})`); }
         } else {
@@ -456,13 +465,9 @@ const TicTacWars = (() => {
     function botPlay() {
         if (!gameState.gameRunning && !gameState.isBotThinking) {
             gameState.isBotThinking = true;
-            const currentRound = gameState.roundId;
-            setTimeout(() => {
-                if (currentRound !== gameState.roundId || gameState.gameRunning) {
-                    gameState.isBotThinking = false;
-                    return;
-                }
+            scheduleRoundTask(() => {
                 gameState.isBotThinking = false;
+                if (gameState.gameRunning) return;
                 let move;
 
                 move = TicTacAI.chooseMove(gameState, checkWinner, checkWinnerForPlayer);
@@ -533,10 +538,10 @@ const TicTacWars = (() => {
             if (typeof TicTacAudioStats !== 'undefined') TicTacAudioStats.playSound('shield');
             ui.statusText.textContent = '🛡️ Schild-Konter! Gegnerischer Spezialeffekt wurde neutralisiert!';
             ui.statusText.classList.add('updated');
-            setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+            scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
             showSpecialEffectIndicator('shield', 'Schild-Konter: Effekt neutralisiert!');
 
-            setTimeout(() => {
+            scheduleRoundTask(() => {
                 removeSpecialEffectIndicator();
                 checkGameStateAfterSpecialEffect();
                 checkForExtraMoveAndContinue();
@@ -574,7 +579,7 @@ const TicTacWars = (() => {
                 
                 if (occupiedCells.length > 0) {
                     const targetIndex = occupiedCells[Math.floor(Math.random() * occupiedCells.length)];
-                    setTimeout(() => {
+                    scheduleRoundTask(() => {
                         performSwap(index, targetIndex);
                     }, delays.animationDelay);
                 } else {
@@ -646,7 +651,7 @@ const TicTacWars = (() => {
     
     // Funktion zum Prüfen auf Extrazug und Fortfahren
     function getComebackContext() {
-        return { gameState, ui, isAnySpecialField, getNeighborCells, showSpecialEffectIndicator, removeSpecialEffectIndicator };
+        return { gameState, ui, isAnySpecialField, getNeighborCells, showSpecialEffectIndicator, removeSpecialEffectIndicator, scheduleRoundTask };
     }
 
 
@@ -685,7 +690,7 @@ const TicTacWars = (() => {
             gameState, ui, delays, consumeSpecialField, getNeighborCells,
             isSpecialFieldType, isAnySpecialField, showSpecialEffectIndicator,
             removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect,
-            checkForExtraMoveAndContinue
+            checkForExtraMoveAndContinue, scheduleRoundTask
         };
     }
 
@@ -762,6 +767,7 @@ const TicTacWars = (() => {
             }
             const opponent = gameState.currentPlayer === 'X' ? 'O' : 'X';
             if (gameState.board[index] === opponent && index !== gameState.activeSpecialEffects.swapFirstCell) {
+                toggleCellClickListeners(false);
                 performSwap(gameState.activeSpecialEffects.swapFirstCell, index);
             } else {
                 ui.statusText.textContent = 'Bitte wähle ein blinkendes Gegnerfeld zum Tauschen (oder klicke auf „Tausch abbrechen“)!';
@@ -803,7 +809,7 @@ const TicTacWars = (() => {
             triggerParticleEffect(x, y, ["#ffff00", "#ff9900", "#ff0000"]);
             
             // Prüfe auf spezielle Feldtypen
-            setTimeout(() => {
+            scheduleRoundTask(() => {
                 handleSpecialField(index);
             }, delays.animationDelay);
         }
@@ -825,16 +831,6 @@ const TicTacWars = (() => {
         
         startGame();
     }
-
-    // Sicherheits-Watchdog: Verhindert dauerhaftes Einfrieren des Bretts nach Effekten
-    setInterval(() => {
-        if (!gameState.gameRunning && !gameState.isBotThinking && ui.gameContainer && ui.gameContainer.style.display === 'block') {
-            const isHumanTurnNow = gameState.playMode === 'human' || gameState.humanTurn === true;
-            if (isHumanTurnNow && !gameState.clicksEnabled) {
-                gameState.clicksEnabled = true;
-            }
-        }
-    }, 3500);
 
     // Initialisierung beim Laden der Seite
     init();

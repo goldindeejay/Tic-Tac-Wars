@@ -14,10 +14,10 @@ const TicTacSpecialFieldLogic = (() => {
         if (Math.random() > 0.75) {
             ui.statusText.textContent = 'Blindgänger! Die Bombe hat nicht gezündet (75% Chance).';
             ui.statusText.classList.add('updated');
-            setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+            ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
             showSpecialEffectIndicator('bomb', 'Blindgänger! Bombe nicht gezündet.');
             playAudio('dud');
-            setTimeout(() => {
+            ctx.scheduleRoundTask(() => {
                 removeSpecialEffectIndicator();
                 checkGameStateAfterSpecialEffect();
                 checkForExtraMoveAndContinue(index);
@@ -32,12 +32,12 @@ const TicTacSpecialFieldLogic = (() => {
         const neighbors = getNeighborCells(index);
         ui.statusText.textContent = 'Bombenfeld aktiviert! Benachbarte Felder werden zerstört.';
         ui.statusText.classList.add('updated');
-        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+        ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
 
         showSpecialEffectIndicator('bomb', 'Bombenfeld aktiviert!');
         playAudio('bomb');
 
-        setTimeout(() => {
+        ctx.scheduleRoundTask(() => {
             neighbors.forEach(neighborIndex => {
                 if (!isValidIndex(gameState, neighborIndex)) return;
                 const nCell = ui.cellContainer.children[neighborIndex];
@@ -46,7 +46,7 @@ const TicTacSpecialFieldLogic = (() => {
                     nCell.classList.add('shield-active');
                     const shieldRect = nCell.getBoundingClientRect();
                     triggerShieldEffect(shieldRect.left + shieldRect.width / 2, shieldRect.top + shieldRect.height / 2);
-                    setTimeout(() => {
+                    ctx.scheduleRoundTask(() => {
                         nCell.classList.remove('shield-active');
                         gameState.activeSpecialEffects.shield = null;
                         gameState.activeSpecialEffects.shieldOwner = null;
@@ -85,13 +85,13 @@ const TicTacSpecialFieldLogic = (() => {
 
         ui.statusText.textContent = 'Schildfeld aktiviert! Schützt vor dem nächsten Angriff.';
         ui.statusText.classList.add('updated');
-        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+        ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
 
         showSpecialEffectIndicator('shield', 'Schild aktiviert!');
         playAudio('shield');
 
-        setTimeout(() => checkForExtraMoveAndContinue(index), delays.animationDelay);
-        setTimeout(removeSpecialEffectIndicator, 2000);
+        ctx.scheduleRoundTask(() => checkForExtraMoveAndContinue(index), delays.animationDelay);
+        ctx.scheduleRoundTask(removeSpecialEffectIndicator, 2000);
     }
 
     function activateSwapField(ctx, index) {
@@ -113,7 +113,7 @@ const TicTacSpecialFieldLogic = (() => {
         if (targets === 0) {
             ui.statusText.textContent = 'Tauschfeld aktiviert, aber kein ungeschütztes Gegnerfeld verfügbar!';
             showSpecialEffectIndicator('swap', 'Kein Gegnerfeld zum Tauschen frei!');
-            setTimeout(() => {
+            ctx.scheduleRoundTask(() => {
                 removeSpecialEffectIndicator();
                 checkGameStateAfterSpecialEffect();
                 checkForExtraMoveAndContinue(index);
@@ -129,7 +129,7 @@ const TicTacSpecialFieldLogic = (() => {
 
         ui.statusText.textContent = 'Tauschfeld aktiviert! Wähle ein markiertes Gegnerfeld zum Tauschen.';
         ui.statusText.classList.add('updated');
-        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+        ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
         showSpecialEffectIndicator('swap', 'Wähle ein Gegnerfeld zum Tauschen!');
         playAudio('special');
 
@@ -178,11 +178,11 @@ const TicTacSpecialFieldLogic = (() => {
         const sz = gameState.boardSize;
         showSpecialEffectIndicator('swap', `Tausch: (Z${Math.floor(index1/sz)+1}/S${(index1%sz)+1} ↔ Z${Math.floor(index2/sz)+1}/S${(index2%sz)+1})`);
         ui.statusText.classList.add('updated');
-        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+        ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
 
         ui.cellContainer.querySelectorAll('.cell').forEach(c => c.classList.remove('swap-target')); const cb = document.getElementById('cancel-swap-btn'); if (cb) cb.remove();
 
-        setTimeout(() => {
+        ctx.scheduleRoundTask(() => {
             try {
                 if (ui.cellContainer.children[index1]) ui.cellContainer.children[index1].classList.remove('swap-active');
                 if (ui.cellContainer.children[index2]) ui.cellContainer.children[index2].classList.remove('swap-active');
@@ -233,7 +233,7 @@ const TicTacSpecialFieldLogic = (() => {
                 targetCell.classList.add(owner === 'X' ? 'x-symbol' : 'o-symbol', 'wild-active');
                 const tRect = targetCell.getBoundingClientRect();
                 triggerWildEffect(tRect.left + tRect.width / 2, tRect.top + tRect.height / 2);
-                setTimeout(() => targetCell.classList.remove('wild-active'), 2000);
+                ctx.scheduleRoundTask(() => targetCell.classList.remove('wild-active'), 2000);
             }
             ui.statusText.textContent = `Übernahme-Joker! Ein gegnerisches Feld (${opponent} → ${owner}) wurde übernommen!`;
             showSpecialEffectIndicator('wild', 'Übernahme-Joker: Gegnerfeld bekehrt!');
@@ -244,12 +244,12 @@ const TicTacSpecialFieldLogic = (() => {
         }
 
 ui.statusText.classList.add('updated');
-setTimeout(() => ui.statusText.classList.remove('updated'), 500);
-setTimeout(() => {
+ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
+ctx.scheduleRoundTask(() => {
 checkGameStateAfterSpecialEffect();
 checkForExtraMoveAndContinue(index);
 }, delays.animationDelay);
-setTimeout(() => {
+ctx.scheduleRoundTask(() => {
 removeSpecialEffectIndicator();
 cell.classList.remove('wild-active');
 }, 2000);
@@ -262,10 +262,10 @@ function activateDirectionalField(ctx, index, symbol, type, offsets, colors, sta
             const label = type === 'cross' ? 'Kreuzfeld' : 'Diagonalfeld';
             ctx.ui.statusText.textContent = `${label} überladen! Ausbreitung fehlgeschlagen (85 % Chance).`;
             ctx.ui.statusText.classList.add('updated');
-            setTimeout(() => ctx.ui.statusText.classList.remove('updated'), 500);
+            ctx.scheduleRoundTask(() => ctx.ui.statusText.classList.remove('updated'), 500);
             ctx.showSpecialEffectIndicator(type, `${label} nicht ausgelöst!`);
             playAudio('dud');
-            setTimeout(() => {
+            ctx.scheduleRoundTask(() => {
                 ctx.removeSpecialEffectIndicator();
                 ctx.checkGameStateAfterSpecialEffect();
                 ctx.checkForExtraMoveAndContinue(index);
@@ -280,7 +280,7 @@ const rect = cell.getBoundingClientRect();
 triggerParticleEffect(rect.left + rect.width / 2, rect.top + rect.height / 2, colors, 70, 10);
 ui.statusText.textContent = statusMsg;
 ui.statusText.classList.add('updated');
-setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
 showSpecialEffectIndicator(type, indicatorMsg);
 playAudio('special');
 gameState.board[index] = symbol;
@@ -298,19 +298,19 @@ if (gameState.board[cellIndex] === '' && !isAnySpecialField(cellIndex)) {
 step++;
 gameState.board[cellIndex] = symbol;
 const delay = 200 * step;
-setTimeout(() => {
+ctx.scheduleRoundTask(() => {
 const targetCell = ui.cellContainer.children[cellIndex];
 if (targetCell) {
 targetCell.textContent = symbol;
 targetCell.classList.add(type + '-effect', symbol === 'X' ? 'x-symbol' : 'o-symbol');
-setTimeout(() => targetCell.classList.remove(type + '-effect'), 500);
+ctx.scheduleRoundTask(() => targetCell.classList.remove(type + '-effect'), 500);
 }
 }, delay);
 animationDelay = Math.max(animationDelay, delay + 500);
 }
 }
 });
-setTimeout(() => {
+ctx.scheduleRoundTask(() => {
 removeSpecialEffectIndicator();
 cell.classList.remove(type + '-active');
 checkGameStateAfterSpecialEffect();
@@ -344,10 +344,10 @@ ctx, index, symbol, 'diagonal',
         if (Math.random() > 0.80) {
             ui.statusText.textContent = 'Shift-Feld überladen! Verschiebung fehlgeschlagen (80 % Chance).';
             ui.statusText.classList.add('updated');
-            setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+            ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
             showSpecialEffectIndicator('shift', 'Shift-Feld nicht ausgelöst!');
             playAudio('dud');
-            setTimeout(() => {
+            ctx.scheduleRoundTask(() => {
                 removeSpecialEffectIndicator();
                 checkGameStateAfterSpecialEffect();
                 checkForExtraMoveAndContinue(index);
@@ -396,11 +396,11 @@ ctx, index, symbol, 'diagonal',
 
         ui.statusText.textContent = anyMoved ? `Shift-Feld aktiviert! Reihe ${row + 1} wurde nach rechts zusammengeschoben.` : `Shift-Feld aktiviert, aber Reihe ${row + 1} war bereits blockiert!`;
         ui.statusText.classList.add('updated');
-        setTimeout(() => ui.statusText.classList.remove('updated'), 500);
+        ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
         showSpecialEffectIndicator('shift', `Shift: Reihe ${row + 1} verschoben!`);
         playAudio('special');
 
-        setTimeout(() => {
+        ctx.scheduleRoundTask(() => {
             if (cell) cell.classList.remove('shift-active');
             removeSpecialEffectIndicator();
             checkGameStateAfterSpecialEffect();
@@ -418,7 +418,7 @@ ctx, index, symbol, 'diagonal',
             ui.statusText.textContent = 'Spiegelfeld blind! Keine Spiegelung ausgelöst (70 % Chance).';
             showSpecialEffectIndicator('mirror', 'Spiegelfeld nicht ausgelöst!');
             playAudio('dud');
-            setTimeout(() => { removeSpecialEffectIndicator(); checkGameStateAfterSpecialEffect(); checkForExtraMoveAndContinue(index); }, 850);
+            ctx.scheduleRoundTask(() => { removeSpecialEffectIndicator(); checkGameStateAfterSpecialEffect(); checkForExtraMoveAndContinue(index); }, 850);
             return;
         }
 
@@ -434,7 +434,7 @@ ctx, index, symbol, 'diagonal',
             if (tCell) {
                 tCell.textContent = symbol;
                 tCell.classList.add(symbol === 'X' ? 'x-symbol' : 'o-symbol', 'symbol-placed', 'mirror-active');
-                setTimeout(() => tCell.classList.remove('mirror-active'), 700);
+                ctx.scheduleRoundTask(() => tCell.classList.remove('mirror-active'), 700);
             }
             copied = true;
         }
@@ -443,7 +443,7 @@ ctx, index, symbol, 'diagonal',
         ui.statusText.textContent = copied ? `Spiegelfeld aktiviert! Symbol auf (Z${Math.floor(target/sz)+1}/S${(target%sz)+1}) gespiegelt.` : 'Spiegelfeld aktiviert, aber Zielfeld war bereits blockiert!';
         showSpecialEffectIndicator('mirror', copied ? `Spiegelfeld → Z${Math.floor(target/sz)+1}/S${(target%sz)+1}` : 'Spiegelziel blockiert!');
         playAudio('special');
-        setTimeout(() => { if (cell) cell.classList.remove('mirror-active'); removeSpecialEffectIndicator(); checkGameStateAfterSpecialEffect(); checkForExtraMoveAndContinue(index); }, 700);
+        ctx.scheduleRoundTask(() => { if (cell) cell.classList.remove('mirror-active'); removeSpecialEffectIndicator(); checkGameStateAfterSpecialEffect(); checkForExtraMoveAndContinue(index); }, 700);
     }
 
     return {

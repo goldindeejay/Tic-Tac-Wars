@@ -77,6 +77,18 @@ async function main() {
         await page.locator('.legend-container').waitFor({ state: 'hidden' });
         console.log('PASS: restart and legend');
 
+        // Trigger both clicks in the same event-loop turn, before the move resolves.
+        const newRoundStatus = await page.evaluate(() => {
+            document.querySelector('#cell-container .cell').click();
+            document.querySelector('.restart-button').click();
+            return document.querySelector('.status-text').textContent;
+        });
+        assert.match(newRoundStatus, /ist am Zug/);
+        await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 400)));
+        assert.equal(await status.innerText(), newRoundStatus);
+        assert.ok((await cells.allTextContents()).every(value => value === ''));
+        console.log('PASS: pending move cannot change the restarted round');
+
         for (const size of [5, 7]) {
             await page.locator('.menu-button').click();
             await start('human', size);
