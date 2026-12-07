@@ -13,4 +13,5 @@
 ## Neue Ideen für zukünftige Updates 💡
 - [x] **Neues Spezialfeld „Spiegel“ (`🪞`)**: Kopiert das gesetzte Symbol mit 70 % Chance zusätzlich auf das gegenüberliegende, punktgespiegelte freie Feld.
 - [x] **Turnier-Modus (Best of 3 / Best of 5)**: Optionaler Serien-Modus mit Pokal-Siegerehrung und Konfetti-Finale.
-- [ ] **Rand-Abpraller (Ricochet) für Kreuz- & Diagonalfelder**: Überschüssige Energie am Spielfeldrand prallt 2 Felder weit in die freie Gegenrichtung ab.
+- [x] **Rand-Abpraller (Ricochet) für Kreuz- & Diagonalfelder**: Randtreffer spiegeln die blockierte Achse. Auf einem freien, normalen Ziel zwei Felder vom Start entfernt erscheint ein weiteres Symbol. Keine Kettenreaktion.
+- [x] **Eigene Animation je Spezialfeld**: Feldbezogene Rückmeldung und antippbare Abpraller-Beispiele in der Legende; reduzierte Bewegung wird berücksichtigt.

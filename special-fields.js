@@ -9,6 +9,7 @@
 // Partikel dürfen einen Zug nicht abbrechen, wenn die Bibliothek oder der Container fehlt.
 function safeParticlesLoad(id, options) {
     try {
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
         if (typeof tsParticles === "undefined" || !document.getElementById(id)) return;
         tsParticles.load(id, options);
     } catch (error) {

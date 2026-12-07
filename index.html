@@ -194,13 +194,13 @@
                 
                 <div class="tutorial-step" data-step="8">
                     <h3>Kreuzfelder</h3>
-                    <p>Kreuzfelder besetzen mit 85 % Chance die vier benachbarten freien Felder oben, unten, links und rechts.</p>
+                    <p>Kreuzfelder besetzen mit 85 % Chance die vier benachbarten freien Felder oben, unten, links und rechts. Am Rand kann der Effekt abprallen.</p>
                     <div class="field-example cross-field-example">➕</div>
                 </div>
                 
                 <div class="tutorial-step" data-step="9">
                     <h3>Diagonalfelder</h3>
-                    <p>Diagonalfelder besetzen mit 85 % Chance die vier diagonal benachbarten freien Felder.</p>
+                    <p>Diagonalfelder besetzen mit 85 % Chance die vier diagonal benachbarten freien Felder. Am Rand kann der Effekt abprallen.</p>
                     <div class="field-example diagonal-field-example">✖️</div>
                 </div>
                 
@@ -278,6 +278,16 @@
                     <div class="legend-description">Eckfeld: Gewährt einen Extrazug.</div>
                 </div>
             </div>
+            <section id="ricochet-demo" class="ricochet-demo" aria-labelledby="ricochet-demo-title">
+                <h3 id="ricochet-demo-title">Ricochet: der Rand-Abpraller</h3>
+                <p>Kreuz und Diagonale können am Rand abprallen. Das Symbol landet zwei Felder vom Start entfernt, wenn das Ziel frei und kein Spezialfeld ist.</p>
+                <div class="ricochet-demo-stage"><div class="ricochet-demo-grid" aria-hidden="true"></div></div>
+                <div class="ricochet-demo-controls">
+                    <button type="button" data-ricochet-demo="cross">Kreuz zeigen</button>
+                    <button type="button" data-ricochet-demo="diagonal">Diagonal zeigen</button>
+                </div>
+                <p class="ricochet-demo-result" role="status"></p>
+            </section>
             <button class="legend-close">Schließen</button>
             </div>
         </div>
@@ -288,6 +298,7 @@
     <script src="ai-engine.js"></script>
     <script src="comeback-system.js"></script>
     <script src="audio-stats.js"></script>
+    <script src="field-animations.js"></script>
     <script src="special-field-logic.js"></script>
     <script src="board-manager.js"></script>
     <script src="ui-controller.js"></script>

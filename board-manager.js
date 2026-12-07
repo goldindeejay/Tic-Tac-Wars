@@ -87,8 +87,8 @@ const TicTacBoardManager = (() => {
             { enabled: 'shieldEnabled', list: 'shieldFields', cls: 'shield-field', tip: '🛡️ Schildfeld: Schützt das Feld & neutralisiert den nächsten gegnerischen Effekt.' },
             { enabled: 'swapEnabled', list: 'swapFields', cls: 'swap-field', tip: '🔄 Tauschfeld: Tauscht zwei belegte Felder miteinander.' },
             { enabled: 'wildEnabled', list: 'wildFields', cls: 'wild-field', tip: '🃏 Übernahme-Joker: Bekehrt mit 65 % Chance ein Gegnerfeld.' },
-            { enabled: 'crossEnabled', list: 'crossFields', cls: 'cross-field', tip: '➕ Kreuzfeld: Besetzt mit 85 % Chance direkte Nachbarn.' },
-            { enabled: 'diagonalEnabled', list: 'diagonalFields', cls: 'diagonal-field', tip: '✖️ Diagonalfeld: Besetzt mit 85 % Chance diagonale Nachbarn.' },
+            { enabled: 'crossEnabled', list: 'crossFields', cls: 'cross-field', tip: '➕ Kreuzfeld: Besetzt mit 85 % Chance direkte Nachbarn. Abpraller am Rand möglich.' },
+            { enabled: 'diagonalEnabled', list: 'diagonalFields', cls: 'diagonal-field', tip: '✖️ Diagonalfeld: Besetzt mit 85 % Chance diagonale Nachbarn. Abpraller am Rand möglich.' },
             { enabled: 'shiftEnabled', list: 'shiftFields', cls: 'shift-field', tip: '⏩ Shift-Feld: Schiebt mit 80 % Chance die Reihe nach rechts zusammen.' },
             { enabled: 'mirrorEnabled', list: 'mirrorFields', cls: 'mirror-field', tip: '🪞 Spiegelfeld: Kopiert dein Symbol mit 70 % Chance auf das punktgespiegelte freie Feld.' }
         ];

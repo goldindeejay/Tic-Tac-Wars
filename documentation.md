@@ -28,6 +28,7 @@
 - **Übernahme-Joker (`🃏`)**: Bekehrt mit **65 % Chance** ein zufälliges, ungeschütztes gegnerisches Feld in das eigene Symbol.
 - **Kreuzfeld (`➕`)**: Besetzt mit **85 % Chance** die vier orthogonal benachbarten freien Felder (oben, unten, links, rechts).
 - **Diagonalfeld (`✖️`)**: Besetzt mit **85 % Chance** die vier diagonal benachbarten freien Felder.
+- **Ricochet für Kreuz und Diagonale**: Verliefe eine Richtung aus dem Brett, wird nur die blockierte Achse gespiegelt (an der Ecke ggf. beide). Das Ziel liegt zwei Felder vom Start entfernt. Es muss frei und ohne Spezialfeld sein. Abpraller lösen keine weiteren Effekte aus und verwenden dieselbe 85-%-Zufallsprobe. Die Legende zeigt beide Varianten als antippbares Beispiel.
 - **Shift-Feld (`⏩`)**: Schiebt mit **80 % Chance** alle ungeschützten Symbole der aktuellen Reihe nach rechts zusammen. Aktive Schildfelder bleiben wie feste Blöcke stehen; überrollte Spezialfelder werden sauber verbraucht.
 
 - **Spiegelfeld (`🪞`)**: Kopiert mit 70 % Chance das Symbol auf das freie punktgespiegelte Feld.
@@ -48,6 +49,7 @@
 - **game-logic.js**: Zentraler Rundenablauf, Zugsteuerung und Spezialeffekt-Koordination.
 - **ai-engine.js**: KI-Modul (Alpha-Beta-Minimax, Heuristik & dauerhaftes ergebnisbasiertes Lerngedächtnis).
 - **board-manager.js**: Brett-Initialisierung, Spezialfeld-Verteilung, Grenzprüfungen und Gewinnprüfung.
+- **field-animations.js**: Abprallgeometrie, Spielfeld-Animationen und Legenden-Demo; bei reduzierter Bewegung bleiben statische Hinweise.
 - **special-field-logic.js**: Aktivierungslogik für Bombe, Schild, Tausch, Joker, Kreuz, Diagonal, Shift und Spiegel.
 - **comeback-system.js**: Bedrohungsanalyse und dynamische Spezialfeld-Spawns.
 - **menu-controller.js**: Hauptmenü-Steuerung, Validierung und KI-Gedächtnis-Reset.

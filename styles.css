@@ -1034,3 +1034,96 @@ input:checked + .slider:before {
         white-space: nowrap;
     }
 }
+
+/* Board feedback: shape explains the effect, even without sound or Particles. */
+.game-board, .ricochet-demo-stage { position: relative; }
+
+.ricochet-trail {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 4;
+    overflow: visible;
+}
+.ricochet-trail path {
+    fill: none;
+    stroke: #ffe08a;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 1;
+    animation: ricochet-line 600ms linear both;
+}
+.ricochet-trail circle { fill: #fff2ba; filter: drop-shadow(0 0 4px #ffae00); }
+@keyframes ricochet-line {
+    from { stroke-dashoffset: 1; opacity: .8; }
+    60% { stroke-dashoffset: 0; opacity: .9; }
+    to { stroke-dashoffset: 0; opacity: 0; }
+}
+
+.cell:is(.bomb-active, .shield-active, .swap-active, .wild-active, .cross-active,
+    .diagonal-active, .shift-active, .mirror-active) { animation: none; }
+
+:is(.cell, .ricochet-demo-tile)[class*="fx-"]::after {
+    content: "";
+    position: absolute;
+    inset: 3px;
+    z-index: 2;
+    pointer-events: none;
+    border-radius: 4px;
+    animation: var(--fx-animation) 540ms ease-out both;
+    background: var(--fx-surface);
+}
+.fx-bomb { --fx-animation: fx-burst; --fx-surface: radial-gradient(circle, transparent 26%, #ffab5e 42%, #ff513c 50%, transparent 64%); }
+.fx-shield { --fx-animation: fx-shield; --fx-surface: linear-gradient(130deg, transparent 15%, #66f7ff66 44%, #dbfff9e0 50%, #66f7ff66 56%, transparent 85%); }
+.fx-swap { --fx-animation: fx-swap; --fx-surface: linear-gradient(135deg, #dd9aff99 25%, transparent 25% 75%, #dd9aff99 75%); }
+.fx-wild { --fx-animation: fx-flip; --fx-surface: linear-gradient(90deg, transparent, #8aff9dbd, transparent); }
+.fx-cross { --fx-animation: fx-pulse; --fx-surface: linear-gradient(transparent 46%, #ffcc77 46% 54%, transparent 54%), linear-gradient(90deg, transparent 46%, #ffcc77 46% 54%, transparent 54%); }
+.fx-diagonal { --fx-animation: fx-pulse; --fx-surface: linear-gradient(45deg, transparent 47%, #cbb0ff 47% 53%, transparent 53%), linear-gradient(-45deg, transparent 47%, #cbb0ff 47% 53%, transparent 53%); }
+.fx-shift { --fx-animation: fx-sweep; --fx-surface: linear-gradient(90deg, transparent, #7aeeffac); }
+.fx-mirror { --fx-animation: fx-mirror; --fx-surface: linear-gradient(90deg, #eac4ff88, transparent 46%, #f5e1ff 49% 51%, transparent 54%, #eac4ff88); }
+.fx-corner { --fx-animation: fx-star; --fx-surface: #ffd166; }
+.fx-ricochet { --fx-animation: fx-burst; --fx-surface: radial-gradient(circle, transparent 25%, #fff0a8 40%, #ffc04a 49%, transparent 63%); }
+
+.fx-shield::after { border: 2px solid #66f7ff; }
+:is(.cell, .ricochet-demo-tile).fx-corner::after {
+    clip-path: polygon(50% 4%, 61% 36%, 95% 36%, 68% 56%, 78% 89%, 50% 70%, 22% 89%, 32% 56%, 5% 36%, 39% 36%);
+}
+
+@keyframes fx-burst { 0% { transform: scale(.2); opacity: .95; } 64% { opacity: .75; } 100% { transform: scale(1.05); opacity: 0; } }
+@keyframes fx-shield { 0% { transform: scale(.55); opacity: .9; } 50% { transform: scale(.98); opacity: .85; } 100% { transform: scale(.98); opacity: 0; } }
+@keyframes fx-swap { 0% { transform: rotate(-25deg) scale(.7); opacity: .9; } 100% { transform: rotate(65deg); opacity: 0; } }
+@keyframes fx-flip { 0% { transform: scaleX(.05); opacity: .9; } 45% { transform: scaleX(1); opacity: .8; } 100% { opacity: 0; } }
+@keyframes fx-pulse { 0% { transform: scale(.38); opacity: .9; } 100% { transform: scale(1); opacity: 0; } }
+@keyframes fx-sweep { 0% { clip-path: inset(0 90% 0 0); opacity: .95; } 70% { clip-path: inset(0 0 0 58%); opacity: .7; } 100% { clip-path: inset(0 0 0 98%); opacity: 0; } }
+@keyframes fx-mirror { 0% { transform: scaleX(.05); opacity: 1; } 65% { transform: scaleX(1); opacity: .65; } 100% { opacity: 0; } }
+@keyframes fx-star { 0% { transform: scale(.4); opacity: .9; } 55% { transform: scale(.9); opacity: .6; } 100% { transform: scale(.95); opacity: 0; } }
+
+.ricochet-demo { border-block: 1px solid #365378; margin: 16px 0; padding: 14px 0; text-align: center; }
+.ricochet-demo h3 { margin-bottom: 6px; color: #ffe08a; }
+.ricochet-demo p { line-height: 1.4; }
+.ricochet-demo-stage { width: min(100%, 180px); margin: 10px auto; }
+.ricochet-demo-grid { display: grid; grid-template-columns: repeat(5, 1fr); aspect-ratio: 1; }
+.ricochet-demo-tile { position: relative; display: grid; place-items: center; min-width: 0; background: #0f3460; border: 1px solid #2e5078; font-weight: bold; }
+.ricochet-demo-tile:nth-child(even) { background: #1b436b; }
+.ricochet-demo-tile.demo-source { background: #64431d; }
+.ricochet-demo-tile.demo-direct { color: #9de7ff; }
+.ricochet-demo-tile.demo-rebound { color: #ffe08a; border-color: #ffe08a; }
+.ricochet-demo-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ricochet-demo-controls button { border: 1px solid #83a0c9; border-radius: 6px; padding: 6px 10px; min-height: 44px; background: #244b7a; color: #fff; cursor: pointer; }
+.ricochet-demo-result { min-height: 2.8em; margin-top: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+    .ricochet-trail { display: none; }
+    :is(.cell, .ricochet-demo-tile)[class*="fx-"]::after {
+        animation: none;
+        background: none;
+        border: 2px solid #ffe08a;
+        clip-path: none;
+    }
+    .cell.symbol-placed, .cell.swap-target, .extra-move-indicator,
+    .special-effect-indicator, .game-title div { animation: none; }
+    .game-board .cell, .status-text { transition: none; }
+    .status-text.updated { transform: none; }
+}

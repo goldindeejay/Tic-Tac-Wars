@@ -153,6 +153,7 @@ const TicTacWars = (() => {
 
     function clearBoardCells() {
         ui.statusText.classList.remove('updated');
+        TicTacFieldFx.clear(ui.cellContainer);
         if (typeof removeVictoryLine === 'function') removeVictoryLine();
         const cb = document.getElementById('cancel-swap-btn');
         if (cb) cb.remove();
@@ -554,6 +555,7 @@ const TicTacWars = (() => {
                 const sRect = shieldCell.getBoundingClientRect();
                 triggerShieldEffect(sRect.left + sRect.width / 2, sRect.top + sRect.height / 2);
                 shieldCell.classList.remove('shield-active');
+                TicTacFieldFx.pulse(shieldCell, 'shield', scheduleRoundTask);
             }
 
             consumeSpecialField(index, triggeredOffensive);
@@ -662,6 +664,7 @@ const TicTacWars = (() => {
 
             if (!gameState.activeSpecialEffects.extraTurn) {
                 gameState.activeSpecialEffects.extraTurn = true;
+                TicTacFieldFx.pulse(ui.cellContainer.children[index], 'corner', scheduleRoundTask);
                 showExtraMoveIndicator();
                 ui.statusText.textContent = 'Eckfeld! Du erhältst genau einen Extrazug.';
                 addMoveLog(`⭐ Eckfeld aktiviert! Extrazug (Zeile ${Math.floor(index / gameState.boardSize) + 1}, Spalte ${(index % gameState.boardSize) + 1})`);

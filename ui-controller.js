@@ -175,7 +175,9 @@ const TicTacUIController = (() => {
             else closeTutorial(ui);
         });
         ui.tutorialClose.addEventListener('click', () => closeTutorial(ui));
-        ui.legendClose.addEventListener('click', () => { ui.legendContainer.style.display = 'none'; });
+        const resetDemo = TicTacFieldFx.initDemo(document.getElementById('ricochet-demo'));
+        const closeLegend = () => { resetDemo(); ui.legendContainer.style.display = 'none'; ui.helpButton.focus(); };
+        ui.legendClose.addEventListener('click', closeLegend);
         ui.helpButton.addEventListener('click', () => { ui.legendContainer.style.display = 'flex'; });
         ui.tutorialButtons.forEach(btn => btn.addEventListener('click', () => openTutorial(ui, btn)));
         ui.tutorialContainer.addEventListener('cancel', (e) => {
@@ -200,7 +202,7 @@ const TicTacUIController = (() => {
                     if (step >= 1 && step <= ui.tutorialSteps.length) showTutorialStep(ui, step);
                 }
             } else if (e.key === 'Escape' && ui.legendContainer?.style.display === 'flex') {
-                ui.legendContainer.style.display = 'none';
+                closeLegend();
             }
         });
     }

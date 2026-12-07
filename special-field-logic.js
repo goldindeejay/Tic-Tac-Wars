@@ -5,7 +5,6 @@ const TicTacSpecialFieldLogic = (() => {
     }
 
     function activateBombField(ctx, index) {
-        ctx.consumeSpecialField(index, 'bomb');
         const { gameState, ui, delays, consumeSpecialField, getNeighborCells, isSpecialFieldType, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
         index = Number(index);
         const cell = ui.cellContainer.children[index];
@@ -26,6 +25,7 @@ const TicTacSpecialFieldLogic = (() => {
         }
 
         cell.classList.add('bomb-active');
+        TicTacFieldFx.pulse(cell, 'bomb', ctx.scheduleRoundTask);
         const rect = cell.getBoundingClientRect();
         triggerExplosionEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
@@ -44,6 +44,7 @@ const TicTacSpecialFieldLogic = (() => {
                 if (gameState.activeSpecialEffects.shield === neighborIndex ||
                     (isSpecialFieldType(neighborIndex, 'shield') && nCell && nCell.classList.contains('shield-active'))) {
                     nCell.classList.add('shield-active');
+                    TicTacFieldFx.pulse(nCell, 'shield', ctx.scheduleRoundTask);
                     const shieldRect = nCell.getBoundingClientRect();
                     triggerShieldEffect(shieldRect.left + shieldRect.width / 2, shieldRect.top + shieldRect.height / 2);
                     ctx.scheduleRoundTask(() => {
@@ -59,6 +60,7 @@ const TicTacSpecialFieldLogic = (() => {
                 if (gameState.board[neighborIndex] !== "" && nCell) {
                     gameState.board[neighborIndex] = "";
                     nCell.textContent = "";
+                    TicTacFieldFx.pulse(nCell, 'bomb', ctx.scheduleRoundTask);
                     nCell.classList.remove('symbol-placed', 'x-symbol', 'o-symbol', 'winner');
                     const nRect = nCell.getBoundingClientRect();
                     triggerParticleEffect(nRect.left + nRect.width / 2, nRect.top + nRect.height / 2, ["#ff0000", "#ff5500"], 30, 8);
@@ -79,6 +81,7 @@ const TicTacSpecialFieldLogic = (() => {
         gameState.activeSpecialEffects.shield = parseInt(index);
         gameState.activeSpecialEffects.shieldOwner = gameState.currentPlayer;
         cell.classList.add('shield-active');
+        TicTacFieldFx.pulse(cell, 'shield', ctx.scheduleRoundTask);
 
         const rect = cell.getBoundingClientRect();
         triggerShieldEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -124,6 +127,7 @@ const TicTacSpecialFieldLogic = (() => {
         gameState.activeSpecialEffects.swapMode = true;
         gameState.activeSpecialEffects.swapFirstCell = index;
         cell.classList.add('swap-active');
+        TicTacFieldFx.pulse(cell, 'swap', ctx.scheduleRoundTask);
         const rect = cell.getBoundingClientRect();
         triggerSwapEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
@@ -173,6 +177,7 @@ const TicTacSpecialFieldLogic = (() => {
             if (gameState.board[idx] === 'X') cell.classList.add('x-symbol');
             else if (gameState.board[idx] === 'O') cell.classList.add('o-symbol');
             cell.classList.add('swap-active');
+            TicTacFieldFx.pulse(cell, 'swap', ctx.scheduleRoundTask);
             const rect = cell.getBoundingClientRect();
             triggerSwapEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
         });
@@ -212,6 +217,7 @@ const TicTacSpecialFieldLogic = (() => {
         cell.textContent = owner;
         cell.classList.remove('x-symbol', 'o-symbol');
         cell.classList.add(owner === 'X' ? 'x-symbol' : 'o-symbol', 'wild-active');
+        TicTacFieldFx.pulse(cell, 'wild', ctx.scheduleRoundTask);
 
         const rect = cell.getBoundingClientRect();
         triggerWildEffect(rect.left + rect.width / 2, rect.top + rect.height / 2);
@@ -234,6 +240,7 @@ const TicTacSpecialFieldLogic = (() => {
                 targetCell.textContent = owner;
                 targetCell.classList.remove('x-symbol', 'o-symbol');
                 targetCell.classList.add(owner === 'X' ? 'x-symbol' : 'o-symbol', 'wild-active');
+                TicTacFieldFx.pulse(targetCell, 'wild', ctx.scheduleRoundTask);
                 const tRect = targetCell.getBoundingClientRect();
                 triggerWildEffect(tRect.left + tRect.width / 2, tRect.top + tRect.height / 2);
                 ctx.scheduleRoundTask(() => targetCell.classList.remove('wild-active'), 2000);
@@ -257,87 +264,74 @@ removeSpecialEffectIndicator();
 cell.classList.remove('wild-active');
 }, 2000);
 }
-function activateDirectionalField(ctx, index, symbol, type, offsets, colors, statusMsg, indicatorMsg) {
+    function activateDirectionalField(ctx, index, symbol, type) {
         index = Number(index);
-        if (!isValidIndex(ctx.gameState, index)) return;
+        const { gameState, ui, consumeSpecialField, isAnySpecialField, showSpecialEffectIndicator,
+            removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue,
+            scheduleRoundTask } = ctx;
+        if (!isValidIndex(gameState, index)) return;
+        const label = type === 'cross' ? 'Kreuzfeld' : 'Diagonalfeld';
+        consumeSpecialField(index, type);
         if (Math.random() > 0.85) {
-            ctx.consumeSpecialField(index, type);
-            const label = type === 'cross' ? 'Kreuzfeld' : 'Diagonalfeld';
-            ctx.ui.statusText.textContent = `${label} überladen! Ausbreitung fehlgeschlagen (85 % Chance).`;
-            ctx.ui.statusText.classList.add('updated');
-            ctx.scheduleRoundTask(() => ctx.ui.statusText.classList.remove('updated'), 500);
-            ctx.showSpecialEffectIndicator(type, `${label} nicht ausgelöst!`);
+            ui.statusText.textContent = label + ' überladen! Ausbreitung fehlgeschlagen (85 % Chance).';
+            ui.statusText.classList.add('updated');
+            scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
+            showSpecialEffectIndicator(type, label + ' nicht ausgelöst!');
             playAudio('dud');
-            ctx.scheduleRoundTask(() => {
-                ctx.removeSpecialEffectIndicator();
-                ctx.checkGameStateAfterSpecialEffect();
-                ctx.checkForExtraMoveAndContinue(index);
+            scheduleRoundTask(() => {
+                removeSpecialEffectIndicator();
+                checkGameStateAfterSpecialEffect();
+                checkForExtraMoveAndContinue(index);
             }, 900);
             return;
         }
-const { gameState, ui, consumeSpecialField, isAnySpecialField, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
-consumeSpecialField(index, type);
-const cell = ui.cellContainer.children[index];
-cell.classList.add(type + '-active');
-const rect = cell.getBoundingClientRect();
-triggerParticleEffect(rect.left + rect.width / 2, rect.top + rect.height / 2, colors, 70, 10);
-ui.statusText.textContent = statusMsg;
-ui.statusText.classList.add('updated');
-ctx.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
-showSpecialEffectIndicator(type, indicatorMsg);
-playAudio('special');
-gameState.board[index] = symbol;
-const size = gameState.boardSize;
-const row = Math.floor(index / size);
-const col = index % size;
-let animationDelay = 0;
-let step = 0;
-offsets.forEach(({ dr, dc }) => {
-const nr = row + dr;
-const nc = col + dc;
-if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
-const cellIndex = nr * size + nc;
-if (gameState.board[cellIndex] === '' && !isAnySpecialField(cellIndex)) {
-step++;
-gameState.board[cellIndex] = symbol;
-const delay = 200 * step;
-ctx.scheduleRoundTask(() => {
-const targetCell = ui.cellContainer.children[cellIndex];
-if (targetCell) {
-targetCell.textContent = symbol;
-targetCell.classList.add(type + '-effect', symbol === 'X' ? 'x-symbol' : 'o-symbol');
-ctx.scheduleRoundTask(() => targetCell.classList.remove(type + '-effect'), 500);
-}
-}, delay);
-animationDelay = Math.max(animationDelay, delay + 500);
-}
-}
-});
-ctx.scheduleRoundTask(() => {
-removeSpecialEffectIndicator();
-cell.classList.remove(type + '-active');
-checkGameStateAfterSpecialEffect();
-checkForExtraMoveAndContinue(index);
-}, animationDelay + 200);
-}
-function activateCrossField(ctx, index, symbol) {
-activateDirectionalField(
-ctx, index, symbol, 'cross',
-[{ dr: -1, dc: 0 }, { dr: 1, dc: 0 }, { dr: 0, dc: -1 }, { dr: 0, dc: 1 }],
-["#ff9800", "#ffcc80"],
-'Kreuzfeld aktiviert! Setzt Symbole in benachbarten horizontalen und vertikalen Zellen.',
-'Kreuzfeld aktiviert!'
-);
-}
-function activateDiagonalField(ctx, index, symbol) {
-activateDirectionalField(
-ctx, index, symbol, 'diagonal',
-[{ dr: -1, dc: -1 }, { dr: -1, dc: 1 }, { dr: 1, dc: -1 }, { dr: 1, dc: 1 }],
-["#795548", "#a1887f"],
-'Diagonalfeld aktiviert! Setzt Symbole in benachbarten diagonalen Zellen.',
-'Diagonalfeld aktiviert!'
-);
-}
+
+        const grid = ui.cellContainer;
+        const cell = grid.children[index];
+        const fx = TicTacFieldFx;
+        const size = gameState.boardSize;
+        const targets = fx.plan(type, size, index, i =>
+            gameState.board[i] === '' && !isAnySpecialField(i) && gameState.activeSpecialEffects.shield !== i);
+        const bounces = targets.filter(target => target.bounce).length;
+        const motion = !fx.reduced();
+        const detail = bounces ? ' · ' + bounces + ' Abpraller' : '';
+        const status = label + ' aktiviert!' + detail;
+        cell.classList.add(type + '-active');
+        fx.pulse(cell, type, scheduleRoundTask);
+        ui.statusText.textContent = status;
+        ui.statusText.classList.add('updated');
+        scheduleRoundTask(() => ui.statusText.classList.remove('updated'), 500);
+        showSpecialEffectIndicator(type, status);
+        playAudio('special');
+        gameState.board[index] = symbol;
+
+        let finalDelay = 0;
+        targets.forEach((target, step) => {
+            gameState.board[target.index] = symbol;
+            const start = target.bounce ? 65 + step * 30 : 0;
+            const arrive = !motion ? 0 : target.bounce ? start + fx.flightTime : 125 + step * 75;
+            if (motion && target.bounce) scheduleRoundTask(() => fx.trail(grid, index, target, size, scheduleRoundTask), start);
+            const place = () => {
+                const tile = grid.children[target.index];
+                tile.textContent = symbol;
+                tile.classList.add(symbol === 'X' ? 'x-symbol' : 'o-symbol');
+                fx.pulse(tile, target.bounce ? 'ricochet' : type, scheduleRoundTask);
+            };
+            if (arrive) scheduleRoundTask(place, arrive);
+            else place();
+            finalDelay = Math.max(finalDelay, arrive);
+        });
+        scheduleRoundTask(() => {
+            removeSpecialEffectIndicator();
+            cell.classList.remove(type + '-active');
+            checkGameStateAfterSpecialEffect();
+            checkForExtraMoveAndContinue(index);
+        }, finalDelay + (motion ? 350 : 150));
+    }
+
+    function activateCrossField(ctx, index, symbol) { activateDirectionalField(ctx, index, symbol, 'cross'); }
+    function activateDiagonalField(ctx, index, symbol) { activateDirectionalField(ctx, index, symbol, 'diagonal'); }
+
     function activateShiftField(ctx, index) {
         const { gameState, ui, consumeSpecialField, isSpecialFieldType, showSpecialEffectIndicator, removeSpecialEffectIndicator, checkGameStateAfterSpecialEffect, checkForExtraMoveAndContinue } = ctx;
         index = Number(index);
@@ -360,6 +354,7 @@ ctx, index, symbol, 'diagonal',
 
         const cell = ui.cellContainer.children[index];
         if (cell) cell.classList.add('shift-active');
+        TicTacFieldFx.pulse(cell, 'shift', ctx.scheduleRoundTask);
         const rect = cell.getBoundingClientRect();
         triggerParticleEffect(rect.left + rect.width / 2, rect.top + rect.height / 2, ["#00b4d8", "#90e0ef"], 60, 9);
 
@@ -383,6 +378,7 @@ ctx, index, symbol, 'diagonal',
                 const cEl = ui.cellContainer.children[idx];
                 if (cEl) {
                     cEl.textContent = nextVal;
+                    if (prevVal !== nextVal && cEl !== cell) TicTacFieldFx.pulse(cEl, 'shift', ctx.scheduleRoundTask);
                     cEl.classList.remove('x-symbol', 'o-symbol', 'symbol-placed');
                     if (nextVal === 'X') cEl.classList.add('x-symbol', 'symbol-placed');
                     else if (nextVal === 'O') cEl.classList.add('o-symbol', 'symbol-placed');
@@ -429,6 +425,7 @@ ctx, index, symbol, 'diagonal',
         const target = total - 1 - index;
         const cell = ui.cellContainer.children[index];
         if (cell) cell.classList.add('mirror-active');
+        TicTacFieldFx.pulse(cell, 'mirror', ctx.scheduleRoundTask);
 
         let copied = false;
         if (target !== index && gameState.board[target] === "" && !isAnySpecialField(target) && gameState.activeSpecialEffects.shield !== target) {
@@ -436,6 +433,7 @@ ctx, index, symbol, 'diagonal',
             const tCell = ui.cellContainer.children[target];
             if (tCell) {
                 tCell.textContent = symbol;
+                TicTacFieldFx.pulse(tCell, 'mirror', ctx.scheduleRoundTask);
                 tCell.classList.add(symbol === 'X' ? 'x-symbol' : 'o-symbol', 'symbol-placed', 'mirror-active');
                 ctx.scheduleRoundTask(() => tCell.classList.remove('mirror-active'), 700);
             }
