@@ -10,16 +10,16 @@
 function safeParticlesLoad(id, options) {
     try {
         if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-        if (typeof tsParticles === "undefined" || !document.getElementById(id)) return;
+        if (typeof tsParticles === 'undefined' || !document.getElementById(id)) return;
         tsParticles.load(id, options);
     } catch (error) {
-        console.warn("Partikeleffekt übersprungen:", error);
+        console.warn('Partikeleffekt übersprungen:', error);
     }
 }
 
 // Partikeleffekte für Spezialfelder
-function triggerParticleEffect(x, y, colors = ["#ffffff"], particleCount = 50, size = 5) {
-    safeParticlesLoad("tsparticles", {
+function triggerParticleEffect(x, y, colors = ['#ffffff'], particleCount = 50, size = 5) {
+    safeParticlesLoad('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -31,7 +31,7 @@ function triggerParticleEffect(x, y, colors = ["#ffffff"], particleCount = 50, s
                 value: colors
             },
             shape: {
-                type: "circle"
+                type: 'circle'
             },
             opacity: {
                 value: { min: 0.3, max: 0.8 }
@@ -42,10 +42,10 @@ function triggerParticleEffect(x, y, colors = ["#ffffff"], particleCount = 50, s
             move: {
                 enable: true,
                 speed: 3,
-                direction: "none",
+                direction: 'none',
                 random: true,
                 straight: false,
-                outModes: "out",
+                outModes: 'out',
                 attract: {
                     enable: false
                 }
@@ -60,7 +60,7 @@ function triggerParticleEffect(x, y, colors = ["#ffffff"], particleCount = 50, s
         },
         detectRetina: true,
         emitters: {
-            direction: "none",
+            direction: 'none',
             rate: {
                 quantity: 1,
                 delay: 0
@@ -83,7 +83,7 @@ function triggerParticleEffect(x, y, colors = ["#ffffff"], particleCount = 50, s
 
 // Explosionseffekt für Bombenfelder
 function triggerExplosionEffect(x, y) {
-    safeParticlesLoad("tsparticles", {
+    safeParticlesLoad('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -92,10 +92,10 @@ function triggerExplosionEffect(x, y) {
                 value: 80
             },
             color: {
-                value: ["#ff0000", "#ff5500", "#ffaa00", "#ffff00"]
+                value: ['#ff0000', '#ff5500', '#ffaa00', '#ffff00']
             },
             shape: {
-                type: "circle"
+                type: 'circle'
             },
             opacity: {
                 value: { min: 0.5, max: 1 }
@@ -106,10 +106,10 @@ function triggerExplosionEffect(x, y) {
             move: {
                 enable: true,
                 speed: 6,
-                direction: "none",
+                direction: 'none',
                 random: true,
                 straight: false,
-                outModes: "out",
+                outModes: 'out',
                 attract: {
                     enable: false
                 }
@@ -124,7 +124,7 @@ function triggerExplosionEffect(x, y) {
         },
         detectRetina: true,
         emitters: {
-            direction: "none",
+            direction: 'none',
             rate: {
                 quantity: 1,
                 delay: 0
@@ -147,7 +147,7 @@ function triggerExplosionEffect(x, y) {
 
 // Schildeffekt für Schildfelder
 function triggerShieldEffect(x, y) {
-    safeParticlesLoad("tsparticles", {
+    safeParticlesLoad('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -156,10 +156,10 @@ function triggerShieldEffect(x, y) {
                 value: 60
             },
             color: {
-                value: ["#4361ee", "#00aaff", "#00ffff"]
+                value: ['#4361ee', '#00aaff', '#00ffff']
             },
             shape: {
-                type: "circle"
+                type: 'circle'
             },
             opacity: {
                 value: { min: 0.3, max: 0.8 }
@@ -170,10 +170,10 @@ function triggerShieldEffect(x, y) {
             move: {
                 enable: true,
                 speed: 3,
-                direction: "none",
+                direction: 'none',
                 random: false,
                 straight: false,
-                outModes: "out",
+                outModes: 'out',
                 attract: {
                     enable: true,
                     rotateX: 600,
@@ -190,7 +190,7 @@ function triggerShieldEffect(x, y) {
         },
         detectRetina: true,
         emitters: {
-            direction: "none",
+            direction: 'none',
             rate: {
                 quantity: 1,
                 delay: 0
@@ -213,7 +213,7 @@ function triggerShieldEffect(x, y) {
 
 // Tauscheffekt für Tauschfelder
 function triggerSwapEffect(x, y) {
-    safeParticlesLoad("tsparticles", {
+    safeParticlesLoad('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -222,10 +222,10 @@ function triggerSwapEffect(x, y) {
                 value: 40
             },
             color: {
-                value: ["#9c27b0", "#ba68c8", "#e1bee7"]
+                value: ['#9c27b0', '#ba68c8', '#e1bee7']
             },
             shape: {
-                type: "circle"
+                type: 'circle'
             },
             opacity: {
                 value: { min: 0.3, max: 0.8 }
@@ -236,10 +236,10 @@ function triggerSwapEffect(x, y) {
             move: {
                 enable: true,
                 speed: 4,
-                direction: "none",
+                direction: 'none',
                 random: true,
                 straight: false,
-                outModes: "out",
+                outModes: 'out',
                 attract: {
                     enable: false
                 }
@@ -247,7 +247,7 @@ function triggerSwapEffect(x, y) {
             rotate: {
                 value: 45,
                 random: true,
-                direction: "clockwise",
+                direction: 'clockwise',
                 animation: {
                     enable: true,
                     speed: 5,
@@ -264,7 +264,7 @@ function triggerSwapEffect(x, y) {
         },
         detectRetina: true,
         emitters: {
-            direction: "none",
+            direction: 'none',
             rate: {
                 quantity: 1,
                 delay: 0
@@ -287,7 +287,7 @@ function triggerSwapEffect(x, y) {
 
 // Jokereffekt für Jokerfelder
 function triggerWildEffect(x, y) {
-    safeParticlesLoad("tsparticles", {
+    safeParticlesLoad('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -296,10 +296,10 @@ function triggerWildEffect(x, y) {
                 value: 50
             },
             color: {
-                value: ["#4caf50", "#8bc34a", "#cddc39", "#ffeb3b", "#ffc107", "#ff9800"]
+                value: ['#4caf50', '#8bc34a', '#cddc39', '#ffeb3b', '#ffc107', '#ff9800']
             },
             shape: {
-                type: "circle"
+                type: 'circle'
             },
             opacity: {
                 value: { min: 0.3, max: 0.8 }
@@ -310,10 +310,10 @@ function triggerWildEffect(x, y) {
             move: {
                 enable: true,
                 speed: 3,
-                direction: "none",
+                direction: 'none',
                 random: true,
                 straight: false,
-                outModes: "out",
+                outModes: 'out',
                 attract: {
                     enable: false
                 }
@@ -328,7 +328,7 @@ function triggerWildEffect(x, y) {
         },
         detectRetina: true,
         emitters: {
-            direction: "none",
+            direction: 'none',
             rate: {
                 quantity: 1,
                 delay: 0

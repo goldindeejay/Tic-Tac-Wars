@@ -6,7 +6,7 @@
 // Partikeleffekte für das Spielfeld
 document.addEventListener('DOMContentLoaded', () => {
     // Initialisiere tsParticles
-    safeParticlesLoad("tsparticles", {
+    safeParticlesLoad('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -16,10 +16,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 value: 0
             },
             color: {
-                value: "#ffffff"
+                value: '#ffffff'
             },
             shape: {
-                type: "circle"
+                type: 'circle'
             },
             opacity: {
                 value: 0.5
@@ -30,10 +30,10 @@ document.addEventListener('DOMContentLoaded', () => {
             move: {
                 enable: true,
                 speed: 3,
-                direction: "none",
+                direction: 'none',
                 random: true,
                 straight: false,
-                outModes: "out"
+                outModes: 'out'
             }
         },
         detectRetina: true
@@ -43,18 +43,18 @@ document.addEventListener('DOMContentLoaded', () => {
 // Animiere den Titel
 document.addEventListener('DOMContentLoaded', () => {
     const titleLetters = document.querySelectorAll('.game-title div');
-    
+
     // Verzögerte Animation für jeden Buchstaben
     titleLetters.forEach((letter, index) => {
         setTimeout(() => {
             letter.style.opacity = '1';
             letter.style.transform = 'translateY(0)';
-        }, 100 * index);
+        }, TicTacConfig.timings.titleLetterStep * index);
     });
 });
 
 // Funktion zum Animieren von Elementen beim Erscheinen
-function animateElement(element, animationClass, duration = 500) {
+function animateElement(element, animationClass, duration = TicTacConfig.timings.elementAnimation) {
     element.classList.add(animationClass);
     setTimeout(() => {
         element.classList.remove(animationClass);
@@ -63,7 +63,7 @@ function animateElement(element, animationClass, duration = 500) {
 
 // Funktion zum Erstellen eines Konfetti-Effekts bei Spielgewinn
 function createConfettiEffect() {
-    safeParticlesLoad("tsparticles", {
+    safeParticlesLoad('tsparticles', {
         fullScreen: {
             enable: true,
             zIndex: 1
@@ -73,10 +73,10 @@ function createConfettiEffect() {
                 value: 0
             },
             color: {
-                value: ["#00FFFC", "#FC00FF", "#fffc00"]
+                value: ['#00FFFC', '#FC00FF', '#fffc00']
             },
             shape: {
-                type: ["circle", "square"]
+                type: ['circle', 'square']
             },
             opacity: {
                 value: { min: 0.3, max: 0.8 }
@@ -87,16 +87,16 @@ function createConfettiEffect() {
             move: {
                 enable: true,
                 speed: 3,
-                direction: "none",
+                direction: 'none',
                 random: true,
                 straight: false,
-                outModes: "out"
+                outModes: 'out'
             }
         },
         detectRetina: true,
         emitters: [
             {
-                direction: "top-right",
+                direction: 'top-right',
                 rate: {
                     delay: 0.1,
                     quantity: 10
@@ -115,7 +115,7 @@ function createConfettiEffect() {
                 }
             },
             {
-                direction: "top-left",
+                direction: 'top-left',
                 rate: {
                     delay: 0.1,
                     quantity: 10
@@ -135,10 +135,9 @@ function createConfettiEffect() {
             }
         ]
     });
-    
-    // Entferne den Konfetti-Effekt nach 3 Sekunden
+
     setTimeout(() => {
-        safeParticlesLoad("tsparticles", {
+        safeParticlesLoad('tsparticles', {
             fullScreen: {
                 enable: false
             },
@@ -148,17 +147,17 @@ function createConfettiEffect() {
                 }
             }
         });
-    }, 3000);
+    }, TicTacConfig.timings.confettiDuration);
 }
 
 // Funktion zum Erstellen eines Pulseffekts für Elemente
-function createPulseEffect(element, color = "#ff9900", duration = 1000) {
+function createPulseEffect(element, color = '#ff9900', duration = TicTacConfig.timings.pulseDuration) {
     const originalBoxShadow = element.style.boxShadow;
     const originalTransition = element.style.transition;
-    
+
     element.style.transition = `all ${duration / 1000}s ease-in-out`;
     element.style.boxShadow = `0 0 20px ${color}`;
-    
+
     setTimeout(() => {
         element.style.boxShadow = originalBoxShadow;
         element.style.transition = originalTransition;
@@ -166,9 +165,9 @@ function createPulseEffect(element, color = "#ff9900", duration = 1000) {
 }
 
 // Funktion zum Erstellen eines Shake-Effekts für Elemente
-function createShakeEffect(element, duration = 500) {
+function createShakeEffect(element, duration = TicTacConfig.timings.shakeDuration) {
     element.classList.add('shake-animation');
-    
+
     setTimeout(() => {
         element.classList.remove('shake-animation');
     }, duration);
@@ -192,7 +191,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 // Ausgelagerte Brett- und Banner-Effekte für Tic-Tac-Wars
-function highlightWinnerCells(cellContainer, statusText, combination) {
+function highlightWinnerCells(cellContainer, statusText, combination, scheduleRoundTask) {
     drawVictoryLine(cellContainer, combination);
     const cells = cellContainer.querySelectorAll('.cell');
     cells.forEach((cell, index) => {
@@ -201,14 +200,14 @@ function highlightWinnerCells(cellContainer, statusText, combination) {
             const rect = cell.getBoundingClientRect();
             const x = rect.left + rect.width / 2;
             const y = rect.top + rect.height / 2;
-            setTimeout(() => {
-                triggerParticleEffect(x, y, ["#00ff00", "#ffff00", "#ffffff"]);
-            }, 300);
+            scheduleRoundTask(() => {
+                triggerParticleEffect(x, y, ['#00ff00', '#ffff00', '#ffffff']);
+            }, TicTacConfig.timings.animationDelay);
         }
     });
     if (statusText) {
         statusText.classList.add('updated');
-        setTimeout(() => statusText.classList.remove('updated'), 500);
+        scheduleRoundTask(() => statusText.classList.remove('updated'), TicTacConfig.timings.statusPulseDelay);
     }
 }
 
@@ -221,7 +220,7 @@ function showExtraMoveBanner(gameContainer) {
     gameContainer.appendChild(indicator);
     setTimeout(() => {
         if (indicator.parentNode) indicator.remove();
-    }, 1800);
+    }, TicTacConfig.timings.extraMoveBanner);
 }
 
 function showSpecialEffectBanner(gameContainer, type, text) {

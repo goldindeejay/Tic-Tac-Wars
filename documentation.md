@@ -37,16 +37,22 @@
 - Einzelspiel, Best of 3, Best of 5; optionaler 10-Sekunden-Zugtimer.
 
 ## Dynamischer Comeback-Mechanismus (optional zuschaltbar)
-1. **Rundenstart (35 % Chance)**: Spawnt ein Kreuz- (`➕`) oder Diagonalfeld (`✖️`) auf 5x5/7x7.
-2. **Mid-Match-Balance**: Bei Ausgleich (je 3+ Steine) erscheint ein Schild- (`🛡️`) oder Jokerfeld (`🃏`).
-3. **Notfall-Rettung**: Droht dem zurückliegenden Spieler eine unmittelbare Niederlage, spawnt ein Bombenfeld (`💣`).
+1. **Rundenstart** – Bei einem Punkt Rückstand entsteht mit 55 % Wahrscheinlichkeit ein Kreuz- oder Diagonalfeld, bei größerem Rückstand mit 80 %. Das Spiel wählt unter den bis zu vier freien, nicht speziellen Feldern nahe der Mitte.
+2. **Gleichstand** – Bei 35 bis 65 % Brettbelegung und einer unmittelbar drohenden Gewinnlinie besteht pro Prüfung eine Chance von 35 % auf ein Schild- oder Jokerfeld im freien Feld dieser Linie.
+3. **Notfall-Rettung** – Droht der führende Spieler die Runde zu gewinnen, besteht pro Prüfung eine Chance von 55 % auf ein Bombenfeld in der Nähe der Gewinnlinie.
+
+Die beiden Hilfen während der Runde können jeweils höchstens einmal erscheinen. Ein Spezialfeld kann nur auf einem freien Feld ohne anderen Effekt entstehen.
 
 ---
 
 ## Modulare Projektstruktur
 - **index.html**: Hauptseite mit Spielmenü, Spielfeld, Live-Spielverlauf-Log, Legende und Tutorial.
 - **styles.css**: Responsive Dark-UI-Styling, Animationen und Hover-Tooltips.
-- **game-logic.js**: Zentraler Rundenablauf, Zugsteuerung und Spezialeffekt-Koordination.
+- **game-config.js** enthält die zentralen Spielparameter und wird vor allen anderen lokalen Skripten geladen. Zeiten stehen in Millisekunden, Wahrscheinlichkeiten zwischen 0 und 1.
+- **game-logic.js** verwaltet Spielzustand, Eingaben, Rundenstart und Neustart. Normale Züge und Spezialeffekte nutzen dieselbe Prüfung für das Rundenende.
+- **turn-controller.js** bestimmt den Startspieler, wechselt die Züge und ruft die passende Zugfunktion für Mensch oder KI auf.
+- **score-controller.js** wertet Ergebnisse aus, aktualisiert Punkte und Statistik und übergibt das Ergebnis aus Sicht der KI an das Lernsystem.
+- **special-field-dispatcher.js** wählt den Feldeffekt und koordiniert Schild-Konter, Extrazüge und Tauschziele.
 - **ai-engine.js**: KI-Modul (Alpha-Beta-Minimax, Heuristik & dauerhaftes ergebnisbasiertes Lerngedächtnis).
 - **board-manager.js**: Brett-Initialisierung, Spezialfeld-Verteilung, Grenzprüfungen und Gewinnprüfung.
 - **field-animations.js**: Abprallgeometrie, Spielfeld-Animationen und Legenden-Demo; bei reduzierter Bewegung bleiben statische Hinweise.

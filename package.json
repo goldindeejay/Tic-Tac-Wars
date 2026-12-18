@@ -1,0 +1,26 @@
+{
+  "name": "tic-tac-wars",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser-based strategy game inspired by Tic-Tac-Toe with tactical special fields and adaptive AI.",
+  "scripts": {
+    "test": "node run-all-tests.js",
+    "test:browser": "node tests/browser-smoke.cjs",
+    "format": "prettier --write \"*.js\" \"tests/*.cjs\" index.html",
+    "format:check": "prettier --check \"*.js\" \"tests/*.cjs\" index.html"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "keywords": [
+    "tic-tac-toe",
+    "browser-game",
+    "javascript",
+    "strategy-game"
+  ],
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "playwright": "1.56.1",
+    "prettier": "3.10.3"
+  }
+}

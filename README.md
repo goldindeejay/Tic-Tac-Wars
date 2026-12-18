@@ -20,15 +20,30 @@ The AI evaluates ordinary placements and special-field bonuses; it does not full
 
 Use Tab to enter or leave the board, the arrow keys to select a cell, and Enter or Space to play (or confirm a swap target).
 
+## Configuration
+
+Edit `game-config.js` and reload the page to change gameplay timings (milliseconds), probabilities (0 to 1), AI parameters, comeback rules, field density and UI limits. Load it before the other local scripts. The menu, tutorial, legend and field tooltips read their chance labels from the same configuration.
+
 ## Tests
 
-With Node.js 22 installed, run:
+Use Node.js 22 or newer. The regression tests run without installing dependencies.
 
 ```sh
-node run-all-tests.js
+npm test
 ```
 
-The suite uses a lightweight simulated DOM and includes a comparison against reference minimax over 2,097 reachable positions for the ordinary 3×3 game with X starting and O controlled by the hard-mode AI. This does not replace browser integration tests.
+The runner loads local scripts in HTML order and gives each `tests/*.test.cjs` suite a fresh simulated DOM and storage. The AI tests compare hard-mode moves against reference minimax over 2,097 reachable positions for the ordinary 3×3 game with X starting and O controlled by the computer.
+
+For formatting and Chromium tests, install the pinned development tools and the test browser.
+
+```sh
+npm ci
+npx playwright install chromium
+npm run test:browser
+npm run format:check
+```
+
+The browser tests start their own local server and cover desktop and mobile layouts, keyboard and touch input, special fields, timers and tournaments. Run `npm run format` to format JavaScript, tests and `index.html`.
 
 ## Documentation
 

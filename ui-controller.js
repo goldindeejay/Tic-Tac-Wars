@@ -11,14 +11,17 @@ const TicTacUIController = (() => {
     };
     const fieldPresets = {
         classic: { fields: [], comeback: false },
-        tactic: { fields: ['shieldFieldsToggle', 'swapFieldsToggle', 'wildFieldsToggle', 'shiftFieldsToggle'], comeback: false },
+        tactic: {
+            fields: ['shieldFieldsToggle', 'swapFieldsToggle', 'wildFieldsToggle', 'shiftFieldsToggle'],
+            comeback: false
+        },
         chaos: { fields: Object.keys(fieldToggleIds), comeback: true }
     };
 
     function syncSpecialFieldOptions(ui) {
         const panel = document.getElementById('special-field-options');
         if (panel) panel.hidden = !ui.specialFieldsToggle.checked;
-        const enabled = Object.keys(fieldToggleIds).filter(key => ui[key].checked);
+        const enabled = Object.keys(fieldToggleIds).filter((key) => ui[key].checked);
         const total = Object.keys(fieldToggleIds).length;
         const master = document.getElementById('master-special-toggle');
         if (master) {
@@ -28,10 +31,12 @@ const TicTacUIController = (() => {
         const summary = document.getElementById('special-fields-summary');
         const text = enabled.length + ' von ' + total + ' Feldtypen aktiv';
         if (summary && summary.textContent !== text) summary.textContent = text;
-        panel?.querySelectorAll('[data-preset]').forEach(button => {
+        panel?.querySelectorAll('[data-preset]').forEach((button) => {
             const preset = fieldPresets[button.dataset.preset];
-            const selected = ui.comebackToggle.checked === preset.comeback &&
-                enabled.length === preset.fields.length && enabled.every(key => preset.fields.includes(key));
+            const selected =
+                ui.comebackToggle.checked === preset.comeback &&
+                enabled.length === preset.fields.length &&
+                enabled.every((key) => preset.fields.includes(key));
             button.setAttribute('aria-pressed', String(selected));
         });
     }
@@ -41,21 +46,25 @@ const TicTacUIController = (() => {
         ui.comebackToggle = document.getElementById('comeback-mechanism-toggle');
         const sync = () => syncSpecialFieldOptions(ui);
 
-        [ui.specialFieldsToggle, ui.comebackToggle, ...Object.keys(fieldToggleIds).map(key => ui[key])]
-            .forEach(input => input.addEventListener('change', sync));
+        [ui.specialFieldsToggle, ui.comebackToggle, ...Object.keys(fieldToggleIds).map((key) => ui[key])].forEach(
+            (input) => input.addEventListener('change', sync)
+        );
         const master = document.getElementById('master-special-toggle');
         master?.addEventListener('change', () => {
             for (const key of Object.keys(fieldToggleIds)) ui[key].checked = master.checked;
             sync();
         });
-        document.getElementById('special-field-options')?.querySelectorAll('[data-preset]').forEach(button => {
-            button.addEventListener('click', () => {
-                const preset = fieldPresets[button.dataset.preset];
-                for (const key of Object.keys(fieldToggleIds)) ui[key].checked = preset.fields.includes(key);
-                ui.comebackToggle.checked = preset.comeback;
-                sync();
+        document
+            .getElementById('special-field-options')
+            ?.querySelectorAll('[data-preset]')
+            .forEach((button) => {
+                button.addEventListener('click', () => {
+                    const preset = fieldPresets[button.dataset.preset];
+                    for (const key of Object.keys(fieldToggleIds)) ui[key].checked = preset.fields.includes(key);
+                    ui.comebackToggle.checked = preset.comeback;
+                    sync();
+                });
             });
-        });
         sync();
     }
 
@@ -74,8 +83,8 @@ const TicTacUIController = (() => {
     }
 
     function showTutorialStep(ui, step) {
-        ui.tutorialSteps.forEach(s => s.classList.toggle('active', Number(s.dataset.step) === step));
-        Array.from(ui.tutorialDots.children).forEach(dot => {
+        ui.tutorialSteps.forEach((s) => s.classList.toggle('active', Number(s.dataset.step) === step));
+        Array.from(ui.tutorialDots.children).forEach((dot) => {
             const active = Number(dot.dataset.step) === step;
             dot.classList.toggle('active', active);
             if (active) dot.setAttribute('aria-current', 'step');
@@ -111,6 +120,9 @@ const TicTacUIController = (() => {
     }
 
     function initTutorialAndLegend(ui) {
+        document.querySelectorAll('[data-probability]').forEach((label) => {
+            label.textContent = TicTacConfig.chanceLabel(label.dataset.probability);
+        });
         for (let i = 0; i < ui.tutorialSteps.length; i++) {
             const dot = document.createElement('button');
             dot.type = 'button';
@@ -132,10 +144,16 @@ const TicTacUIController = (() => {
         });
         ui.tutorialClose.addEventListener('click', () => closeTutorial(ui));
         const resetDemo = TicTacFieldFx.initDemo(document.getElementById('ricochet-demo'));
-        const closeLegend = () => { resetDemo(); ui.legendContainer.style.display = 'none'; ui.helpButton.focus(); };
+        const closeLegend = () => {
+            resetDemo();
+            ui.legendContainer.style.display = 'none';
+            ui.helpButton.focus();
+        };
         ui.legendClose.addEventListener('click', closeLegend);
-        ui.helpButton.addEventListener('click', () => { ui.legendContainer.style.display = 'flex'; });
-        ui.tutorialButtons.forEach(btn => btn.addEventListener('click', () => openTutorial(ui, btn)));
+        ui.helpButton.addEventListener('click', () => {
+            ui.legendContainer.style.display = 'flex';
+        });
+        ui.tutorialButtons.forEach((btn) => btn.addEventListener('click', () => openTutorial(ui, btn)));
         ui.tutorialContainer.addEventListener('cancel', (e) => {
             e.preventDefault();
             closeTutorial(ui);
@@ -143,7 +161,8 @@ const TicTacUIController = (() => {
         document.addEventListener('keydown', (e) => {
             if (ui.tutorialContainer.open) {
                 if (e.key === 'Tab') {
-                    const first = ui.tutorialPrev.style.display === 'none' ? ui.tutorialDots.children[0] : ui.tutorialPrev;
+                    const first =
+                        ui.tutorialPrev.style.display === 'none' ? ui.tutorialDots.children[0] : ui.tutorialPrev;
                     const last = ui.tutorialClose;
                     if (e.shiftKey && document.activeElement === first) {
                         e.preventDefault();
@@ -178,14 +197,18 @@ const TicTacUIController = (() => {
         const lines = [
             '=== TIC-TAC-WARS DEBUG-LOG ===',
             `Zeitpunkt: ${new Date().toLocaleString('de-DE')}`,
-            gameState ? `Modus: ${gameState.playMode} | Schwierigkeit: ${gameState.difficulty} | Brett: ${gameState.boardSize}x${gameState.boardSize} (Sieg: ${gameState.requiredToWin})` : '',
-            gameState ? `Aktiver Spieler: ${gameState.currentPlayer} | GameRunning: ${gameState.gameRunning}` : '',
+            gameState
+                ? `Modus: ${gameState.playMode} | Schwierigkeit: ${gameState.difficulty} | Brett: ${gameState.boardSize}x${gameState.boardSize} (Sieg: ${gameState.requiredToWin})`
+                : '',
+            gameState ? `Aktiver Spieler: ${gameState.currentPlayer} | Runde beendet: ${gameState.roundOver}` : '',
             gameState ? `Aktive Effekte: ${JSON.stringify(gameState.activeSpecialEffects)}` : '',
             gameState ? `Spezialfelder: ${JSON.stringify(gameState.specialFields)}` : '',
             gameState ? `Brett: ${JSON.stringify(gameState.board)}` : '',
             '--- Ereignisprotokoll (chronologisch) ---',
             ...fullLogHistory
-        ].filter(Boolean).join('\n');
+        ]
+            .filter(Boolean)
+            .join('\n');
 
         const blob = new Blob([lines], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -206,7 +229,8 @@ const TicTacUIController = (() => {
             panel = document.createElement('div');
             panel.id = 'move-log-panel';
             panel.className = 'move-log-panel';
-            panel.innerHTML = '<div class="move-log-title" style="display:flex; justify-content:space-between; align-items:center;"><span>📜 Spielverlauf</span><button type="button" id="export-log-btn" style="padding:2px 8px; font-size:0.75rem; border-radius:6px; border:1px solid #ff9900; background:#0f3460; color:#fff; cursor:pointer;">📥 Log exportieren</button></div><div id="move-log-list" class="move-log-list"></div>';
+            panel.innerHTML =
+                '<div class="move-log-title" style="display:flex; justify-content:space-between; align-items:center;"><span>📜 Spielverlauf</span><button type="button" id="export-log-btn" style="padding:2px 8px; font-size:0.75rem; border-radius:6px; border:1px solid #ff9900; background:#0f3460; color:#fff; cursor:pointer;">📥 Log exportieren</button></div><div id="move-log-list" class="move-log-list"></div>';
             ui.gameContainer.appendChild(panel);
             const expBtn = document.getElementById('export-log-btn');
             if (expBtn) expBtn.onclick = () => exportMoveLog(window._ttwDebugState || gameState);
@@ -218,7 +242,7 @@ const TicTacUIController = (() => {
         entry.className = 'move-log-entry';
         entry.textContent = stamped;
         list.prepend(entry);
-        while (list.children.length > 25) list.removeChild(list.lastChild);
+        while (list.children.length > TicTacConfig.ui.maxVisibleLogEntries) list.removeChild(list.lastChild);
     }
 
     function clearMoveLog() {

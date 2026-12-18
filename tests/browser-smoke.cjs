@@ -24,18 +24,26 @@ const server = http.createServer(async (req, res) => {
 });
 
 async function main() {
-    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     let browser;
     try {
         browser = await chromium.launch({ headless: true });
         const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
         page.setDefaultTimeout(10000);
         const errors = [];
-        page.on('pageerror', error => errors.push(error.message));
+        page.on('pageerror', (error) => errors.push(error.message));
         // Verify the game is playable even when the optional effects CDN is unavailable.
-        await page.route('https://cdn.jsdelivr.net/**', route => route.abort());
+        await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
         await page.goto('http://127.0.0.1:' + server.address().port + '/');
         assert.equal(await page.title(), 'Tic-Tac-Wars');
+        const probabilities = await page
+            .locator('[data-probability]')
+            .evaluateAll((labels) =>
+                labels.map((label) => [label.innerText, TicTacConfig.chanceLabel(label.dataset.probability)])
+            );
+        assert.ok(probabilities.length > 0);
+        for (const [actual, expected] of probabilities) assert.equal(actual, expected);
+        assert.match(await page.locator('#bomb-fields-toggle-description').textContent(), /75\s%/);
         const tutorial = page.locator('.tutorial-container');
         const tutorialButton = page.locator('.mode-container .tutorial-button');
         const activeClass = () => page.evaluate(() => document.activeElement?.className);
@@ -55,7 +63,7 @@ async function main() {
         await page.keyboard.press('Escape');
         await tutorial.waitFor({ state: 'hidden' });
         assert.equal(await activeClass(), 'tutorial-button');
-        assert.equal(await tutorialButton.evaluate(el => document.activeElement === el), true);
+        assert.equal(await tutorialButton.evaluate((el) => document.activeElement === el), true);
 
         await page.keyboard.press('Enter'); // Reopen via the restored menu focus.
         await tutorial.waitFor({ state: 'visible' });
@@ -67,19 +75,23 @@ async function main() {
         await page.keyboard.press('Tab'); // Fertig
         await page.keyboard.press('Enter');
         await tutorial.waitFor({ state: 'hidden' });
-        assert.equal(await tutorialButton.evaluate(el => document.activeElement === el), true);
+        assert.equal(await tutorialButton.evaluate((el) => document.activeElement === el), true);
         console.log('PASS: tutorial initial focus, keyboard navigation, focus wrap and return');
 
         const cells = page.locator('#cell-container .cell');
         const status = page.locator('.status-text');
-        const waitStatus = text => page.waitForFunction(t => document.querySelector('.status-text').textContent.includes(t), text);
+        const waitStatus = (text) =>
+            page.waitForFunction((t) => document.querySelector('.status-text').textContent.includes(t), text);
         async function start(mode, size) {
             await page.locator('#' + mode).click();
             await page.locator('#size-' + size).click();
             if (mode === 'computer') await page.locator('#hard').click();
             await page.locator('.play-button').click();
             await page.locator('.game-container').waitFor({ state: 'visible' });
-            await page.waitForFunction(n => document.querySelectorAll('#cell-container .cell').length === n, size * size);
+            await page.waitForFunction(
+                (n) => document.querySelectorAll('#cell-container .cell').length === n,
+                size * size
+            );
         }
         await page.locator('#human').click();
         await page.locator('#player1Name').fill('Alice');
@@ -87,12 +99,21 @@ async function main() {
         await start('human', 3);
         const first = (await status.innerText()).includes('(X)') ? 'X' : 'O';
         const second = first === 'X' ? 'O' : 'X';
-        const moves = [[0, first], [3, second], [1, first], [4, second], [2, first]];
+        const moves = [
+            [0, first],
+            [3, second],
+            [1, first],
+            [4, second],
+            [2, first]
+        ];
         for (let i = 0; i < moves.length; i++) {
             const [index, symbol] = moves[i];
             await waitStatus('(' + symbol + ')');
             await cells.nth(index).click();
-            await page.waitForFunction(({ index, symbol }) => document.querySelectorAll('#cell-container .cell')[index].textContent === symbol, { index, symbol });
+            await page.waitForFunction(
+                ({ index, symbol }) => document.querySelectorAll('#cell-container .cell')[index].textContent === symbol,
+                { index, symbol }
+            );
         }
         await waitStatus('gewinnt!');
         assert.match(await status.innerText(), first === 'X' ? /Alice gewinnt!/ : /Bob gewinnt!/);
@@ -106,7 +127,7 @@ async function main() {
         await page.keyboard.press('Tab'); // Schließen
         await page.keyboard.press('Space');
         await tutorial.waitFor({ state: 'hidden' });
-        assert.equal(await inGameTutorial.evaluate(el => document.activeElement === el), true);
+        assert.equal(await inGameTutorial.evaluate((el) => document.activeElement === el), true);
         console.log('PASS: tutorial restores the in-game opener');
 
         await page.locator('.restart-button').click();
@@ -124,12 +145,12 @@ async function main() {
             return document.querySelector('.status-text').textContent;
         });
         assert.match(newRoundStatus, /ist am Zug/);
-        await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 400)));
+        await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 400)));
         assert.equal(await status.innerText(), newRoundStatus);
-        assert.ok((await cells.allTextContents()).every(value => value === ''));
+        assert.ok((await cells.allTextContents()).every((value) => value === ''));
         console.log('PASS: pending move cannot change the restarted round');
 
-        const expectBoardFocus = async index => {
+        const expectBoardFocus = async (index) => {
             assert.equal(await page.evaluate(() => document.activeElement?.dataset.index), String(index));
             assert.equal(await page.locator('#cell-container button[tabindex="0"]').count(), 1);
         };
@@ -138,7 +159,7 @@ async function main() {
         await page.keyboard.press('ArrowRight');
         await expectBoardFocus(4);
         assert.equal(await cells.nth(4).getAttribute('aria-label'), 'Zeile 2, Spalte 2, leer');
-        assert.equal(await cells.nth(4).evaluate(el => getComputedStyle(el).outlineStyle), 'solid');
+        assert.equal(await cells.nth(4).evaluate((el) => getComputedStyle(el).outlineStyle), 'solid');
         await page.keyboard.press('Tab');
         assert.equal(await page.evaluate(() => document.activeElement?.className), 'restart-button');
         await page.keyboard.press('Shift+Tab');
@@ -177,10 +198,18 @@ async function main() {
         const before = await cells.allTextContents();
         const pos = before.indexOf('');
         assert.ok(pos >= 0);
-        const oldO = before.filter(v => v === 'O').length;
+        const oldO = before.filter((v) => v === 'O').length;
         await cells.nth(pos).click();
-        await page.waitForFunction(index => document.querySelectorAll('#cell-container .cell')[index].textContent === 'X', pos);
-        await page.waitForFunction(n => [...document.querySelectorAll('#cell-container .cell')].filter(cell => cell.textContent === 'O').length > n, oldO);
+        await page.waitForFunction(
+            (index) => document.querySelectorAll('#cell-container .cell')[index].textContent === 'X',
+            pos
+        );
+        await page.waitForFunction(
+            (n) =>
+                [...document.querySelectorAll('#cell-container .cell')].filter((cell) => cell.textContent === 'O')
+                    .length > n,
+            oldO
+        );
         console.log('PASS: hard-mode computer response');
         assert.deepEqual(errors, [], 'Uncaught JavaScript errors');
         console.log('PASS: no uncaught JavaScript errors during smoke tests');
@@ -192,4 +221,7 @@ async function main() {
         server.close();
     }
 }
-main().catch(error => { console.error(error); process.exitCode = 1; });
+main().catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+});
