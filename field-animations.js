@@ -1,4 +1,4 @@
-const TicTacFieldFx = (() => {
+const TicTacFieldAnimations = (() => {
     const directions = {
         cross: [
             [-1, 0],
@@ -105,7 +105,7 @@ const TicTacFieldFx = (() => {
         schedule(() => svg.remove(), flightTime + trailFade);
     }
 
-    function initDemo(root) {
+    function initializeRicochetDemo(root) {
         const grid = root?.querySelector('.ricochet-demo-grid');
         if (!grid) return () => {};
         const result = root.querySelector('.ricochet-demo-result');
@@ -170,5 +170,5 @@ const TicTacFieldFx = (() => {
         return reset;
     }
 
-    return { plan, pulse, clear, trail, initDemo, reduced, flightTime };
+    return { plan, pulse, clear, trail, initializeRicochetDemo, reduced, flightTime };
 })();

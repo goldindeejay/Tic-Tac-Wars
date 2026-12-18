@@ -1,12 +1,12 @@
 const TicTacComeback = (() => {
     const { comeback, timings } = TicTacConfig;
-    function spawnDynamicSpecialField(ctx, type, cellIndex) {
-        const { gameState, ui, isAnySpecialField } = ctx;
+    function spawnDynamicSpecialField(context, type, cellIndex) {
+        const { gameState, ui, isSpecialCell } = context;
         if (
             cellIndex === undefined ||
             cellIndex === null ||
             gameState.board[cellIndex] !== '' ||
-            isAnySpecialField(cellIndex)
+            isSpecialCell(cellIndex)
         )
             return false;
         const map = {
@@ -33,37 +33,37 @@ const TicTacComeback = (() => {
                     6
                 );
             }
-            ctx.scheduleRoundTask(() => cell.classList.remove(`${type}-active`), timings.comebackHighlight);
+            context.scheduleRoundTask(() => cell.classList.remove(`${type}-active`), timings.comebackHighlight);
         }
         return true;
     }
 
     function findThreatLines(gameState, targetPlayer) {
         const size = gameState.boardSize;
-        const req = gameState.requiredToWin;
+        const lineLength = gameState.requiredToWin;
         const directions = [
-            { dr: 0, dc: 1 },
-            { dr: 1, dc: 0 },
-            { dr: 1, dc: 1 },
-            { dr: 1, dc: -1 }
+            { rowStep: 0, columnStep: 1 },
+            { rowStep: 1, columnStep: 0 },
+            { rowStep: 1, columnStep: 1 },
+            { rowStep: 1, columnStep: -1 }
         ];
-        const threats = new Array();
-        for (let r = 0; r < size; r++) {
-            for (let c = 0; c < size; c++) {
-                for (const { dr, dc } of directions) {
-                    const endR = r + (req - 1) * dr;
-                    const endC = c + (req - 1) * dc;
-                    if (endR < 0 || endR >= size || endC < 0 || endC >= size) continue;
+        const threats = [];
+        for (let row = 0; row < size; row++) {
+            for (let column = 0; column < size; column++) {
+                for (const { rowStep, columnStep } of directions) {
+                    const endRow = row + (lineLength - 1) * rowStep;
+                    const endColumn = column + (lineLength - 1) * columnStep;
+                    if (endRow < 0 || endRow >= size || endColumn < 0 || endColumn >= size) continue;
                     let playerCount = 0,
-                        emptyCells = new Array(),
-                        lineCells = new Array();
-                    for (let i = 0; i < req; i++) {
-                        const idx = (r + i * dr) * size + (c + i * dc);
-                        lineCells.push(idx);
-                        if (gameState.board[idx] === targetPlayer) playerCount++;
-                        else if (gameState.board[idx] === '') emptyCells.push(idx);
+                        emptyCells = [],
+                        lineCells = [];
+                    for (let i = 0; i < lineLength; i++) {
+                        const cellIndex = (row + i * rowStep) * size + (column + i * columnStep);
+                        lineCells.push(cellIndex);
+                        if (gameState.board[cellIndex] === targetPlayer) playerCount++;
+                        else if (gameState.board[cellIndex] === '') emptyCells.push(cellIndex);
                     }
-                    if (playerCount === req - 1 && emptyCells.length === 1) {
+                    if (playerCount === lineLength - 1 && emptyCells.length === 1) {
                         threats.push({ emptyIndex: emptyCells.at(0), lineCells });
                     }
                 }
@@ -72,44 +72,45 @@ const TicTacComeback = (() => {
         return threats;
     }
 
-    function triggerRoundStartComebackSpawn(ctx) {
-        const { gameState, isAnySpecialField, showSpecialEffectIndicator, removeSpecialEffectIndicator } = ctx;
+    function trySpawnRoundStartField(context) {
+        const { gameState, isSpecialCell, showSpecialEffectIndicator, removeSpecialEffectIndicator } = context;
         if (!gameState.comebackMechanism.enabled) return;
-        const diff = Math.abs(gameState.scores.player - gameState.scores.computer);
-        if (diff === 0 || Math.random() > (diff === 1 ? comeback.onePointGapChance : comeback.largerGapChance)) return;
+        const scoreGap = Math.abs(gameState.scores.player - gameState.scores.computer);
+        if (scoreGap === 0 || Math.random() > (scoreGap === 1 ? comeback.onePointGapChance : comeback.largerGapChance))
+            return;
         const size = gameState.boardSize,
             center = (size - 1) / 2,
-            freeCells = new Array();
+            freeCells = [];
         for (let i = 0; i < size * size; i++) {
-            if (gameState.board[i] === '' && !isAnySpecialField(i)) {
-                freeCells.push({ index: i, dist: Math.hypot(Math.floor(i / size) - center, (i % size) - center) });
+            if (gameState.board[i] === '' && !isSpecialCell(i)) {
+                freeCells.push({ index: i, distance: Math.hypot(Math.floor(i / size) - center, (i % size) - center) });
             }
         }
         if (freeCells.length === 0) return;
-        freeCells.sort((a, b) => a.dist - b.dist);
-        const top = freeCells.slice(0, comeback.centerCandidates);
-        const chosen = top.at(Math.floor(Math.random() * top.length)).index;
+        freeCells.sort((a, b) => a.distance - b.distance);
+        const centerCandidates = freeCells.slice(0, comeback.centerCandidates);
+        const chosenIndex = centerCandidates.at(Math.floor(Math.random() * centerCandidates.length)).index;
         const type = Math.random() < comeback.crossChance ? 'cross' : 'diagonal';
-        if (spawnDynamicSpecialField(ctx, type, chosen)) {
-            gameState.lastTriggeredIndex = chosen;
+        if (spawnDynamicSpecialField(context, type, chosenIndex)) {
+            gameState.lastTriggeredIndex = chosenIndex;
             showSpecialEffectIndicator(
                 type,
                 `Comeback-Hilfe: ${type === 'cross' ? 'Kreuzfeld (➕)' : 'Diagonalfeld (✖️)'} gespawnt!`
             );
-            ctx.scheduleRoundTask(removeSpecialEffectIndicator, timings.comebackStartIndicator);
+            context.scheduleRoundTask(removeSpecialEffectIndicator, timings.comebackStartIndicator);
         }
     }
 
-    function evaluateDynamicComebackSpawns(ctx) {
+    function trySpawnComebackField(context) {
         const {
             gameState,
-            isAnySpecialField,
-            getNeighborCells,
+            isSpecialCell,
+            getNeighborIndices,
             showSpecialEffectIndicator,
             removeSpecialEffectIndicator
-        } = ctx;
+        } = context;
         if (!gameState.comebackMechanism.enabled) return;
-        const fillRatio = gameState.board.filter((c) => c !== '').length / gameState.board.length;
+        const fillRatio = gameState.board.filter((symbol) => symbol !== '').length / gameState.board.length;
 
         if (!gameState.comebackMechanism.emergencySpawned && gameState.scores.player !== gameState.scores.computer) {
             const leader =
@@ -123,20 +124,26 @@ const TicTacComeback = (() => {
             const threats = findThreatLines(gameState, leader);
             if (threats.length > 0 && Math.random() < comeback.emergencyChance) {
                 const threat = threats.at(0),
-                    neigh = new Array();
-                threat.lineCells.forEach((idx) =>
-                    getNeighborCells(idx).forEach((nIdx) => {
-                        if (gameState.board[nIdx] === '' && !isAnySpecialField(nIdx) && !neigh.includes(nIdx))
-                            neigh.push(nIdx);
+                    availableNeighbors = [];
+                threat.lineCells.forEach((cellIndex) =>
+                    getNeighborIndices(cellIndex).forEach((neighborIndex) => {
+                        if (
+                            gameState.board[neighborIndex] === '' &&
+                            !isSpecialCell(neighborIndex) &&
+                            !availableNeighbors.includes(neighborIndex)
+                        )
+                            availableNeighbors.push(neighborIndex);
                     })
                 );
-                const targetIdx =
-                    neigh.length > 0 ? neigh.at(Math.floor(Math.random() * neigh.length)) : threat.emptyIndex;
-                if (spawnDynamicSpecialField(ctx, 'bomb', targetIdx)) {
-                    gameState.lastTriggeredIndex = targetIdx;
+                const targetIndex =
+                    availableNeighbors.length > 0
+                        ? availableNeighbors.at(Math.floor(Math.random() * availableNeighbors.length))
+                        : threat.emptyIndex;
+                if (spawnDynamicSpecialField(context, 'bomb', targetIndex)) {
+                    gameState.lastTriggeredIndex = targetIndex;
                     gameState.comebackMechanism.emergencySpawned = true;
                     showSpecialEffectIndicator('bomb', 'Comeback-Notbremse: Bombenfeld (💣) erschienen!');
-                    ctx.scheduleRoundTask(removeSpecialEffectIndicator, timings.comebackIndicator);
+                    context.scheduleRoundTask(removeSpecialEffectIndicator, timings.comebackIndicator);
                     return;
                 }
             }
@@ -152,18 +159,18 @@ const TicTacComeback = (() => {
             if (allThreats.length > 0 && Math.random() < comeback.midMatchChance) {
                 const chosenThreat = allThreats.at(Math.floor(Math.random() * allThreats.length));
                 const type = Math.random() < comeback.shieldChance ? 'shield' : 'wild';
-                if (spawnDynamicSpecialField(ctx, type, chosenThreat.emptyIndex)) {
+                if (spawnDynamicSpecialField(context, type, chosenThreat.emptyIndex)) {
                     gameState.lastTriggeredIndex = chosenThreat.emptyIndex;
                     gameState.comebackMechanism.midMatchSpawned = true;
                     showSpecialEffectIndicator(
                         type,
                         `Gleichstands-Twist: ${type === 'shield' ? 'Schildfeld (🛡️)' : 'Übernahme-Joker (🃏)'} erschienen!`
                     );
-                    ctx.scheduleRoundTask(removeSpecialEffectIndicator, timings.comebackIndicator);
+                    context.scheduleRoundTask(removeSpecialEffectIndicator, timings.comebackIndicator);
                 }
             }
         }
     }
 
-    return { findThreatLines, triggerRoundStartComebackSpawn, evaluateDynamicComebackSpawns };
+    return { findThreatLines, trySpawnRoundStartField, trySpawnComebackField };
 })();

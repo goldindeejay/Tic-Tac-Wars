@@ -3,37 +3,43 @@ module.exports = function ({
     html,
     TicTacWars,
     document,
-    tutC,
-    tutNext,
-    tutPrev,
-    tutClose,
-    tutDots,
+    tutorialDialog,
+    tutorialNext,
+    tutorialPrevious,
+    tutorialClose,
+    tutorialDots,
     menuTutorial
 }) {
     for (let s = 1; s <= 13; s++) assert(html.includes(`data-step="${s}"`), `Tutorial ${s}`);
     const tutorialKey = (key, shiftKey = false) =>
         document.dispatchEvent({ type: 'keydown', key, shiftKey, preventDefault() {} });
     TicTacWars.showTutorial();
-    assert(tutC.open && document.activeElement === tutNext, 'Tutorial: Fokus startet auf Weiter');
-    assert(tutPrev.style.display === 'none', 'Tutorial: Zurück-Button auf Schritt 1 unsichtbar');
+    assert(tutorialDialog.open && document.activeElement === tutorialNext, 'Tutorial: Fokus startet auf Weiter');
+    assert(tutorialPrevious.style.display === 'none', 'Tutorial: Zurück-Button auf Schritt 1 unsichtbar');
     tutorialKey('ArrowRight');
-    assert(tutPrev.style.display === 'inline-block', 'Tutorial: Pfeil-Rechts zeigt Zurück-Button');
-    tutPrev.focus();
-    tutPrev.click();
-    assert(document.activeElement === tutNext, 'Tutorial: Fokus bleibt erhalten, wenn Zurück ausgeblendet wird');
-    tutClose.focus();
+    assert(tutorialPrevious.style.display === 'inline-block', 'Tutorial: Pfeil-Rechts zeigt Zurück-Button');
+    tutorialPrevious.focus();
+    tutorialPrevious.click();
+    assert(document.activeElement === tutorialNext, 'Tutorial: Fokus bleibt erhalten, wenn Zurück ausgeblendet wird');
+    tutorialClose.focus();
     tutorialKey('Tab');
-    assert(document.activeElement === tutDots.children[0], 'Tutorial: Tab bleibt im geöffneten Fenster');
+    assert(document.activeElement === tutorialDots.children[0], 'Tutorial: Tab bleibt im geöffneten Fenster');
     tutorialKey('Tab', true);
-    assert(document.activeElement === tutClose, 'Tutorial: Umschalt+Tab bleibt im geöffneten Fenster');
-    tutDots.children[12].click();
+    assert(document.activeElement === tutorialClose, 'Tutorial: Umschalt+Tab bleibt im geöffneten Fenster');
+    tutorialDots.children[12].click();
     assert(
-        tutNext.textContent === 'Fertig' && tutDots.children[12].attributes['aria-current'] === 'step',
+        tutorialNext.textContent === 'Fertig' && tutorialDots.children[12].attributes['aria-current'] === 'step',
         'Tutorial: Letzter Schritt markiert, Fertig schließt das Fenster'
     );
-    tutNext.click();
-    assert(!tutC.open && document.activeElement === menuTutorial, 'Tutorial: Fertig gibt Fokus ans Menü zurück');
+    tutorialNext.click();
+    assert(
+        !tutorialDialog.open && document.activeElement === menuTutorial,
+        'Tutorial: Fertig gibt Fokus ans Menü zurück'
+    );
     menuTutorial.click();
-    tutC.dispatchEvent({ type: 'cancel', preventDefault() {} });
-    assert(!tutC.open && document.activeElement === menuTutorial, 'Tutorial: Escape gibt Fokus an Auslöser zurück');
+    tutorialDialog.dispatchEvent({ type: 'cancel', preventDefault() {} });
+    assert(
+        !tutorialDialog.open && document.activeElement === menuTutorial,
+        'Tutorial: Escape gibt Fokus an Auslöser zurück'
+    );
 };

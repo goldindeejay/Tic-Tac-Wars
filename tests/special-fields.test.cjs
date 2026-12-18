@@ -1,23 +1,24 @@
 module.exports = function ({
     assert,
     vm,
-    ctx,
-    win,
-    TicTacSpecialFieldLogic,
-    TicTacBoardManager: bm,
-    cellC,
-    statusEl,
-    gameC,
+    scriptContext,
+    browserWindow,
+    TicTacSpecialFieldActions,
+    TicTacSwapController,
+    TicTacBoardManager: boardManager,
+    cellContainer,
+    statusElement,
+    gameContainer,
     document
 }) {
-    const mockUI = { cellContainer: cellC, statusText: statusEl, gameContainer: gameC };
+    const mockUi = { cellContainer, statusText: statusElement, gameContainer };
     for (let i = 0; i < 25; i++) {
         const c = document.createElement('div');
         c.className = 'cell';
         c.dataset.index = String(i);
-        cellC.appendChild(c);
+        cellContainer.appendChild(c);
     }
-    const sState = {
+    const shiftState = {
         boardSize: 5,
         requiredToWin: 5,
         currentPlayer: 'X',
@@ -30,35 +31,35 @@ module.exports = function ({
             shieldFields: [2],
             bombEnabled: true,
             bombFields: [1],
-            cornerFields: new Array(),
-            swapFields: new Array(),
-            wildFields: new Array(),
-            crossFields: new Array(),
-            diagonalFields: new Array()
+            cornerFields: [],
+            swapFields: [],
+            wildFields: [],
+            crossFields: [],
+            diagonalFields: []
         },
         activeSpecialEffects: { shield: 2, shieldOwner: 'O', extraTurn: false, swapMode: false, swapFirstCell: null }
     };
-    vm.runInContext('globalThis.originalRandom = Math.random; Math.random = () => 0.1;', ctx);
-    TicTacSpecialFieldLogic.activateShiftField(
+    vm.runInContext('globalThis.originalRandom = Math.random; Math.random = () => 0.1;', scriptContext);
+    TicTacSpecialFieldActions.activateShiftField(
         {
-            scheduleRoundTask: win.setTimeout,
-            gameState: sState,
-            ui: mockUI,
-            consumeSpecialField: (i, t) => bm.consumeSpecialField(sState, mockUI, i, t),
-            isSpecialFieldType: (i, t) => bm.isSpecialFieldType(sState, i, t),
+            scheduleRoundTask: browserWindow.setTimeout,
+            gameState: shiftState,
+            ui: mockUi,
+            consumeSpecialField: (i, t) => boardManager.consumeSpecialField(shiftState, mockUi, i, t),
+            isSpecialFieldType: (i, t) => boardManager.isSpecialFieldType(shiftState, i, t),
             showSpecialEffectIndicator() {},
             removeSpecialEffectIndicator() {},
-            checkGameStateAfterSpecialEffect() {},
-            checkForExtraMoveAndContinue() {}
+            finishRoundIfNeeded() {},
+            advanceToNextTurn() {}
         },
         0
     );
-    vm.runInContext('Math.random = originalRandom;', ctx);
+    vm.runInContext('Math.random = originalRandom;', scriptContext);
     assert(
-        sState.board.at(0) === '' && sState.board.at(1) === 'X' && sState.board.at(2) === 'O',
+        shiftState.board.at(0) === '' && shiftState.board.at(1) === 'X' && shiftState.board.at(2) === 'O',
         'Shift: X rutscht bis vor Schild'
     );
-    assert(!sState.specialFields.bombFields.includes(1), 'Shift: Überrollte Bombe verbraucht');
+    assert(!shiftState.specialFields.bombFields.includes(1), 'Shift: Überrollte Bombe verbraucht');
 
     // Der Tausch erhält ein eigenes Brett ohne Schild.
     const swapState = {
@@ -67,15 +68,16 @@ module.exports = function ({
         activeSpecialEffects: { swapMode: true, swapFirstCell: 1 }
     };
     let swapContinued = false;
-    TicTacSpecialFieldLogic.performSwap(
+    TicTacSwapController.performSwap(
         {
-            scheduleRoundTask: win.setTimeout,
+            scheduleRoundTask: browserWindow.setTimeout,
             gameState: swapState,
-            ui: mockUI,
+            refreshCellLabels() {},
+            ui: mockUi,
             showSpecialEffectIndicator() {},
             removeSpecialEffectIndicator() {},
-            checkGameStateAfterSpecialEffect() {},
-            checkForExtraMoveAndContinue() {
+            finishRoundIfNeeded() {},
+            advanceToNextTurn() {
                 swapContinued = true;
             }
         },
@@ -87,7 +89,7 @@ module.exports = function ({
         'Swap: Tausch & anschließende Zugfreigabe laufen fehlerfrei durch'
     );
 
-    const mState = {
+    const mirrorState = {
         boardSize: 3,
         requiredToWin: 3,
         currentPlayer: 'X',
@@ -96,33 +98,59 @@ module.exports = function ({
             enabled: true,
             mirrorEnabled: true,
             mirrorFields: [0],
-            cornerFields: new Array(),
-            bombFields: new Array(),
-            shieldFields: new Array(),
-            swapFields: new Array(),
-            wildFields: new Array(),
-            crossFields: new Array(),
-            diagonalFields: new Array(),
-            shiftFields: new Array()
+            cornerFields: [],
+            bombFields: [],
+            shieldFields: [],
+            swapFields: [],
+            wildFields: [],
+            crossFields: [],
+            diagonalFields: [],
+            shiftFields: []
         },
         activeSpecialEffects: { shield: null }
     };
-    vm.runInContext('globalThis.originalRandom = Math.random; Math.random = () => 0.1;', ctx);
-    TicTacSpecialFieldLogic.activateMirrorField(
+    vm.runInContext('globalThis.originalRandom = Math.random; Math.random = () => 0.1;', scriptContext);
+    TicTacSpecialFieldActions.activateMirrorField(
         {
-            scheduleRoundTask: win.setTimeout,
-            gameState: mState,
-            ui: mockUI,
-            consumeSpecialField: (i, t) => bm.consumeSpecialField(mState, mockUI, i, t),
-            isAnySpecialField: () => false,
+            scheduleRoundTask: browserWindow.setTimeout,
+            gameState: mirrorState,
+            ui: mockUi,
+            consumeSpecialField: (i, t) => boardManager.consumeSpecialField(mirrorState, mockUi, i, t),
+            isSpecialCell: () => false,
             showSpecialEffectIndicator() {},
             removeSpecialEffectIndicator() {},
-            checkGameStateAfterSpecialEffect() {},
-            checkForExtraMoveAndContinue() {}
+            finishRoundIfNeeded() {},
+            advanceToNextTurn() {}
         },
         0,
         'X'
     );
-    vm.runInContext('Math.random = originalRandom;', ctx);
-    assert(mState.board.at(8) === 'X', 'Spiegelfeld: Kopiert X von Index 0 punktgespiegelt auf Index 8');
+    vm.runInContext('Math.random = originalRandom;', scriptContext);
+    assert(mirrorState.board.at(8) === 'X', 'Spiegelfeld: Kopiert X von Index 0 punktgespiegelt auf Index 8');
+
+    const protectedState = {
+        board: ['O', 'X', ''],
+        currentPlayer: 'O',
+        playerSymbol: 'X',
+        playMode: 'computer',
+        humanTurn: false,
+        activeSpecialEffects: { shield: 1 }
+    };
+    let turnChanges = 0;
+    TicTacSwapController.startSwap(
+        {
+            gameState: protectedState,
+            isSpecialFieldType: () => false,
+            consumeSpecialField() {},
+            advanceToNextTurn() {
+                turnChanges++;
+            },
+            scheduleRoundTask() {
+                assert(false, 'Computer darf das aktiv geschützte Symbol nicht tauschen');
+            }
+        },
+        0,
+        null
+    );
+    assert(turnChanges === 1, 'Kein Tauschziel für die KI bei aktivem Schild');
 };

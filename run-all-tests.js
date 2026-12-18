@@ -1,42 +1,58 @@
-const fs = require('fs'),
-    path = require('path');
-const BASE = __dirname;
-let passed = 0,
-    failed = 0;
-const assert = (c, m) => (c ? passed++ : (failed++, console.error('❌ ' + m)));
-
+const fs = require('node:fs');
+const path = require('node:path');
 const createGame = require('./tests/game-fixture.cjs');
-const html = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8');
+const testsDirectory = path.join(__dirname, 'tests');
+let passed = 0;
+let failed = 0;
 
-const files = Array.from(html.matchAll(/<script\s+src="([\w-]+\.js)"/g), (match) => match[1]);
-const required = [
+function assert(condition, message) {
+    if (condition) {
+        passed++;
+    } else {
+        failed++;
+        console.error('❌ ' + message);
+    }
+}
+
+const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+
+const scriptNames = Array.from(html.matchAll(/<script\s+src="([\w-]+\.js)"/g), (match) => match[1]);
+const expectedScriptOrder = [
     'game-config.js',
-    'ai-engine.js',
-    'comeback-system.js',
-    'audio-stats.js',
+    'particle-effects.js',
+    'game-effects.js',
     'field-animations.js',
-    'special-field-logic.js',
+    'audio-and-stats.js',
+    'ai-engine.js',
     'board-manager.js',
+    'comeback-system.js',
+    'tournament-and-blitz-timer.js',
     'ui-controller.js',
-    'tournament-timer.js',
     'menu-controller.js',
-    'special-fields.js',
-    'effects.js',
+    'special-field-actions.js',
+    'shield-controller.js',
+    'swap-controller.js',
+    'corner-extra-turn.js',
     'special-field-dispatcher.js',
     'turn-controller.js',
     'score-controller.js',
-    'game-logic.js',
-    'tutorial.js'
+    'game-state.js',
+    'round-controller.js',
+    'game-controller.js',
+    'tutorial-startup.js'
 ];
-for (const name of required) assert(files.includes(name), 'Datei: ' + name);
-assert(files[0] === 'game-config.js', 'Konfiguration wird zuerst geladen');
-const scripts = files.map((name) => [name, fs.readFileSync(path.join(BASE, name), 'utf8')]);
+for (const name of expectedScriptOrder) assert(scriptNames.includes(name), 'Datei: ' + name);
+assert(
+    scriptNames.join() === expectedScriptOrder.join(),
+    'Die lokalen Skripte werden einmal und in Abhängigkeitsreihenfolge geladen'
+);
+const scripts = scriptNames.map((name) => [name, fs.readFileSync(path.join(__dirname, name), 'utf8')]);
 for (const file of fs
-    .readdirSync(path.join(BASE, 'tests'))
+    .readdirSync(testsDirectory)
     .filter((name) => name.endsWith('.test.cjs'))
     .sort()) {
-    const run = require('./tests/' + file);
-    run({ ...createGame(scripts), html, assert });
+    const runSuite = require(path.join(testsDirectory, file));
+    runSuite({ ...createGame(scripts), html, assert });
 }
 console.log(`\n📊 TESTERGEBNIS: ${passed} bestanden | ${failed} fehlgeschlagen`);
 if (failed > 0) process.exit(1);

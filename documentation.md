@@ -46,21 +46,47 @@ Die beiden Hilfen während der Runde können jeweils höchstens einmal erscheine
 ---
 
 ## Modulare Projektstruktur
-- **index.html**: Hauptseite mit Spielmenü, Spielfeld, Live-Spielverlauf-Log, Legende und Tutorial.
-- **styles.css**: Responsive Dark-UI-Styling, Animationen und Hover-Tooltips.
-- **game-config.js** enthält die zentralen Spielparameter und wird vor allen anderen lokalen Skripten geladen. Zeiten stehen in Millisekunden, Wahrscheinlichkeiten zwischen 0 und 1.
-- **game-logic.js** verwaltet Spielzustand, Eingaben, Rundenstart und Neustart. Normale Züge und Spezialeffekte nutzen dieselbe Prüfung für das Rundenende.
-- **turn-controller.js** bestimmt den Startspieler, wechselt die Züge und ruft die passende Zugfunktion für Mensch oder KI auf.
-- **score-controller.js** wertet Ergebnisse aus, aktualisiert Punkte und Statistik und übergibt das Ergebnis aus Sicht der KI an das Lernsystem.
-- **special-field-dispatcher.js** wählt den Feldeffekt und koordiniert Schild-Konter, Extrazüge und Tauschziele.
-- **ai-engine.js**: KI-Modul (Alpha-Beta-Minimax, Heuristik & dauerhaftes ergebnisbasiertes Lerngedächtnis).
-- **board-manager.js**: Brett-Initialisierung, Spezialfeld-Verteilung, Grenzprüfungen und Gewinnprüfung.
-- **field-animations.js**: Abprallgeometrie, Spielfeld-Animationen und Legenden-Demo; bei reduzierter Bewegung bleiben statische Hinweise.
-- **special-field-logic.js**: Aktivierungslogik für Bombe, Schild, Tausch, Joker, Kreuz, Diagonal, Shift und Spiegel.
-- **comeback-system.js**: Bedrohungsanalyse und dynamische Spezialfeld-Spawns.
-- **menu-controller.js**: Hauptmenü-Steuerung, Validierung und KI-Gedächtnis-Reset.
-- **ui-controller.js**: Spielverlauf-Log, Punkteanzeige, Legenden- und Tutorial-Navigation.
-- **audio-stats.js**: Synthetische Web-Audio-Sounds, Mute-Button und dauerhafte `localStorage`-Statistik.
-- **special-fields.js** & **effects.js**: Partikel-, Explosions-, Konfetti- und Banner-Effekte (`tsParticles`).
-- **tournament-timer.js**: Serienmodus und Zugtimer.
-- **tutorial.js**: Interaktive Schritt-für-Schritt-Einführung beim Erststart.
+
+`index.html` lädt klassische Browser-Skripte, damit das Spiel auch direkt von der Festplatte startet. Zuerst kommen die Konfiguration und die visuellen Effekte. Danach folgen Spielregeln und Controller. Der Testlauf in `run-all-tests.js` prüft die Reihenfolge und lädt die Skripte für jede Testsuite in einer eigenen Umgebung.
+
+### Spielablauf
+
+| Datei | Aufgabe |
+| --- | --- |
+| `game-config.js` | Spielparameter, Zeitangaben in Millisekunden und Wahrscheinlichkeiten zwischen 0 und 1. `chanceLabel` meldet unbekannte Schlüssel und ungültige Werte. |
+| `game-state.js` | Erstellt den Spielzustand mit Brett, Spielern, Punkten und aktiven Effekten. |
+| `game-controller.js` | Verbindet die Module, verarbeitet Eingaben und setzt Symbole für Mensch und Computer. |
+| `round-controller.js` | Startet, beendet und bereinigt Runden. Über die Runden-ID verwirft der Controller verzögerte Aktionen aus alten Partien. |
+| `turn-controller.js` | Bestimmt den Startspieler und wechselt zwischen Mensch und Computer oder zwischen X und O. |
+| `score-controller.js` | Wertet Siege und Remis aus. Die Statistik gilt aus Sicht von Spieler 1, die KI lernt aus ihrer eigenen Sicht. |
+| `tournament-and-blitz-timer.js` | Verwaltet Serien und die Blitz-Uhr. Beim Tausch pausiert die Uhr während der Animation. Die Zielauswahl nutzt die restliche Zugzeit. |
+| `ai-engine.js` | Wählt Computerzüge mit Alpha-Beta-Suche und bewertet gelernte Züge. |
+| `board-manager.js` | Platziert Spezialfelder, prüft Gewinnlinien und aktualisiert Tastaturfokus und Zellbeschriftungen. |
+
+### Spezialfelder
+
+| Datei | Aufgabe |
+| --- | --- |
+| `special-field-dispatcher.js` | Erkennt den Feldtyp und ruft die zuständige Aktion oder den Schild-Konter auf. |
+| `special-field-actions.js` | Führt Bombe, Joker, Kreuz, Diagonale, Shift und Spiegel aus. |
+| `shield-controller.js` | Aktiviert den Schild und wehrt gegnerische Effekte ab. |
+| `swap-controller.js` | Prüft Tauschziele, behandelt Auswahl, Zeitablauf und Abbruch und tauscht die Symbole. |
+| `corner-extra-turn.js` | Gewährt höchstens einen Extrazug in Folge. |
+| `comeback-system.js` | Erkennt drohende Gewinnlinien und platziert zusätzliche Spezialfelder. |
+
+### Oberfläche und Effekte
+
+| Datei | Aufgabe |
+| --- | --- |
+| `index.html` und `styles.css` | Enthalten die Oberfläche, Layout und Animationen. |
+| `menu-controller.js` | Verarbeitet die Spielauswahl und das Zurücksetzen des KI-Gedächtnisses. |
+| `ui-controller.js` | Verwaltet die Spezialfeldoptionen, die Punkteanzeige, den Spielverlauf und die Dialoge für Tutorial und Legende. |
+| `tutorial-startup.js` | Öffnet das Tutorial nach dem Laden der Seite. |
+| `audio-and-stats.js` | Erzeugt Töne und speichert Audioeinstellungen und Statistik lokal. |
+| `particle-effects.js` | Bindet optionale Partikeleffekte über tsParticles ein. |
+| `game-effects.js` | Zeigt Siegmarkierungen, Konfetti und Hinweise an. |
+| `field-animations.js` | Berechnet die Abpraller und animiert die Felder und die Beispiele in der Legende. |
+
+### Namenskonventionen
+
+Dateinamen verwenden englische Begriffe mit Bindestrichen. Funktionen benennen die Aktion, etwa `scheduleComputerMove` für das Planen des Computerzugs. `winningCellIndices` enthält die Indizes der Gewinnlinie, `boardInputEnabled` steuert die Eingabe auf dem Brett. `remainingTurnMs` gibt die Restzeit in Millisekunden an.

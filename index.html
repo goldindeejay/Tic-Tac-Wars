@@ -39,27 +39,9 @@
                         <button id="hard" class="difficulty-button">Schwer</button>
                         <button id="adaptive" class="difficulty-button">Lernende KI 🧠</button>
                     </div>
-                    <div
-                        id="ai-memory-bar"
-                        style="text-align: center; margin-top: 10px; font-size: 0.88rem; color: #8d99ae"
-                    >
+                    <div id="ai-memory-bar">
                         🧠 KI-Gedächtnis: <span id="ai-memory-count">0</span> gelernte Stellungen
-                        <button
-                            id="ai-memory-reset"
-                            type="button"
-                            style="
-                                margin-left: 8px;
-                                padding: 3px 10px;
-                                font-size: 0.8rem;
-                                border-radius: 6px;
-                                border: 1px solid #ff9900;
-                                background: #0f3460;
-                                color: #fff;
-                                cursor: pointer;
-                            "
-                        >
-                            Zurücksetzen
-                        </button>
+                        <button id="ai-memory-reset" type="button">Zurücksetzen</button>
                     </div>
                 </div>
 
@@ -321,7 +303,7 @@
                     </div>
                 </section>
 
-                <div id="playerNamesContainer" style="display: none">
+                <div id="playerNamesContainer">
                     <div class="mode-section">
                         <div class="mode-title">Spielernamen</div>
                         <input type="text" id="player1Name" placeholder="Spieler 1" class="player-name-input" />
@@ -332,7 +314,7 @@
                 <div id="error-text"></div>
 
                 <button class="play-button">Starte das Spiel</button>
-                <button class="tutorial-button" style="display: block; margin: 12px auto 0 auto">Tutorial</button>
+                <button class="tutorial-button">Tutorial</button>
             </div>
 
             <!-- Spielbereich -->
@@ -494,9 +476,9 @@
             </dialog>
 
             <!-- Legende für Spezialfelder -->
-            <div class="legend-container">
+            <dialog class="legend-container" aria-labelledby="legend-title">
                 <div class="legend-panel">
-                    <h2>Feldtypen-Legende</h2>
+                    <h2 id="legend-title" tabindex="-1" autofocus>Feldtypen-Legende</h2>
                     <div class="legend-content">
                         <div class="legend-item">
                             <div class="legend-symbol bomb-symbol">💣</div>
@@ -577,27 +559,32 @@
                     </section>
                     <button class="legend-close">Schließen</button>
                 </div>
-            </div>
+            </dialog>
             <div id="tsparticles" aria-hidden="true"></div>
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.9.3/tsparticles.bundle.min.js"></script>
         <script src="game-config.js"></script>
-        <script src="ai-engine.js"></script>
-        <script src="comeback-system.js"></script>
-        <script src="audio-stats.js"></script>
+        <script src="particle-effects.js"></script>
+        <script src="game-effects.js"></script>
         <script src="field-animations.js"></script>
-        <script src="special-field-logic.js"></script>
+        <script src="audio-and-stats.js"></script>
+        <script src="ai-engine.js"></script>
         <script src="board-manager.js"></script>
+        <script src="comeback-system.js"></script>
+        <script src="tournament-and-blitz-timer.js"></script>
         <script src="ui-controller.js"></script>
-        <script src="tournament-timer.js"></script>
         <script src="menu-controller.js"></script>
-        <script src="special-fields.js"></script>
-        <script src="effects.js"></script>
+        <script src="special-field-actions.js"></script>
+        <script src="shield-controller.js"></script>
+        <script src="swap-controller.js"></script>
+        <script src="corner-extra-turn.js"></script>
         <script src="special-field-dispatcher.js"></script>
         <script src="turn-controller.js"></script>
         <script src="score-controller.js"></script>
-        <script src="game-logic.js"></script>
-        <script src="tutorial.js"></script>
+        <script src="game-state.js"></script>
+        <script src="round-controller.js"></script>
+        <script src="game-controller.js"></script>
+        <script src="tutorial-startup.js"></script>
     </body>
 </html>

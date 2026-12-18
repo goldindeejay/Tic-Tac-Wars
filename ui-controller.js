@@ -68,6 +68,16 @@ const TicTacUIController = (() => {
         sync();
     }
 
+    function applySpecialFieldOptions(ui, gameState) {
+        const fields = gameState.specialFields;
+        fields.enabled = ui.specialFieldsToggle.checked;
+        for (const key of Object.keys(fieldToggleIds)) {
+            const type = key.replace('FieldsToggle', '');
+            fields[`${type}Enabled`] = fields.enabled && ui[key].checked;
+        }
+        gameState.comebackMechanism.enabled = fields.enabled && ui.comebackToggle.checked;
+    }
+
     function resetSpecialFieldOptions(ui) {
         ui.specialFieldsToggle.checked = false;
         ui.comebackToggle.checked = false;
@@ -119,6 +129,10 @@ const TicTacUIController = (() => {
         opener?.focus();
     }
 
+    function openLegend(ui) {
+        if (!ui.legendContainer.open) ui.legendContainer.showModal();
+    }
+
     function initTutorialAndLegend(ui) {
         document.querySelectorAll('[data-probability]').forEach((label) => {
             label.textContent = TicTacConfig.chanceLabel(label.dataset.probability);
@@ -134,24 +148,26 @@ const TicTacUIController = (() => {
             ui.tutorialDots.appendChild(dot);
         }
         ui.tutorialPrev.addEventListener('click', () => {
-            const cur = getCurrentTutorialStep(ui);
-            if (cur > 1) showTutorialStep(ui, cur - 1);
+            const currentStep = getCurrentTutorialStep(ui);
+            if (currentStep > 1) showTutorialStep(ui, currentStep - 1);
         });
         ui.tutorialNext.addEventListener('click', () => {
-            const cur = getCurrentTutorialStep(ui);
-            if (cur < ui.tutorialSteps.length) showTutorialStep(ui, cur + 1);
+            const currentStep = getCurrentTutorialStep(ui);
+            if (currentStep < ui.tutorialSteps.length) showTutorialStep(ui, currentStep + 1);
             else closeTutorial(ui);
         });
         ui.tutorialClose.addEventListener('click', () => closeTutorial(ui));
-        const resetDemo = TicTacFieldFx.initDemo(document.getElementById('ricochet-demo'));
+        const resetDemo = TicTacFieldAnimations.initializeRicochetDemo(document.getElementById('ricochet-demo'));
         const closeLegend = () => {
             resetDemo();
-            ui.legendContainer.style.display = 'none';
+            ui.legendContainer.close();
             ui.helpButton.focus();
         };
         ui.legendClose.addEventListener('click', closeLegend);
-        ui.helpButton.addEventListener('click', () => {
-            ui.legendContainer.style.display = 'flex';
+        ui.helpButton.addEventListener('click', () => openLegend(ui));
+        ui.legendContainer.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            closeLegend();
         });
         ui.tutorialButtons.forEach((btn) => btn.addEventListener('click', () => openTutorial(ui, btn)));
         ui.tutorialContainer.addEventListener('cancel', (e) => {
@@ -176,8 +192,6 @@ const TicTacUIController = (() => {
                     const step = getCurrentTutorialStep(ui) + (e.key === 'ArrowRight' ? 1 : -1);
                     if (step >= 1 && step <= ui.tutorialSteps.length) showTutorialStep(ui, step);
                 }
-            } else if (e.key === 'Escape' && ui.legendContainer?.style.display === 'flex') {
-                closeLegend();
             }
         });
     }
@@ -220,8 +234,12 @@ const TicTacUIController = (() => {
     }
 
     function addMoveLog(ui, message, gameState) {
-        const ts = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const stamped = `[${ts}] ${message}`;
+        const timestamp = new Date().toLocaleTimeString('de-DE', {
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit'
+        });
+        const stamped = `[${timestamp}] ${message}`;
         fullLogHistory.push(stamped);
 
         let panel = document.getElementById('move-log-panel');
@@ -230,10 +248,10 @@ const TicTacUIController = (() => {
             panel.id = 'move-log-panel';
             panel.className = 'move-log-panel';
             panel.innerHTML =
-                '<div class="move-log-title" style="display:flex; justify-content:space-between; align-items:center;"><span>📜 Spielverlauf</span><button type="button" id="export-log-btn" style="padding:2px 8px; font-size:0.75rem; border-radius:6px; border:1px solid #ff9900; background:#0f3460; color:#fff; cursor:pointer;">📥 Log exportieren</button></div><div id="move-log-list" class="move-log-list"></div>';
+                '<div class="move-log-title"><span>📜 Spielverlauf</span><button type="button" id="export-log-btn">📥 Log exportieren</button></div><div id="move-log-list" class="move-log-list"></div>';
             ui.gameContainer.appendChild(panel);
-            const expBtn = document.getElementById('export-log-btn');
-            if (expBtn) expBtn.onclick = () => exportMoveLog(window._ttwDebugState || gameState);
+            const exportButton = document.getElementById('export-log-btn');
+            if (exportButton) exportButton.onclick = () => exportMoveLog(window._ttwDebugState || gameState);
         }
         if (gameState) window._ttwDebugState = gameState;
         const list = document.getElementById('move-log-list');
@@ -254,8 +272,10 @@ const TicTacUIController = (() => {
     return {
         initSpecialFieldOptions,
         resetSpecialFieldOptions,
+        applySpecialFieldOptions,
         initTutorialAndLegend,
         openTutorial,
+        openLegend,
         updateScoresDisplay,
         addMoveLog,
         clearMoveLog

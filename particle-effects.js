@@ -1,13 +1,5 @@
-/**
- * Tic-Tac-Wars - Spezialfeld-Funktionen
- * Diese Datei enthält Funktionen für die Spezialfelder und deren Effekte
- */
-
-// Spezialfeld-Funktionen werden im Hauptspiel-Objekt definiert
-// Diese Datei dient als Erweiterung für die Hauptspiellogik
-
 // Partikel dürfen einen Zug nicht abbrechen, wenn die Bibliothek oder der Container fehlt.
-function safeParticlesLoad(id, options) {
+function loadParticlesIfAvailable(id, options) {
     try {
         if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
         if (typeof tsParticles === 'undefined' || !document.getElementById(id)) return;
@@ -19,7 +11,7 @@ function safeParticlesLoad(id, options) {
 
 // Partikeleffekte für Spezialfelder
 function triggerParticleEffect(x, y, colors = ['#ffffff'], particleCount = 50, size = 5) {
-    safeParticlesLoad('tsparticles', {
+    loadParticlesIfAvailable('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -83,7 +75,7 @@ function triggerParticleEffect(x, y, colors = ['#ffffff'], particleCount = 50, s
 
 // Explosionseffekt für Bombenfelder
 function triggerExplosionEffect(x, y) {
-    safeParticlesLoad('tsparticles', {
+    loadParticlesIfAvailable('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -147,7 +139,7 @@ function triggerExplosionEffect(x, y) {
 
 // Schildeffekt für Schildfelder
 function triggerShieldEffect(x, y) {
-    safeParticlesLoad('tsparticles', {
+    loadParticlesIfAvailable('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -213,7 +205,7 @@ function triggerShieldEffect(x, y) {
 
 // Tauscheffekt für Tauschfelder
 function triggerSwapEffect(x, y) {
-    safeParticlesLoad('tsparticles', {
+    loadParticlesIfAvailable('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -287,7 +279,7 @@ function triggerSwapEffect(x, y) {
 
 // Jokereffekt für Jokerfelder
 function triggerWildEffect(x, y) {
-    safeParticlesLoad('tsparticles', {
+    loadParticlesIfAvailable('tsparticles', {
         fullScreen: {
             enable: false
         },

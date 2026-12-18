@@ -1,36 +1,40 @@
 const TicTacTurnController = (() => {
-    function setPlayer(state, first) {
+    function setActivePlayer(state, isFirstPlayer) {
         if (state.playMode === 'computer') {
-            state.humanTurn = first;
-            state.currentPlayer = first ? state.playerSymbol : state.computerSymbol;
+            state.humanTurn = isFirstPlayer;
+            state.currentPlayer = isFirstPlayer ? state.playerSymbol : state.computerSymbol;
         } else {
-            state.currentPlayer = first ? 'X' : 'O';
+            state.currentPlayer = isFirstPlayer ? 'X' : 'O';
         }
     }
 
     function start(state) {
-        setPlayer(state, Math.random() < TicTacConfig.probabilities.startingPlayerHuman);
+        setActivePlayer(state, Math.random() < TicTacConfig.probabilities.startingPlayerHuman);
     }
 
     function advance(state) {
-        setPlayer(state, state.playMode === 'computer' ? !state.humanTurn : state.currentPlayer === 'O');
+        if (state.playMode === 'computer') {
+            setActivePlayer(state, !state.humanTurn);
+            return;
+        }
+        state.currentPlayer = state.currentPlayer === 'X' ? 'O' : 'X';
     }
 
-    function play(state, status, humanPlay, botPlay) {
+    function play(state, statusElement, beginHumanTurn, scheduleComputerMove) {
         if (state.activeSpecialEffects.swapMode) {
-            status.textContent = 'Wähle ein zweites Feld zum Tauschen.';
+            statusElement.textContent = 'Wähle ein zweites Feld zum Tauschen.';
             return;
         }
         if (state.playMode === 'computer' && !state.humanTurn) {
-            status.textContent = 'Computer denkt nach...';
-            return botPlay();
+            statusElement.textContent = 'Computer denkt nach...';
+            return scheduleComputerMove();
         }
-        const name = state.currentPlayer === 'X' ? state.player1Name : state.player2Name;
-        status.textContent =
+        const playerName = state.currentPlayer === 'X' ? state.player1Name : state.player2Name;
+        statusElement.textContent =
             state.playMode === 'computer'
                 ? `Dein Zug (${state.playerSymbol})`
-                : `${name} ist am Zug (${state.currentPlayer})`;
-        humanPlay();
+                : `${playerName} ist am Zug (${state.currentPlayer})`;
+        beginHumanTurn();
     }
 
     return { start, advance, play };

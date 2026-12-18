@@ -1,5 +1,5 @@
-module.exports = function ({ assert, TicTacFieldFx, TicTacBoardManager: bm }) {
-    const plan = TicTacFieldFx.plan;
+module.exports = function ({ assert, TicTacFieldAnimations, TicTacBoardManager: boardManager }) {
+    const plan = TicTacFieldAnimations.plan;
     const hits = (kind, size, source, allowed = () => true) =>
         Array.from(plan(kind, size, source, allowed), (p) => [p.index, p.bounce]);
     const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -74,17 +74,17 @@ module.exports = function ({ assert, TicTacFieldFx, TicTacBoardManager: bm }) {
         );
         assert(valid, 'Ricochet: Keine Überläufe, Doppelziele oder falsche Distanzen auf ' + size + '×' + size);
     }
-    new Array(3, 5, 7).forEach((sz) => {
-        const gs = {
-            boardSize: sz,
-            requiredToWin: sz,
+    [3, 5, 7].forEach((size) => {
+        const gameState = {
+            boardSize: size,
+            requiredToWin: size,
             currentPlayer: 'X',
-            board: Array(sz * sz).fill(''),
-            combinationArray: new Array()
+            board: Array(size * size).fill(''),
+            winningCellIndices: []
         };
-        for (let c = 0; c < sz - 1; c++) gs.board.splice(c, 1, 'X');
-        assert(bm.checkWinner(gs) === '', `${sz}x${sz} noch kein Sieg`);
-        gs.board.splice(sz - 1, 1, 'X');
-        assert(bm.checkWinner(gs) === 'X', `${sz}x${sz} Sieg bei ${sz}`);
+        for (let c = 0; c < size - 1; c++) gameState.board.splice(c, 1, 'X');
+        assert(boardManager.getRoundResult(gameState) === '', `${size}x${size} noch kein Sieg`);
+        gameState.board.splice(size - 1, 1, 'X');
+        assert(boardManager.getRoundResult(gameState) === 'X', `${size}x${size} Sieg bei ${size}`);
     });
 };

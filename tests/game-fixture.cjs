@@ -2,14 +2,14 @@ const vm = require('node:vm');
 
 module.exports = function createGame(scripts) {
     const byId = new Map(),
-        ls = new Map();
+        storage = new Map();
 
-    function makeEl(tag = 'div', id = '') {
+    function createElementStub(tag = 'div', id = '') {
         const el = {
             tagName: tag.toUpperCase(),
             id,
             className: '',
-            children: new Array(),
+            children: [],
             parentNode: null,
             dataset: {},
             style: {},
@@ -47,12 +47,12 @@ module.exports = function createGame(scripts) {
             set innerHTML(v) {
                 this._html = String(v);
                 this._text = String(v).replace(/<[^>]*>/g, '');
-                if (v === '') this.children = new Array();
+                if (v === '') this.children = [];
                 const ids = this._html.match(/id="([^"]+)"/g);
                 if (ids)
                     ids.forEach((s) => {
                         const k = s.slice(4, -1);
-                        if (!byId.has(k)) makeEl('input', k);
+                        if (!byId.has(k)) createElementStub('input', k);
                     });
             },
             appendChild(c) {
@@ -98,10 +98,10 @@ module.exports = function createGame(scripts) {
                 return { left: 10, top: 10, width: 50, height: 50 };
             },
             addEventListener(ev, fn) {
-                (this.listeners[ev] = this.listeners[ev] || new Array()).push(fn);
+                (this.listeners[ev] = this.listeners[ev] || []).push(fn);
             },
             dispatchEvent(ev) {
-                (this.listeners[ev.type] || new Array()).forEach((fn) => fn(ev));
+                (this.listeners[ev.type] || []).forEach((fn) => fn(ev));
             },
             click() {
                 this.dispatchEvent({ type: 'click', target: this });
@@ -122,7 +122,7 @@ module.exports = function createGame(scripts) {
                 return this.querySelectorAll(s).at(0) || null;
             },
             querySelectorAll(s) {
-                const out = new Array();
+                const out = [];
                 const walk = (n) =>
                     n.children.forEach((c) => {
                         if (
@@ -149,51 +149,51 @@ module.exports = function createGame(scripts) {
         return el;
     }
 
-    const body = makeEl('body'),
-        modeC = makeEl('div'),
-        gameC = makeEl('div'),
-        boardEl = makeEl('div'),
-        cellC = makeEl('div', 'cell-container');
-    modeC.className = 'mode-container';
-    gameC.className = 'game-container';
-    boardEl.className = 'game-board';
-    boardEl.appendChild(cellC);
-    const statusEl = makeEl('div'),
-        scoresEl = makeEl('div', 'scores-text'),
-        errEl = makeEl('div', 'error-text'),
-        diffC = makeEl('div'),
-        symC = makeEl('div'),
-        specO = makeEl('div', 'special-field-options');
-    statusEl.className = 'status-text';
-    diffC.className = 'difficulty-container';
-    symC.className = 'symbol-container';
-    specO.className = 'special-fields-options';
-    const playB = makeEl('button'),
-        restB = makeEl('button'),
-        menuB = makeEl('button'),
-        helpB = makeEl('button');
-    playB.className = 'play-button';
-    restB.className = 'restart-button';
-    menuB.className = 'menu-button';
-    helpB.className = 'help-button';
+    const body = createElementStub('body'),
+        menuContainer = createElementStub('div'),
+        gameContainer = createElementStub('div'),
+        boardElement = createElementStub('div'),
+        cellContainer = createElementStub('div', 'cell-container');
+    menuContainer.className = 'mode-container';
+    gameContainer.className = 'game-container';
+    boardElement.className = 'game-board';
+    boardElement.appendChild(cellContainer);
+    const statusElement = createElementStub('div'),
+        scoresElement = createElementStub('div', 'scores-text'),
+        errorElement = createElementStub('div', 'error-text'),
+        difficultyContainer = createElementStub('div'),
+        symbolContainer = createElementStub('div'),
+        specialFieldOptions = createElementStub('div', 'special-field-options');
+    statusElement.className = 'status-text';
+    difficultyContainer.className = 'difficulty-container';
+    symbolContainer.className = 'symbol-container';
+    specialFieldOptions.className = 'special-fields-options';
+    const startButton = createElementStub('button'),
+        restartButton = createElementStub('button'),
+        menuButton = createElementStub('button'),
+        helpButton = createElementStub('button');
+    startButton.className = 'play-button';
+    restartButton.className = 'restart-button';
+    menuButton.className = 'menu-button';
+    helpButton.className = 'help-button';
 
-    const modeBtns = new Array('computer', 'human').map((id, i) => {
-        const b = makeEl('button', id);
+    const modeButtons = new Array('computer', 'human').map((id, i) => {
+        const b = createElementStub('button', id);
         b.className = 'mode-button' + (i === 0 ? ' active' : '');
         return b;
     });
-    const diffBtns = new Array('easy', 'middle', 'hard', 'adaptive').map((id, i) => {
-        const b = makeEl('button', id);
+    const difficultyButtons = new Array('easy', 'middle', 'hard', 'adaptive').map((id, i) => {
+        const b = createElementStub('button', id);
         b.className = 'difficulty-button' + (i === 1 ? ' active' : '');
         return b;
     });
-    const sizeBtns = new Array('size-3', 'size-5', 'size-7').map((id, i) => {
-        const b = makeEl('button', id);
+    const sizeButtons = new Array('size-3', 'size-5', 'size-7').map((id, i) => {
+        const b = createElementStub('button', id);
         b.className = 'board-size-button' + (i === 0 ? ' active' : '');
         return b;
     });
-    const symBtns = new Array('X', 'O').map((s, i) => {
-        const b = makeEl('button');
+    const symbolButtons = new Array('X', 'O').map((s, i) => {
+        const b = createElementStub('button');
         b.textContent = s;
         b.className = 'symbol-button' + (i === 0 ? ' active' : '');
         return b;
@@ -210,108 +210,114 @@ module.exports = function createGame(scripts) {
         'mirror-fields-toggle',
         'comeback-mechanism-toggle',
         'master-special-toggle'
-    ).map((id) => makeEl('input', id));
-    const menuTutorial = makeEl('button');
-    const tutC = makeEl('dialog'),
-        tutDots = makeEl('div'),
-        tutPrev = makeEl('button'),
-        tutNext = makeEl('button'),
-        tutClose = makeEl('button'),
-        tutSteps = new Array();
-    tutC.className = 'tutorial-container';
-    tutDots.className = 'tutorial-dots';
-    tutPrev.className = 'tutorial-prev';
-    tutNext.className = 'tutorial-next';
-    tutClose.className = 'tutorial-close';
+    ).map((id) => createElementStub('input', id));
+    const menuTutorial = createElementStub('button');
+    const tutorialDialog = createElementStub('dialog'),
+        tutorialDots = createElementStub('div'),
+        tutorialPrevious = createElementStub('button'),
+        tutorialNext = createElementStub('button'),
+        tutorialClose = createElementStub('button'),
+        tutorialSteps = [];
+    tutorialDialog.className = 'tutorial-container';
+    tutorialDots.className = 'tutorial-dots';
+    tutorialPrevious.className = 'tutorial-prev';
+    tutorialNext.className = 'tutorial-next';
+    tutorialClose.className = 'tutorial-close';
     for (let i = 1; i <= 13; i++) {
-        const s = makeEl('div');
+        const s = createElementStub('div');
         s.className = 'tutorial-step' + (i === 1 ? ' active' : '');
         s.dataset.step = String(i);
-        tutC.appendChild(s);
-        tutSteps.push(s);
+        tutorialDialog.appendChild(s);
+        tutorialSteps.push(s);
     }
-    tutC.append(makeEl('p', 'tutorial-progress'), tutPrev, tutDots, tutNext, tutClose);
-    modeC.appendChild(menuTutorial);
-    const legC = makeEl('div'),
-        legClose = makeEl('button');
-    legC.className = 'legend-container';
-    legClose.className = 'legend-close';
-    legC.appendChild(legClose);
-    modeC.append(
-        diffC,
-        symC,
-        specO,
-        makeEl('div', 'playerNamesContainer'),
-        makeEl('input', 'player1Name'),
-        makeEl('input', 'player2Name'),
-        errEl,
-        playB,
-        makeEl('span', 'ai-memory-count'),
-        makeEl('button', 'ai-memory-reset'),
-        makeEl('div', 'ai-memory-bar'),
-        ...modeBtns,
-        ...diffBtns,
-        ...sizeBtns,
-        ...symBtns,
+    tutorialDialog.append(
+        createElementStub('p', 'tutorial-progress'),
+        tutorialPrevious,
+        tutorialDots,
+        tutorialNext,
+        tutorialClose
+    );
+    menuContainer.appendChild(menuTutorial);
+    const legendDialog = createElementStub('dialog'),
+        legendClose = createElementStub('button');
+    legendDialog.className = 'legend-container';
+    legendClose.className = 'legend-close';
+    legendDialog.appendChild(legendClose);
+    menuContainer.append(
+        difficultyContainer,
+        symbolContainer,
+        specialFieldOptions,
+        createElementStub('div', 'playerNamesContainer'),
+        createElementStub('input', 'player1Name'),
+        createElementStub('input', 'player2Name'),
+        errorElement,
+        startButton,
+        createElementStub('span', 'ai-memory-count'),
+        createElementStub('button', 'ai-memory-reset'),
+        createElementStub('div', 'ai-memory-bar'),
+        ...modeButtons,
+        ...difficultyButtons,
+        ...sizeButtons,
+        ...symbolButtons,
         ...toggles
     );
-    gameC.append(statusEl, boardEl, restB, menuB, helpB, scoresEl);
-    body.append(modeC, gameC, tutC, legC);
+    gameContainer.append(statusElement, boardElement, restartButton, menuButton, helpButton, scoresElement);
+    body.append(menuContainer, gameContainer, tutorialDialog, legendDialog);
 
-    const docListeners = {},
-        selMap = {
-            '.mode-button': modeBtns,
-            '.mode-button.active': modeBtns.filter((b) => b.classList.contains('active')),
-            '.difficulty-button': diffBtns,
-            '.difficulty-button.active': diffBtns.filter((b) => b.classList.contains('active')),
-            '.board-size-button': sizeBtns,
-            '.board-size-button.active': sizeBtns.filter((b) => b.classList.contains('active')),
-            '.symbol-button': symBtns,
-            '.symbol-button.active': symBtns.filter((b) => b.classList.contains('active')),
-            '.tutorial-step': tutSteps,
-            '.tutorial-step.active': tutSteps.filter((x) => x.classList.contains('active')),
-            '.mode-container': new Array(modeC),
-            '.game-container': new Array(gameC),
-            '.game-board': new Array(boardEl),
-            '.status-text': new Array(statusEl),
-            '.play-button': new Array(playB),
-            '.restart-button': new Array(restB),
-            '.menu-button': new Array(menuB),
-            '.help-button': new Array(helpB),
-            '.difficulty-container': new Array(diffC),
-            '.symbol-container': new Array(symC),
-            '.special-fields-options': new Array(specO),
+    const documentListeners = {},
+        elementsBySelector = {
+            '.mode-button': modeButtons,
+            '.mode-button.active': modeButtons.filter((b) => b.classList.contains('active')),
+            '.difficulty-button': difficultyButtons,
+            '.difficulty-button.active': difficultyButtons.filter((b) => b.classList.contains('active')),
+            '.board-size-button': sizeButtons,
+            '.board-size-button.active': sizeButtons.filter((b) => b.classList.contains('active')),
+            '.symbol-button': symbolButtons,
+            '.symbol-button.active': symbolButtons.filter((b) => b.classList.contains('active')),
+            '.tutorial-step': tutorialSteps,
+            '.tutorial-step.active': tutorialSteps.filter((x) => x.classList.contains('active')),
+            '.mode-container': new Array(menuContainer),
+            '.game-container': new Array(gameContainer),
+            '.game-board': new Array(boardElement),
+            '.status-text': new Array(statusElement),
+            '.play-button': new Array(startButton),
+            '.restart-button': new Array(restartButton),
+            '.menu-button': new Array(menuButton),
+            '.help-button': new Array(helpButton),
+            '.difficulty-container': new Array(difficultyContainer),
+            '.symbol-container': new Array(symbolContainer),
+            '.special-fields-options': new Array(specialFieldOptions),
             '.tutorial-button': [menuTutorial],
-            '.tutorial-container': new Array(tutC),
-            '.legend-container': new Array(legC),
-            '.tutorial-prev': new Array(tutPrev),
-            '.tutorial-next': new Array(tutNext),
-            '.tutorial-close': new Array(tutClose),
-            '.tutorial-dots': new Array(tutDots),
-            '.legend-close': new Array(legClose)
+            '.tutorial-container': new Array(tutorialDialog),
+            '.legend-container': new Array(legendDialog),
+            '.tutorial-prev': new Array(tutorialPrevious),
+            '.tutorial-next': new Array(tutorialNext),
+            '.tutorial-close': new Array(tutorialClose),
+            '.tutorial-dots': new Array(tutorialDots),
+            '.legend-close': new Array(legendClose)
         };
     const document = {
         body,
-        head: makeEl('head'),
+        head: createElementStub('head'),
         getElementById: (id) => byId.get(id) || null,
-        createElement: (tag) => makeEl(tag),
-        createElementNS: (_, tag) => makeEl(tag),
+        createElement: (tag) => createElementStub(tag),
+        createElementNS: (_, tag) => createElementStub(tag),
         addEventListener: (ev, fn) => {
-            (docListeners[ev] = docListeners[ev] || new Array()).push(fn);
+            (documentListeners[ev] = documentListeners[ev] || []).push(fn);
         },
         dispatchEvent: (ev) => {
-            (docListeners[ev.type] || new Array()).forEach((fn) => fn(ev));
+            (documentListeners[ev.type] || []).forEach((fn) => fn(ev));
         },
         querySelector: (s) => document.querySelectorAll(s).at(0) || null,
-        querySelectorAll: (s) => selMap[s] || new Array()
+        querySelectorAll: (s) => elementsBySelector[s] || []
     };
     const intervalCallbacks = [];
-    const win = {
+    const browserWindow = {
         document,
         localStorage: {
-            getItem: (k) => (ls.has(k) ? ls.get(k) : null),
-            setItem: (k, v) => ls.set(k, String(v)),
-            removeItem: (k) => ls.delete(k)
+            getItem: (k) => (storage.has(k) ? storage.get(k) : null),
+            setItem: (k, v) => storage.set(k, String(v)),
+            removeItem: (k) => storage.delete(k)
         },
         AudioContext: class {
             constructor() {
@@ -348,44 +354,44 @@ module.exports = function createGame(scripts) {
         URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
         Blob: class {},
         confirm: () => true,
-        safeParticlesLoad() {},
+        loadParticlesIfAvailable() {},
         triggerParticleEffect() {},
         triggerExplosionEffect() {},
         triggerShieldEffect() {},
         triggerSwapEffect() {},
         triggerWildEffect() {}
     };
-    win.window = win;
-    const ctx = vm.createContext(win);
+    browserWindow.window = browserWindow;
+    const scriptContext = vm.createContext(browserWindow);
 
-    for (const [filename, script] of scripts) vm.runInContext(script, ctx, { filename });
+    for (const [filename, script] of scripts) vm.runInContext(script, scriptContext, { filename });
     const modules = vm.runInContext(
-        '({ TicTacConfig, TicTacFieldFx, TicTacBoardManager, TicTacAI, TicTacSpecialFieldLogic, TicTacTournamentTimer, TicTacScoreController, TicTacUIController, TicTacWars })',
-        ctx
+        '({ TicTacConfig, TicTacSwapController, TicTacTurnController, TicTacFieldAnimations, TicTacBoardManager, TicTacAI, TicTacSpecialFieldActions, TicTacTournamentTimer, TicTacScoreController, TicTacUIController, TicTacWars })',
+        scriptContext
     );
     return {
         vm,
-        win,
-        ctx,
+        browserWindow,
+        scriptContext,
         ...modules,
         document,
-        makeEl,
-        ls,
-        cellC,
-        statusEl,
-        gameC,
-        tutC,
-        tutNext,
-        tutPrev,
-        tutClose,
-        tutDots,
+        createElementStub,
+        storage,
+        cellContainer,
+        statusElement,
+        gameContainer,
+        tutorialDialog,
+        tutorialNext,
+        tutorialPrevious,
+        tutorialClose,
+        tutorialDots,
         menuTutorial,
         intervalCallbacks,
-        modeBtns,
-        symBtns,
-        sizeBtns,
-        diffBtns,
-        selMap,
-        playB
+        modeButtons,
+        symbolButtons,
+        sizeButtons,
+        difficultyButtons,
+        elementsBySelector,
+        startButton
     };
 };

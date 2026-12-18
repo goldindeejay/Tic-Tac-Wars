@@ -1,17 +1,24 @@
 const TicTacScoreController = (() => {
-    function recordOutcome(gameState, outcome, addMoveLog) {
-        if (typeof TicTacAudioStats !== 'undefined') TicTacAudioStats.recordOutcome(outcome);
+    const results = {
+        playerOneWin: { stats: 'win', ai: 'ai_loss' },
+        playerTwoWin: { stats: 'lose', ai: 'ai_win' },
+        tie: { stats: 'tie', ai: 'tie' }
+    };
+
+    function recordRoundStats(gameState, result, addMoveLog) {
+        if (typeof TicTacAudioStats !== 'undefined') TicTacAudioStats.recordOutcome(result.stats);
         if (typeof TicTacAI === 'undefined' || gameState.playMode !== 'computer' || gameState.difficulty !== 'adaptive')
             return;
 
-        const aiOutcome = { win: 'ai_loss', lose: 'ai_win', tie: 'tie' }[outcome];
-        const moves = TicTacAI.learnFromOutcome(aiOutcome);
-        if (!moves) return;
-        const size = TicTacAI.getMemorySize();
-        if (outcome === 'tie') addMoveLog(`🧠 KI lernt aus ${moves} Zügen (Muster: ${size})`);
-        else if (outcome === 'win')
-            addMoveLog(`🧠 KI merkt sich Niederlage (${moves} Züge angepasst, Speicher: ${size})`);
-        else addMoveLog(`🧠 KI verstärkt Siegstrategie (${moves} Züge gespeichert: ${size})`);
+        // Im KI-Modus ist Spieler 1 immer der Mensch, unabhängig vom gewählten Symbol.
+        const aiOutcome = result.ai;
+        const learnedMoveCount = TicTacAI.learnFromOutcome(aiOutcome);
+        if (!learnedMoveCount) return;
+        const memorySize = TicTacAI.getMemorySize();
+        if (aiOutcome === 'tie') addMoveLog(`🧠 KI lernt aus ${learnedMoveCount} Zügen (Muster: ${memorySize})`);
+        else if (aiOutcome === 'ai_loss')
+            addMoveLog(`🧠 KI merkt sich Niederlage (${learnedMoveCount} Züge angepasst, Speicher: ${memorySize})`);
+        else addMoveLog(`🧠 KI verstärkt Siegstrategie (${learnedMoveCount} Züge gespeichert: ${memorySize})`);
     }
 
     function finalize(winner, { gameState, ui, addMoveLog, scheduleRoundTask, updateScoresDisplay }) {
@@ -21,16 +28,16 @@ const TicTacScoreController = (() => {
             ui.statusText.classList.add('updated');
             scheduleRoundTask(() => ui.statusText.classList.remove('updated'), TicTacConfig.timings.statusPulseDelay);
             gameState.scores.ties++;
-            recordOutcome(gameState, 'tie', addMoveLog);
+            recordRoundStats(gameState, results.tie, addMoveLog);
         } else {
-            highlightWinnerCells(ui.cellContainer, ui.statusText, gameState.combinationArray, scheduleRoundTask);
+            highlightWinnerCells(ui.cellContainer, ui.statusText, gameState.winningCellIndices, scheduleRoundTask);
             if (typeof createConfettiEffect === 'function') createConfettiEffect();
-            const firstWon = winner === (gameState.playMode === 'computer' ? gameState.playerSymbol : 'X');
-            const name = firstWon ? gameState.player1Name : gameState.player2Name;
+            const playerOneWon = winner === (gameState.playMode === 'computer' ? gameState.playerSymbol : 'X');
+            const name = playerOneWon ? gameState.player1Name : gameState.player2Name;
             ui.statusText.textContent = `${name} gewinnt!`;
             addMoveLog(`🏆 Rundenende: ${name} gewinnt!`);
-            gameState.scores[firstWon ? 'player' : 'computer']++;
-            recordOutcome(gameState, firstWon ? 'win' : 'lose', addMoveLog);
+            gameState.scores[playerOneWon ? 'player' : 'computer']++;
+            recordRoundStats(gameState, playerOneWon ? results.playerOneWin : results.playerTwoWin, addMoveLog);
         }
         // Der Serienabschluss setzt den internen Punktestand für die nächste Runde zurück.
         updateScoresDisplay();

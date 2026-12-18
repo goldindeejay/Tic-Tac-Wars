@@ -1,8 +1,8 @@
 const TicTacMenuController = (() => {
-    function refreshAIMemoryDisplay() {
-        const el = document.getElementById('ai-memory-count');
-        if (el && typeof TicTacAI !== 'undefined' && typeof TicTacAI.getMemorySize === 'function') {
-            el.textContent = TicTacAI.getMemorySize();
+    function updateMemoryCount() {
+        const element = document.getElementById('ai-memory-count');
+        if (element && typeof TicTacAI !== 'undefined' && typeof TicTacAI.getMemorySize === 'function') {
+            element.textContent = TicTacAI.getMemorySize();
         }
     }
 
@@ -10,19 +10,20 @@ const TicTacMenuController = (() => {
         ui.modeContainer.style.display = 'block';
         ui.gameContainer.style.display = 'none';
 
-        ui.playButtons.forEach((button) => {
+        ui.modeButtons.forEach((button) => {
             button.addEventListener('click', () => {
-                ui.playButtons.forEach((btn) => btn.classList.remove('active'));
+                ui.modeButtons.forEach((btn) => btn.classList.remove('active'));
                 button.classList.add('active');
                 gameState.playMode = button.id;
                 if (ui.playerNamesContainer)
                     ui.playerNamesContainer.style.display = button.id === 'human' ? 'block' : 'none';
-                const diffContainer = document.querySelector('.difficulty-container');
-                if (diffContainer) diffContainer.style.display = button.id === 'computer' ? 'block' : 'none';
-                const symContainer = document.querySelector('.symbol-container');
-                if (symContainer) symContainer.style.display = button.id === 'computer' ? 'block' : 'none';
-                const aiMemBar = document.getElementById('ai-memory-bar');
-                if (aiMemBar) aiMemBar.style.display = button.id === 'computer' ? 'block' : 'none';
+                const difficultyContainer = document.querySelector('.difficulty-container');
+                if (difficultyContainer)
+                    difficultyContainer.style.display = button.id === 'computer' ? 'block' : 'none';
+                const symbolContainer = document.querySelector('.symbol-container');
+                if (symbolContainer) symbolContainer.style.display = button.id === 'computer' ? 'block' : 'none';
+                const memoryBar = document.getElementById('ai-memory-bar');
+                if (memoryBar) memoryBar.style.display = button.id === 'computer' ? 'block' : 'none';
             });
         });
 
@@ -54,33 +55,33 @@ const TicTacMenuController = (() => {
         TicTacUIController.initSpecialFieldOptions(ui);
         if (typeof TicTacTournamentTimer !== 'undefined')
             TicTacTournamentTimer.injectMenuOptions(callbacks.resetScores);
-        ui.playButton.addEventListener('click', () => handlePlayClick(gameState, ui, callbacks));
+        ui.startButton.addEventListener('click', () => handleStartRequest(gameState, ui, callbacks));
         ui.restartButton.addEventListener('click', callbacks.resetGame);
         ui.menuButton.addEventListener('click', callbacks.returnToMainMenu);
 
-        refreshAIMemoryDisplay();
-        const symContainer = document.querySelector('.symbol-container');
-        if (symContainer) symContainer.style.display = 'block';
-        const resetBtn = document.getElementById('ai-memory-reset');
-        if (resetBtn)
-            resetBtn.addEventListener('click', () => {
+        updateMemoryCount();
+        const symbolContainer = document.querySelector('.symbol-container');
+        if (symbolContainer) symbolContainer.style.display = 'block';
+        const resetMemoryButton = document.getElementById('ai-memory-reset');
+        if (resetMemoryButton)
+            resetMemoryButton.addEventListener('click', () => {
                 if (
                     typeof TicTacAI !== 'undefined' &&
                     TicTacAI.clearMemory &&
                     confirm('Möchtest du alle gelernten KI-Stellungen wirklich unwiderruflich löschen?')
                 ) {
                     TicTacAI.clearMemory();
-                    refreshAIMemoryDisplay();
+                    updateMemoryCount();
                 }
             });
     }
 
-    function handlePlayClick(gameState, ui, callbacks) {
-        const activePlay = document.querySelector('.mode-button.active');
-        const activeDiff = document.querySelector('.difficulty-button.active');
-        const activeSym = document.querySelector('.symbol-button.active');
+    function handleStartRequest(gameState, ui, callbacks) {
+        const selectedMode = document.querySelector('.mode-button.active');
+        const selectedDifficulty = document.querySelector('.difficulty-button.active');
+        const selectedSymbol = document.querySelector('.symbol-button.active');
 
-        if (activePlay && activeSym && (activePlay.id !== 'computer' || activeDiff)) {
+        if (selectedMode && selectedSymbol && (selectedMode.id !== 'computer' || selectedDifficulty)) {
             ui.errorText.style.display = 'none';
             if (gameState.playMode === 'human') {
                 gameState.player1Name = ui.player1Input.value || 'Spieler 1';
@@ -92,8 +93,8 @@ const TicTacMenuController = (() => {
             callbacks.startConfiguredGame();
         } else {
             ui.errorText.style.display = 'block';
-            if (!activePlay) ui.errorText.textContent = 'Bitte wähle einen Spielmodus aus.';
-            else if (activePlay.id === 'computer' && !activeDiff)
+            if (!selectedMode) ui.errorText.textContent = 'Bitte wähle einen Spielmodus aus.';
+            else if (selectedMode.id === 'computer' && !selectedDifficulty)
                 ui.errorText.textContent = 'Bitte wähle eine Schwierigkeitsstufe aus.';
             else ui.errorText.textContent = 'Bitte wähle ein Symbol aus.';
         }
@@ -107,20 +108,20 @@ const TicTacMenuController = (() => {
         ui.gameContainer.style.display = 'none';
         ui.modeContainer.style.display = 'block';
 
-        [ui.playButtons, ui.difficultyButtons, ui.symbolButtons, ui.boardSizeButtons].forEach((list) => {
+        [ui.modeButtons, ui.difficultyButtons, ui.symbolButtons, ui.boardSizeButtons].forEach((list) => {
             list.forEach((btn) => btn.classList.remove('active'));
         });
 
         const defaults = ['computer', 'middle', 'size-3'];
         defaults.forEach((id) => {
-            const el = document.getElementById(id);
-            if (el) el.classList.add('active');
+            const element = document.getElementById(id);
+            if (element) element.classList.add('active');
         });
-        const sym = document.querySelector('.symbol-button');
-        if (sym) sym.classList.add('active');
+        const symbolButton = document.querySelector('.symbol-button');
+        if (symbolButton) symbolButton.classList.add('active');
 
         TicTacUIController.resetSpecialFieldOptions(ui);
-        refreshAIMemoryDisplay();
+        updateMemoryCount();
         if (typeof TicTacTournamentTimer !== 'undefined' && TicTacTournamentTimer.resetOptions)
             TicTacTournamentTimer.resetOptions();
     }

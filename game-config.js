@@ -11,7 +11,7 @@ const TicTacConfig = Object.freeze({
         fieldPulse: 560,
         trailFade: 240,
         demoPlacement: 120,
-        botPlayDelay: 400,
+        computerMoveDelay: 400,
         animationDelay: 300,
         explosionDelay: 500,
         statusPulseDelay: 500,
@@ -76,10 +76,18 @@ const TicTacConfig = Object.freeze({
     board: Object.freeze({ specialFieldDensity: 0.2 }),
     ui: Object.freeze({
         maxVisibleLogEntries: 25,
+        matchHistoryLimit: 5,
         timerWarningFraction: 0.6,
         timerCriticalFraction: 0.3
     }),
     chanceLabel(key) {
-        return this.probabilities[key].toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 2 });
+        if (!Object.hasOwn(this.probabilities, key)) {
+            throw new Error(`Unknown probability key: ${String(key)}`);
+        }
+        const probability = this.probabilities[key];
+        if (!Number.isFinite(probability) || probability < 0 || probability > 1) {
+            throw new RangeError(`Invalid probability for ${key}: ${probability}`);
+        }
+        return probability.toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 2 });
     }
 });

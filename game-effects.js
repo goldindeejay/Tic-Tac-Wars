@@ -6,7 +6,7 @@
 // Partikeleffekte für das Spielfeld
 document.addEventListener('DOMContentLoaded', () => {
     // Initialisiere tsParticles
-    safeParticlesLoad('tsparticles', {
+    loadParticlesIfAvailable('tsparticles', {
         fullScreen: {
             enable: false
         },
@@ -63,7 +63,7 @@ function animateElement(element, animationClass, duration = TicTacConfig.timings
 
 // Funktion zum Erstellen eines Konfetti-Effekts bei Spielgewinn
 function createConfettiEffect() {
-    safeParticlesLoad('tsparticles', {
+    loadParticlesIfAvailable('tsparticles', {
         fullScreen: {
             enable: true,
             zIndex: 1
@@ -137,7 +137,7 @@ function createConfettiEffect() {
     });
 
     setTimeout(() => {
-        safeParticlesLoad('tsparticles', {
+        loadParticlesIfAvailable('tsparticles', {
             fullScreen: {
                 enable: false
             },
@@ -172,23 +172,6 @@ function createShakeEffect(element, duration = TicTacConfig.timings.shakeDuratio
         element.classList.remove('shake-animation');
     }, duration);
 }
-
-// Füge CSS für Shake-Animation hinzu
-document.addEventListener('DOMContentLoaded', () => {
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes shake-animation {
-            0%, 100% { transform: translateX(0); }
-            10%, 30%, 50%, 70%, 90% { transform: translateX(-5px); }
-            20%, 40%, 60%, 80% { transform: translateX(5px); }
-        }
-        
-        .shake-animation {
-            animation: shake-animation 0.5s;
-        }
-    `;
-    document.head.appendChild(style);
-});
 
 // Ausgelagerte Brett- und Banner-Effekte für Tic-Tac-Wars
 function highlightWinnerCells(cellContainer, statusText, combination, scheduleRoundTask) {
@@ -246,27 +229,28 @@ function drawVictoryLine(cellContainer, combination) {
     if (!firstCell || !lastCell) return;
 
     const hostRect = host.getBoundingClientRect();
-    const r1 = firstCell.getBoundingClientRect();
-    const r2 = lastCell.getBoundingClientRect();
+    const firstBounds = firstCell.getBoundingClientRect();
+    const lastBounds = lastCell.getBoundingClientRect();
 
-    const x1 = r1.left - hostRect.left + r1.width / 2;
-    const y1 = r1.top - hostRect.top + r1.height / 2;
-    const x2 = r2.left - hostRect.left + r2.width / 2;
-    const y2 = r2.top - hostRect.top + r2.height / 2;
+    const startX = firstBounds.left - hostRect.left + firstBounds.width / 2;
+    const startY = firstBounds.top - hostRect.top + firstBounds.height / 2;
+    const endX = lastBounds.left - hostRect.left + lastBounds.width / 2;
+    const endY = lastBounds.top - hostRect.top + lastBounds.height / 2;
 
-    const len = Math.hypot(x2 - x1, y2 - y1);
-    const angle = Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI);
+    const lineLength = Math.hypot(endX - startX, endY - startY);
+    const angle = Math.atan2(endY - startY, endX - startX) * (180 / Math.PI);
 
     host.style.position = 'relative';
-    const bar = document.createElement('div');
-    bar.id = 'victory-line-svg';
-    if (bar.style) {
-        bar.style.cssText = `position:absolute; left:${x1}px; top:${y1 - 4}px; width:${len}px; height:8px; background:#ffea00; border-radius:6px; box-shadow:0 0 14px #ff9900, 0 0 24px #ffea00; transform-origin:0 50%; transform:rotate(${angle}deg); pointer-events:none; z-index:9999;`;
-    }
-    host.appendChild(bar);
+    const victoryLine = document.createElement('div');
+    victoryLine.id = 'victory-line-svg';
+    victoryLine.style.left = `${startX}px`;
+    victoryLine.style.top = `${startY}px`;
+    victoryLine.style.width = `${lineLength}px`;
+    victoryLine.style.transform = `translateY(-50%) rotate(${angle}deg)`;
+    host.appendChild(victoryLine);
 }
 
 function removeVictoryLine() {
-    const oldBar = document.getElementById('victory-line-svg');
-    if (oldBar) oldBar.remove();
+    const previousLine = document.getElementById('victory-line-svg');
+    if (previousLine) previousLine.remove();
 }

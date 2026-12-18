@@ -133,10 +133,15 @@ async function main() {
         await page.locator('.restart-button').click();
         assert.equal(await cells.nth(0).textContent(), '');
         await page.locator('.help-button').click();
-        await page.locator('.legend-container').waitFor({ state: 'visible' });
+        const legend = page.getByRole('dialog', { name: 'Feldtypen-Legende' });
+        await legend.waitFor({ state: 'visible' });
+        assert.ok(
+            await legend.evaluate((dialog) => dialog.matches(':modal') && dialog.contains(document.activeElement))
+        );
         await page.keyboard.press('Escape');
         await page.locator('.legend-container').waitFor({ state: 'hidden' });
-        console.log('PASS: restart and legend');
+        assert.equal(await activeClass(), 'help-button');
+        console.log('PASS: restart, modal legend and keyboard focus return');
 
         // Trigger both clicks in the same event-loop turn, before the move resolves.
         const newRoundStatus = await page.evaluate(() => {

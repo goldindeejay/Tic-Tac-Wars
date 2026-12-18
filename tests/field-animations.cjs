@@ -72,7 +72,12 @@ module.exports = async function testFieldAnimations(browser, url) {
                 const c = [...document.querySelectorAll('#cell-container .cell')];
                 for (const [source, cell] of c.entries()) {
                     if (!cell.classList.contains('cross-field')) continue;
-                    const targets = TicTacFieldFx.plan('cross', 7, source, (i) => !c[i].className.includes('-field'));
+                    const targets = TicTacFieldAnimations.plan(
+                        'cross',
+                        7,
+                        source,
+                        (i) => !c[i].className.includes('-field')
+                    );
                     if (targets.some((t) => t.bounce)) return { source, targets };
                 }
             });

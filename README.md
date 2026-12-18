@@ -48,8 +48,14 @@ The browser tests start their own local server and cover desktop and mobile layo
 ## Documentation
 
 - [Game rules and architecture](documentation.md)
-- [Roadmap](To_Do.md)
+- [Roadmap](ROADMAP.md)
 - [Stabilization notes](CHANGELOG.md)
+
+## Source layout
+
+Start with [game-controller.js](game-controller.js) for the application flow. [round-controller.js](round-controller.js) owns round setup and cleanup. [special-field-dispatcher.js](special-field-dispatcher.js) routes moves to the field actions. The [module overview](documentation.md#modulare-projektstruktur) lists each file and its responsibilities.
+
+Keep local scripts in dependency order in `index.html` and update `expectedScriptOrder` in `run-all-tests.js` when adding or renaming a module.
 
 ## Development
 

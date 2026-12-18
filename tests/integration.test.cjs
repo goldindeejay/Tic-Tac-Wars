@@ -1,23 +1,23 @@
 module.exports = function ({
     assert,
     vm,
-    win,
-    ctx,
+    browserWindow,
+    scriptContext,
     TicTacWars: game,
     document,
     intervalCallbacks,
-    modeBtns,
-    symBtns,
-    sizeBtns,
-    diffBtns,
-    selMap,
-    playB,
-    cellC,
-    statusEl
+    modeButtons,
+    symbolButtons,
+    sizeButtons,
+    difficultyButtons,
+    elementsBySelector,
+    startButton,
+    cellContainer,
+    statusElement
 }) {
     const pending = [];
     let now = 0;
-    win.setTimeout = (callback, delay = 0) => {
+    browserWindow.setTimeout = (callback, delay = 0) => {
         pending.push({ callback, at: now + delay });
         return pending.length;
     };
@@ -33,32 +33,33 @@ module.exports = function ({
         now = end;
     }
 
-    const random = (n) => vm.runInContext('Math.random = () => ' + n, ctx);
+    const random = (n) => vm.runInContext('Math.random = () => ' + n, scriptContext);
     function begin(mode = 'human', size = 3, field = null, rng = 0.1) {
         game.returnToMainMenu();
-        modeBtns.find((b) => b.id === mode).click();
-        selMap['.mode-button.active'] = [modeBtns.find((b) => b.id === mode)];
-        selMap['.symbol-button.active'] = [symBtns[0]];
-        selMap['.board-size-button.active'] = [sizeBtns.find((b) => b.id === 'size-' + size)];
-        selMap['.difficulty-button.active'] = [diffBtns[1]];
+        modeButtons.find((b) => b.id === mode).click();
+        elementsBySelector['.mode-button.active'] = [modeButtons.find((b) => b.id === mode)];
+        elementsBySelector['.symbol-button.active'] = [symbolButtons[0]];
+        elementsBySelector['.board-size-button.active'] = [sizeButtons.find((b) => b.id === 'size-' + size)];
+        elementsBySelector['.difficulty-button.active'] = [difficultyButtons[1]];
         document.getElementById('player1Name').value = 'Alice';
         document.getElementById('player2Name').value = 'Bob';
         document.getElementById('special-fields-toggle').checked = Boolean(field);
         for (const name of [field].flat().filter(Boolean))
             document.getElementById(name + '-fields-toggle').checked = true;
         random(rng);
-        playB.click();
+        startButton.click();
     }
-    const cell = (i) => cellC.children[i];
-    const clickCell = (i) => cellC.dispatchEvent({ type: 'click', target: cell(i) });
-    const symbols = () => cellC.children.map((c) => c.textContent);
-    const fieldIndex = (name) => cellC.children.findIndex((c) => c.classList.contains(name + '-field'));
+    const cell = (i) => cellContainer.children[i];
+    const clickCell = (i) => cellContainer.dispatchEvent({ type: 'click', target: cell(i) });
+    const symbols = () => cellContainer.children.map((c) => c.textContent);
+    const fieldIndex = (name) => cellContainer.children.findIndex((c) => c.classList.contains(name + '-field'));
 
     begin();
+    game.init();
     const boardFocusAt = (i) => document.activeElement === cell(i) && cell(i).tabIndex === 0;
     const press = (key) => {
         let cancelled = false;
-        cellC.dispatchEvent({
+        cellContainer.dispatchEvent({
             type: 'keydown',
             key,
             target: document.activeElement,
@@ -75,7 +76,7 @@ module.exports = function ({
         press('ArrowDown') &&
             press('ArrowRight') &&
             boardFocusAt(4) &&
-            cellC.children.filter((c) => c.tabIndex === 0).length === 1,
+            cellContainer.children.filter((c) => c.tabIndex === 0).length === 1,
         'Tastatur: Zeile/Spalte stimmen, genau ein Tab-Stopp'
     );
     assert(cell(4).attributes['aria-label'] === 'Zeile 2, Spalte 2, leer', 'Tastatur: leeres Feld benannt');
@@ -87,13 +88,13 @@ module.exports = function ({
     game.resetGame();
     tick(350);
     assert(
-        symbols().every((s) => s === '') && statusEl.textContent.includes('Alice ist am Zug'),
+        symbols().every((s) => s === '') && statusElement.textContent.includes('Alice ist am Zug'),
         'Neustart: alter Zug wechselt den Startspieler der neuen Runde nicht'
     );
     clickCell(4);
     tick(350);
     assert(
-        cell(4).textContent === 'X' && statusEl.textContent.includes('Bob ist am Zug'),
+        cell(4).textContent === 'X' && statusElement.textContent.includes('Bob ist am Zug'),
         'Neustart: regulärer Zug und Zugwechsel bleiben funktionsfähig'
     );
 
@@ -118,7 +119,7 @@ module.exports = function ({
     game.resetGame();
     tick(2000);
     assert(
-        symbols().every((s) => s === '') && statusEl.textContent.includes('Alice ist am Zug'),
+        symbols().every((s) => s === '') && statusElement.textContent.includes('Alice ist am Zug'),
         'Neustart: unterbrochener Kreuzfeld-Effekt schreibt nichts aufs neue Brett'
     );
 
@@ -128,7 +129,9 @@ module.exports = function ({
     begin('human', 3);
     tick(2000);
     assert(
-        symbols().length === 9 && symbols().every((s) => s === '') && statusEl.textContent.includes('Alice ist am Zug'),
+        symbols().length === 9 &&
+            symbols().every((s) => s === '') &&
+            statusElement.textContent.includes('Alice ist am Zug'),
         'Menüwechsel: Effekt auf altem 5×5-Brett erreicht neues 3×3-Brett nicht'
     );
 
@@ -142,13 +145,13 @@ module.exports = function ({
     );
     tick(100);
     assert(
-        symbols().filter(Boolean).join('') === 'O' && statusEl.textContent.includes('Dein Zug'),
+        symbols().filter(Boolean).join('') === 'O' && statusElement.textContent.includes('Dein Zug'),
         'KI: genau ein gültiger Computerzug in der neuen Runde'
     );
 
     begin('human', 5, 'swap');
     const swap = fieldIndex('swap');
-    const plain = cellC.children
+    const plain = cellContainer.children
         .map((_, i) => i)
         .filter((i) => !cell(i).classList.contains('corner-field') && !cell(i).classList.contains('swap-field'));
     const [x1, o1, x2, o2] = plain;
@@ -171,7 +174,7 @@ module.exports = function ({
         cell(swap).textContent === 'O' &&
             cell(o1).textContent === 'X' &&
             cell(o2).textContent === 'O' &&
-            statusEl.textContent.includes('Bob ist am Zug'),
+            statusElement.textContent.includes('Bob ist am Zug'),
         'Tausch: genau eine Zielauswahl und genau ein Zugwechsel'
     );
 
@@ -182,21 +185,45 @@ module.exports = function ({
     tick(600);
     clickCell(bomb);
     tick(300);
-    assert(statusEl.textContent.includes('Schild-Konter'), 'Schild blockiert die gegnerische Bombe');
+    assert(statusElement.textContent.includes('Schild-Konter'), 'Schild blockiert die gegnerische Bombe');
     tick(1100);
     assert(
         cell(shield).textContent === 'X' &&
             cell(bomb).textContent === 'O' &&
             !cell(bomb).classList.contains('bomb-field') &&
-            statusEl.textContent.includes('Alice ist am Zug'),
+            statusElement.textContent.includes('Alice ist am Zug'),
         'Nach dem Konter bleiben beide Symbole erhalten und der Zug wechselt einmal'
     );
 
     begin('human', 5, 'mirror');
     clickCell(0);
     tick(300);
-    assert(statusEl.textContent.includes('Alice ist am Zug'), 'Ecke gibt einen Extrazug');
+    assert(statusElement.textContent.includes('Alice ist am Zug'), 'Ecke gibt einen Extrazug');
     clickCell(4);
     tick(300);
-    assert(statusEl.textContent.includes('Bob ist am Zug'), 'Zweite Ecke verlängert den Extrazug nicht');
+    assert(statusElement.textContent.includes('Bob ist am Zug'), 'Zweite Ecke verlängert den Extrazug nicht');
+
+    begin('human', 5);
+
+    assert(
+        cell(0).attributes['aria-label'] === 'Zeile 1, Spalte 1, leer',
+        'Klassische Runde übernimmt keine Spezialfelder'
+    );
+    clickCell(0);
+    tick(300);
+    assert(statusElement.textContent.includes('Bob ist am Zug'), 'Im klassischen Modus gibt es keinen Extrazug');
+
+    begin('human', 5, 'bomb');
+    const dud = fieldIndex('bomb');
+    random(0.99);
+    clickCell(dud);
+    tick(300);
+    assert(statusElement.textContent.includes('Blindgänger'), 'Eine fehlgeschlagene Bombe wird gemeldet');
+    tick(900);
+    assert(
+        cell(dud).textContent === 'X' &&
+            !cell(dud).classList.contains('bomb-field') &&
+            statusElement.textContent.includes('Bob ist am Zug'),
+        'Blindgänger verbraucht das Feld und beendet den Zug'
+    );
 };

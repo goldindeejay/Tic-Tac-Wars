@@ -16,47 +16,26 @@ const TicTacBoardManager = (() => {
     }
 
     function isSpecialFieldType(gameState, index, type) {
-        index = Number(index);
-        const map = {
-            bomb: ['bombEnabled', 'bombFields'],
-            shield: ['shieldEnabled', 'shieldFields'],
-            swap: ['swapEnabled', 'swapFields'],
-            wild: ['wildEnabled', 'wildFields'],
-            cross: ['crossEnabled', 'crossFields'],
-            diagonal: ['diagonalEnabled', 'diagonalFields'],
-            shift: ['shiftEnabled', 'shiftFields'],
-            mirror: ['mirrorEnabled', 'mirrorFields']
-        };
-        const entry = map[type];
-        return entry
-            ? Boolean(
-                  gameState.specialFields[entry.at(0)] &&
-                  gameState.specialFields[entry.at(1)] &&
-                  gameState.specialFields[entry.at(1)].includes(index)
-              )
-            : false;
+        const fields = gameState.specialFields;
+        return Boolean(fields[`${type}Enabled`] && fields[`${type}Fields`]?.includes(Number(index)));
     }
 
-    function isAnySpecialField(gameState, index) {
-        return (
-            isCornerCell(gameState, index) ||
-            ['bomb', 'shield', 'swap', 'wild', 'cross', 'diagonal', 'shift', 'mirror'].some((t) =>
-                isSpecialFieldType(gameState, index, t)
-            )
-        );
+    function isSpecialCell(gameState, index) {
+        return isCornerCell(gameState, index) || fieldTypes.some((type) => isSpecialFieldType(gameState, index, type));
     }
 
-    function getNeighborCells(boardSize, index) {
+    function getNeighborIndices(boardSize, index) {
         index = Number(index);
         const row = Math.floor(index / boardSize),
-            col = index % boardSize,
+            column = index % boardSize,
             neighbors = [];
-        for (let dr = -1; dr <= 1; dr++) {
-            for (let dc = -1; dc <= 1; dc++) {
-                if (dr === 0 && dc === 0) continue;
-                const nr = row + dr,
-                    nc = col + dc;
-                if (nr >= 0 && nr < boardSize && nc >= 0 && nc < boardSize) neighbors.push(nr * boardSize + nc);
+        for (let rowStep = -1; rowStep <= 1; rowStep++) {
+            for (let columnStep = -1; columnStep <= 1; columnStep++) {
+                if (rowStep === 0 && columnStep === 0) continue;
+                const neighborRow = row + rowStep,
+                    neighborColumn = column + columnStep;
+                if (neighborRow >= 0 && neighborRow < boardSize && neighborColumn >= 0 && neighborColumn < boardSize)
+                    neighbors.push(neighborRow * boardSize + neighborColumn);
             }
         }
         return neighbors;
@@ -64,22 +43,13 @@ const TicTacBoardManager = (() => {
 
     function consumeSpecialField(gameState, ui, index, type) {
         index = Number(index);
-        const keys = [
-            'cornerFields',
-            'bombFields',
-            'shieldFields',
-            'swapFields',
-            'wildFields',
-            'crossFields',
-            'diagonalFields',
-            'shiftFields',
-            'mirrorFields'
-        ];
-        keys.forEach((k) => {
-            if (Array.isArray(gameState.specialFields[k])) {
-                gameState.specialFields[k] = gameState.specialFields[k].filter((i) => Number(i) !== index);
-            }
-        });
+        // Eine Verschiebung kann einen anderen Feldtyp überrollen.
+        for (const key of fieldListKeys) {
+            const indices = gameState.specialFields[key];
+            if (!indices) continue;
+            const position = indices.indexOf(index);
+            if (position !== -1) indices.splice(position, 1);
+        }
         const cell = ui.cellContainer.children[index];
         if (cell) {
             cell.classList.remove(
@@ -94,8 +64,8 @@ const TicTacBoardManager = (() => {
                 'shift-field',
                 'mirror-field'
             );
-            const sym = cell.querySelector('.field-symbol');
-            if (sym) sym.remove();
+            const fieldSymbol = cell.querySelector('.field-symbol');
+            if (fieldSymbol) fieldSymbol.remove();
             cell.removeAttribute('title');
         }
     }
@@ -103,17 +73,9 @@ const TicTacBoardManager = (() => {
     function initializeSpecialFields(gameState, ui) {
         const totalCells = gameState.boardSize * gameState.boardSize;
         const cornerIndices = getCornerIndices(gameState.boardSize);
-        [
-            'bombFields',
-            'shieldFields',
-            'swapFields',
-            'wildFields',
-            'crossFields',
-            'diagonalFields',
-            'shiftFields',
-            'mirrorFields'
-        ].forEach((k) => (gameState.specialFields[k] = []));
-        gameState.specialFields.cornerFields = cornerIndices;
+        for (const type of fieldTypes) gameState.specialFields[`${type}Fields`] = [];
+        gameState.specialFields.cornerFields = gameState.specialFields.enabled ? cornerIndices : [];
+        if (!gameState.specialFields.enabled) return;
 
         cornerIndices.forEach((index) => {
             const cell = ui.cellContainer.children[index];
@@ -125,70 +87,70 @@ const TicTacBoardManager = (() => {
         for (let i = 0; i < totalCells; i++) if (!cornerIndices.includes(i)) availableCells.push(i);
         shuffleArray(availableCells);
 
-        const configs = [
+        const fieldConfigs = [
             {
                 enabled: 'bombEnabled',
                 list: 'bombFields',
-                cls: 'bomb-field',
-                tip: `💣 Bombenfeld: Zerstört 3x3-Umgebung (${TicTacConfig.chanceLabel('bombTrigger')} Zündchance).`
+                className: 'bomb-field',
+                tooltip: `💣 Bombenfeld: Zerstört 3x3-Umgebung (${TicTacConfig.chanceLabel('bombTrigger')} Zündchance).`
             },
             {
                 enabled: 'shieldEnabled',
                 list: 'shieldFields',
-                cls: 'shield-field',
-                tip: '🛡️ Schildfeld: Schützt das Feld & neutralisiert den nächsten gegnerischen Effekt.'
+                className: 'shield-field',
+                tooltip: '🛡️ Schildfeld: Schützt das Feld & neutralisiert den nächsten gegnerischen Effekt.'
             },
             {
                 enabled: 'swapEnabled',
                 list: 'swapFields',
-                cls: 'swap-field',
-                tip: '🔄 Tauschfeld: Tauscht zwei belegte Felder miteinander.'
+                className: 'swap-field',
+                tooltip: '🔄 Tauschfeld: Tauscht zwei belegte Felder miteinander.'
             },
             {
                 enabled: 'wildEnabled',
                 list: 'wildFields',
-                cls: 'wild-field',
-                tip: `🃏 Übernahme-Joker: Bekehrt mit ${TicTacConfig.chanceLabel('wildTrigger')} Chance ein Gegnerfeld.`
+                className: 'wild-field',
+                tooltip: `🃏 Übernahme-Joker: Bekehrt mit ${TicTacConfig.chanceLabel('wildTrigger')} Chance ein Gegnerfeld.`
             },
             {
                 enabled: 'crossEnabled',
                 list: 'crossFields',
-                cls: 'cross-field',
-                tip: `➕ Kreuzfeld: Besetzt mit ${TicTacConfig.chanceLabel('directionalTrigger')} Chance direkte Nachbarn. Abpraller am Rand möglich.`
+                className: 'cross-field',
+                tooltip: `➕ Kreuzfeld: Besetzt mit ${TicTacConfig.chanceLabel('directionalTrigger')} Chance direkte Nachbarn. Abpraller am Rand möglich.`
             },
             {
                 enabled: 'diagonalEnabled',
                 list: 'diagonalFields',
-                cls: 'diagonal-field',
-                tip: `✖️ Diagonalfeld: Besetzt mit ${TicTacConfig.chanceLabel('directionalTrigger')} Chance diagonale Nachbarn. Abpraller am Rand möglich.`
+                className: 'diagonal-field',
+                tooltip: `✖️ Diagonalfeld: Besetzt mit ${TicTacConfig.chanceLabel('directionalTrigger')} Chance diagonale Nachbarn. Abpraller am Rand möglich.`
             },
             {
                 enabled: 'shiftEnabled',
                 list: 'shiftFields',
-                cls: 'shift-field',
-                tip: `⏩ Shift-Feld: Schiebt mit ${TicTacConfig.chanceLabel('shiftTrigger')} Chance die Reihe nach rechts zusammen.`
+                className: 'shift-field',
+                tooltip: `⏩ Shift-Feld: Schiebt mit ${TicTacConfig.chanceLabel('shiftTrigger')} Chance die Reihe nach rechts zusammen.`
             },
             {
                 enabled: 'mirrorEnabled',
                 list: 'mirrorFields',
-                cls: 'mirror-field',
-                tip: `🪞 Spiegelfeld: Kopiert dein Symbol mit ${TicTacConfig.chanceLabel('mirrorTrigger')} Chance auf das punktgespiegelte freie Feld.`
+                className: 'mirror-field',
+                tooltip: `🪞 Spiegelfeld: Kopiert dein Symbol mit ${TicTacConfig.chanceLabel('mirrorTrigger')} Chance auf das punktgespiegelte freie Feld.`
             }
         ];
-        const activeConfigs = configs.filter((c) => gameState.specialFields[c.enabled]);
+        const activeConfigs = fieldConfigs.filter((field) => gameState.specialFields[field.enabled]);
         if (activeConfigs.length === 0) return;
 
         const fieldsPerType = Math.max(
             1,
             Math.floor(Math.floor(totalCells * TicTacConfig.board.specialFieldDensity) / activeConfigs.length)
         );
-        activeConfigs.forEach((cfg) => {
+        activeConfigs.forEach((fieldConfig) => {
             if (availableCells.length > 0) {
-                gameState.specialFields[cfg.list] = availableCells.splice(0, fieldsPerType);
-                gameState.specialFields[cfg.list].forEach((index) => {
+                gameState.specialFields[fieldConfig.list] = availableCells.splice(0, fieldsPerType);
+                gameState.specialFields[fieldConfig.list].forEach((index) => {
                     const cell = ui.cellContainer.children[index];
-                    cell.classList.add(cfg.cls);
-                    cell.title = cfg.tip;
+                    cell.classList.add(fieldConfig.className);
+                    cell.title = fieldConfig.tooltip;
                 });
             }
         });
@@ -209,7 +171,7 @@ const TicTacBoardManager = (() => {
         }
         const index = Number(cell.dataset.index);
         let row = Math.floor(index / size),
-            col = index % size;
+            column = index % size;
         switch (event.key) {
             case 'ArrowUp':
                 row--;
@@ -218,18 +180,18 @@ const TicTacBoardManager = (() => {
                 row++;
                 break;
             case 'ArrowLeft':
-                col--;
+                column--;
                 break;
             case 'ArrowRight':
-                col++;
+                column++;
                 break;
             default:
                 return;
         }
         event.preventDefault();
         event.stopPropagation();
-        if (row >= 0 && row < size && col >= 0 && col < size) {
-            const nextCell = container.children[row * size + col];
+        if (row >= 0 && row < size && column >= 0 && column < size) {
+            const nextCell = container.children[row * size + column];
             setBoardTabStop(container, nextCell);
             nextCell?.focus();
         }
@@ -246,6 +208,9 @@ const TicTacBoardManager = (() => {
         mirror: 'Spiegelfeld'
     };
 
+    const fieldTypes = Object.keys(fieldLabels);
+    const fieldListKeys = ['cornerFields', ...fieldTypes.map((type) => `${type}Fields`)];
+
     function refreshCellLabels(gameState, ui) {
         const size = gameState.boardSize;
         Array.from(ui.cellContainer.children).forEach((cell, index) => {
@@ -254,7 +219,7 @@ const TicTacBoardManager = (() => {
                 'Spalte ' + ((index % size) + 1),
                 gameState.board[index] || 'leer'
             ];
-            const type = Object.keys(fieldLabels).find((key) => isSpecialFieldType(gameState, index, key));
+            const type = fieldTypes.find((key) => isSpecialFieldType(gameState, index, key));
             if (type) parts.push(fieldLabels[type]);
             else if (isCornerCell(gameState, index)) parts.push('Eckfeld');
             if (gameState.activeSpecialEffects.shield === index) parts.push('geschützt');
@@ -263,37 +228,37 @@ const TicTacBoardManager = (() => {
         });
     }
 
-    function checkWinnerForPlayer(gameState, player) {
+    function hasWinningLine(gameState, player) {
         const size = gameState.boardSize,
-            req = gameState.requiredToWin;
-        const dirs = [
-            { dr: 0, dc: 1 },
-            { dr: 1, dc: 0 },
-            { dr: 1, dc: 1 },
-            { dr: 1, dc: -1 }
+            lineLength = gameState.requiredToWin;
+        const directions = [
+            { rowStep: 0, columnStep: 1 },
+            { rowStep: 1, columnStep: 0 },
+            { rowStep: 1, columnStep: 1 },
+            { rowStep: 1, columnStep: -1 }
         ];
-        for (let r = 0; r < size; r++) {
-            for (let c = 0; c < size; c++) {
-                for (const { dr, dc } of dirs) {
+        for (let row = 0; row < size; row++) {
+            for (let column = 0; column < size; column++) {
+                for (const { rowStep, columnStep } of directions) {
                     if (
-                        r + (req - 1) * dr < 0 ||
-                        r + (req - 1) * dr >= size ||
-                        c + (req - 1) * dc < 0 ||
-                        c + (req - 1) * dc >= size
+                        row + (lineLength - 1) * rowStep < 0 ||
+                        row + (lineLength - 1) * rowStep >= size ||
+                        column + (lineLength - 1) * columnStep < 0 ||
+                        column + (lineLength - 1) * columnStep >= size
                     )
                         continue;
-                    let win = true;
-                    const combo = [];
-                    for (let i = 0; i < req; i++) {
-                        const idx = (r + i * dr) * size + (c + i * dc);
-                        if (gameState.board[idx] !== player) {
-                            win = false;
+                    let lineComplete = true;
+                    const winningIndices = [];
+                    for (let i = 0; i < lineLength; i++) {
+                        const cellIndex = (row + i * rowStep) * size + (column + i * columnStep);
+                        if (gameState.board[cellIndex] !== player) {
+                            lineComplete = false;
                             break;
                         }
-                        combo.push(idx);
+                        winningIndices.push(cellIndex);
                     }
-                    if (win) {
-                        gameState.combinationArray = combo;
+                    if (lineComplete) {
+                        gameState.winningCellIndices = winningIndices;
                         return true;
                     }
                 }
@@ -302,11 +267,11 @@ const TicTacBoardManager = (() => {
         return false;
     }
 
-    function checkWinner(gameState) {
+    function getRoundResult(gameState) {
         const first = gameState.currentPlayer === 'O' ? 'O' : 'X';
         const second = first === 'X' ? 'O' : 'X';
-        if (checkWinnerForPlayer(gameState, first)) return first;
-        if (checkWinnerForPlayer(gameState, second)) return second;
+        if (hasWinningLine(gameState, first)) return first;
+        if (hasWinningLine(gameState, second)) return second;
         return gameState.board.every((cell) => cell !== '') ? 'Tie' : '';
     }
 
@@ -317,11 +282,11 @@ const TicTacBoardManager = (() => {
         getCornerIndices,
         isCornerCell,
         isSpecialFieldType,
-        isAnySpecialField,
-        getNeighborCells,
+        isSpecialCell,
+        getNeighborIndices,
         consumeSpecialField,
         initializeSpecialFields,
-        checkWinnerForPlayer,
-        checkWinner
+        hasWinningLine,
+        getRoundResult
     };
 })();

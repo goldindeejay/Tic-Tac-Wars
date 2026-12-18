@@ -1,11 +1,11 @@
-module.exports = function ({ assert, TicTacScoreController: scores, TicTacAI: ai, statusEl, cellC }) {
+module.exports = function ({ assert, TicTacScoreController: scores, TicTacAI: ai, statusElement, cellContainer }) {
     const state = {
         playMode: 'computer',
         difficulty: 'adaptive',
         playerSymbol: 'O',
         player1Name: 'Alice',
         player2Name: 'Computer',
-        combinationArray: [],
+        winningCellIndices: [],
         scores: { player: 0, computer: 0, ties: 0 }
     };
     const learned = [];
@@ -16,7 +16,7 @@ module.exports = function ({ assert, TicTacScoreController: scores, TicTacAI: ai
     for (const result of ['O', 'X', 'Tie']) {
         scores.finalize(result, {
             gameState: state,
-            ui: { statusText: statusEl, cellContainer: cellC },
+            ui: { statusText: statusElement, cellContainer: cellContainer },
             scheduleRoundTask: (callback) => callback(),
             addMoveLog() {},
             updateScoresDisplay() {}

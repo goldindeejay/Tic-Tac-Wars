@@ -1,5 +1,5 @@
-module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: bm, ls }) {
-    const aiS = {
+module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: boardManager, storage }) {
+    const blockingState = {
         boardSize: 3,
         requiredToWin: 3,
         difficulty: 'adaptive',
@@ -10,9 +10,9 @@ module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: bm, ls })
     };
     assert(
         ai.chooseMove(
-            aiS,
-            () => bm.checkWinner(aiS),
-            (p) => bm.checkWinnerForPlayer(aiS, p)
+            blockingState,
+            () => boardManager.getRoundResult(blockingState),
+            (p) => boardManager.hasWinningLine(blockingState, p)
         ) === 2,
         'KI blockiert Sieg'
     );
@@ -32,8 +32,8 @@ module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: bm, ls })
     const record = (state) => {
         const move = ai.chooseMove(
             state,
-            () => bm.checkWinner(state),
-            (p) => bm.checkWinnerForPlayer(state, p)
+            () => boardManager.getRoundResult(state),
+            (p) => boardManager.hasWinningLine(state, p)
         );
         ai.learnFromOutcome('ai_win');
         return move;
@@ -46,8 +46,8 @@ module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: bm, ls })
         'Regression: separate learning keys for distinct board positions'
     );
     assert(
-        JSON.parse(ls.get('tictacwars_ai_memory_v2') || '{}') &&
-            Object.keys(JSON.parse(ls.get('tictacwars_ai_memory_v2') || '{}')).length === 2,
+        JSON.parse(storage.get('tictacwars_ai_memory_v2') || '{}') &&
+            Object.keys(JSON.parse(storage.get('tictacwars_ai_memory_v2') || '{}')).length === 2,
         'Regression: new memory format saved separately'
     );
     ai.clearMemory();
@@ -95,8 +95,8 @@ module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: bm, ls })
             state.difficulty = 'hard';
             const move = ai.chooseMove(
                 state,
-                () => bm.checkWinner(state),
-                (p) => bm.checkWinnerForPlayer(state, p)
+                () => boardManager.getRoundResult(state),
+                (p) => boardManager.hasWinningLine(state, p)
             );
             const expected = reference([...b], 'O');
             if (move < 0 || b[move] !== '' || JSON.stringify(state.board) !== JSON.stringify(b)) mismatches++;
@@ -126,8 +126,8 @@ module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: bm, ls })
     assert(
         ai.chooseMove(
             mirrorChoice,
-            () => bm.checkWinner(mirrorChoice),
-            (p) => bm.checkWinnerForPlayer(mirrorChoice, p)
+            () => boardManager.getRoundResult(mirrorChoice),
+            (p) => boardManager.hasWinningLine(mirrorChoice, p)
         ) === 0,
         'Regression: mirror field counted as special in AI evaluation'
     );
