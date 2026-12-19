@@ -3,7 +3,8 @@ const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { chromium } = require('playwright');
+const { chromium, firefox, webkit } = require('playwright');
+const engines = { chromium, firefox, webkit };
 
 const root = path.resolve(__dirname, '..');
 const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' };
@@ -23,11 +24,11 @@ const server = http.createServer(async (req, res) => {
     }
 });
 
-async function main() {
-    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+async function testBrowser(name) {
+    console.log('Browser:', name);
     let browser;
     try {
-        browser = await chromium.launch({ headless: true });
+        browser = await engines[name].launch({ headless: true });
         const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
         page.setDefaultTimeout(10000);
         const errors = [];
@@ -242,6 +243,17 @@ async function main() {
         await require('./browser/special-menu.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
     } finally {
         if (browser) await browser.close();
+    }
+}
+
+async function main() {
+    const requested = process.argv[2] ?? 'chromium';
+    const names = requested === 'all' ? Object.keys(engines) : [requested];
+    if (names.some((name) => !Object.hasOwn(engines, name))) throw new Error('Unbekannter Browser: ' + requested);
+    await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+    try {
+        for (const name of names) await testBrowser(name);
+    } finally {
         server.close();
     }
 }

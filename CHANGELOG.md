@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added 120 seeded matches, a shared test clock, LCOV reports and benchmarks for all three board sizes.
+- Updated Playwright and added Chromium, Firefox and WebKit jobs to GitHub Actions. CI also publishes coverage and benchmark results.
+
 - Organized classic browser scripts under `src/` and Playwright scenarios under `tests/browser/`. Direct file startup still works.
 - Split styles into nine files under `styles/` with shared CSS variables. When copying the game, keep both `src/` and `styles/` alongside `index.html`.
 - Documented state, fields and move handling with JSDoc. Added ESLint and `npm run check`, and extended formatting to CSS.
@@ -24,4 +27,4 @@ The new adaptive memory format uses `tictacwars_ai_memory_v2`. Old v1 entries ca
 
 ### Validation and limitations
 
-Node.js syntax checks and the simulated-DOM test suite passed. The reference comparison covers standard 3×3 positions (X starts, O controlled by the AI, no special fields); it does not prove optimal play on larger boards, in adaptive mode, or with special fields. The test environment at that time blocked local file navigation. The current Chromium suite also covers direct file startup.
+Node.js syntax checks and the simulated-DOM test suite passed. The reference comparison covers standard 3×3 positions (X starts, O controlled by the AI, no special fields); it does not prove optimal play on larger boards, in adaptive mode, or with special fields. The test environment at that time blocked local file navigation. The current Playwright suite also covers direct file startup.

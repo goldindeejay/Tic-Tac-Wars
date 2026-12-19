@@ -14,9 +14,7 @@ function assert(condition, message) {
     }
 }
 
-const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
-
-const scriptNames = Array.from(html.matchAll(/<script\s+src="(src\/[\w/-]+\.js)"/g), (match) => match[1]);
+const { html, scriptNames, scripts } = require('./tests/game-scripts.cjs');
 const expectedScriptOrder = [
     'src/core/game-config.js',
     'src/fields/special-field-registry.js',
@@ -48,7 +46,6 @@ assert(
     scriptNames.join() === expectedScriptOrder.join(),
     'Die lokalen Skripte werden einmal und in Abhängigkeitsreihenfolge geladen'
 );
-const scripts = scriptNames.map((name) => [name, fs.readFileSync(path.join(__dirname, name), 'utf8')]);
 for (const file of fs
     .readdirSync(testsDirectory)
     .filter((name) => name.endsWith('.test.cjs'))

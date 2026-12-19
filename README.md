@@ -36,14 +36,20 @@ npm test
 
 The runner loads local scripts in HTML order and gives each `tests/*.test.cjs` suite a fresh simulated DOM and storage. The AI tests compare hard-mode moves against reference minimax over 2,097 reachable positions for the ordinary 3×3 game with X starting and O controlled by the computer.
 
-Install the pinned tools with `npm ci`. Run `npm run check` for Prettier, ESLint and regression tests. The browser suite runs separately and requires Chromium.
+Install the pinned tools with `npm ci`. Run `npm run check` for Prettier, ESLint and regression tests. The Playwright suite runs separately. Install the browsers once after updating Playwright.
 
 ```sh
 npm ci
 npm run check
-npx playwright install chromium
-npm run test:browser
+npm run test:coverage
+npm run benchmark
+npx playwright install chromium firefox webkit
+npm run test:browser:all
 ```
+
+The Node suite includes 120 reproducible matches. Run `npm run test:random` for these alone or `npm run test:random -- 41` for the twelve combinations of one seed. Coverage measures the game scripts exercised by Node and writes `coverage/lcov.info`. Benchmarks measure board evaluation and hard-mode move selection on each board size and write `benchmarks/results.json`.
+
+`npm run test:browser` defaults to Chromium. Pass `-- firefox` or `-- webkit` to select one engine. On Linux, `npx playwright install --with-deps chromium firefox webkit` also installs the required system libraries and may require administrator privileges.
 
 The browser tests start their own local server and cover desktop and mobile layouts, keyboard and touch input, special fields, timers and tournaments. They also open `index.html` directly and play six complete Chaos matches across all board sizes in local two-player and adaptive AI modes.
 
@@ -53,7 +59,7 @@ Use `npm run lint` for ESLint alone. Run `npm run format:check` to check formatt
 
 - [Game rules and architecture](documentation.md)
 - [Roadmap](ROADMAP.md)
-- [Stabilization notes](CHANGELOG.md)
+- [Changelog](CHANGELOG.md)
 
 ## Source layout
 
@@ -65,7 +71,7 @@ Use `npm run lint` for ESLint alone. Run `npm run format:check` to check formatt
 | `src/ui/` | Menu, input, dialogs and startup |
 | `src/effects/` | Animation, particles, audio and local statistics |
 | `styles/` | Shared variables, component styles, animations and responsive rules |
-| `tests/` | Node suites, simulated DOM and Chromium entry point |
+| `tests/` | Node suites, simulated DOM, coverage, benchmarks and Playwright entry point |
 | `tests/browser/` | Full matches, mobile layouts, animations and special-field settings |
 
 [src/core/game-controller.js](src/core/game-controller.js) connects the controllers and coordinates move resolution. [src/core/game-state.js](src/core/game-state.js) separates immutable match settings, scores and per-round data. [src/ui/input-controller.js](src/ui/input-controller.js) checks the active phase before accepting moves, timeouts and swap selections. [src/core/round-controller.js](src/core/round-controller.js) owns round setup and cleanup.

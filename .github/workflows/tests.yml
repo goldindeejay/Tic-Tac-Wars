@@ -4,14 +4,17 @@ on:
   pull_request:
 permissions:
   contents: read
+
 jobs:
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
@@ -21,19 +24,44 @@ jobs:
           for file in src/**/*.js tests/**/*.cjs run-all-tests.js eslint.config.cjs; do
             node --check "$file" || exit 1
           done
-      - name: Regression tests
-        run: npm test
-  browser-smoke:
+      - name: Regression tests, seeded matches and coverage
+        run: npm run test:coverage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage/lcov.info
+          if-no-files-found: error
+
+  benchmark:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
-      - name: Install Playwright
-        run: npm ci
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+          node-version: '24'
+      - run: npm run benchmark
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks
+          path: benchmarks/results.json
+          if-no-files-found: error
+
+  browser-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Install browser and system dependencies
+        run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser smoke tests
-        run: npm run test:browser
+        run: npm run test:browser -- ${{ matrix.browser }}

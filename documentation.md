@@ -156,7 +156,29 @@ Zum Spielen genügt ein Browser. Für die Entwicklungswerkzeuge unterstützt das
 | `npm run format:check` | Prüft die Formatierung von JavaScript, CSS, Tests und HTML. |
 | `npm run format` | Schreibt die von Prettier formatierten Dateien. |
 | `npm run check` | Führt Formatprüfung, ESLint und Node-Tests nacheinander aus. |
-| `npx playwright install chromium` | Installiert den zu Playwright passenden Testbrowser. |
-| `npm run test:browser` | Startet einen lokalen Server und prüft das Spiel in Chromium. Die vollständigen Chaos-Partien öffnen `index.html` direkt. |
+| `npm run test:random` | Spielt die Zufallspartien aus `npm test` separat. |
+| `npm run test:random -- 41` | Wiederholt die zwölf Varianten für den Startwert 41. |
+| `npm run test:coverage` | Führt die Node-Tests mit V8-Abdeckungsmessung aus und erzeugt `coverage/lcov.info`. |
+| `npm run benchmark` | Misst Brettauswertung und KI-Zugwahl und schreibt `benchmarks/results.json`. |
+| `npx playwright install chromium firefox webkit` | Installiert die passenden Testbrowser. Unter Linux installiert die Option `--with-deps` bei Bedarf zusätzlich Systempakete. |
+| `npm run test:browser` | Startet die Browser-Suite standardmäßig mit Chromium. |
+| `npm run test:browser -- firefox` | Wählt Firefox. Für WebKit lautet das Argument `webkit`. |
+| `npm run test:browser:all` | Führt die Suite nacheinander in Chromium, Firefox und WebKit aus. |
 
-`tests/browser-smoke.cjs` startet die Chromium-Tests und bindet die Szenarien aus `tests/browser/` ein. Die GitHub-Actions-Konfiguration in `.github/workflows/tests.yml` trennt die Codeprüfungen einschließlich Syntaxprüfung von den Browser-Tests.
+### Zufallspartien reproduzieren
+
+`tests/random-matches.test.cjs` kombiniert die Startwerte 41 bis 50 mit drei Brettgrößen, zwei Spielmodi und den Regelsätzen Klassisch und Chaos. Daraus entstehen 120 Partien. Jede startet mit eigenem Speicher und Zufallsgenerator. Der Startwert bestimmt auch die KI-Stufe und das Symbol im Computermodus. Die Testuhr in `tests/round-clock.cjs` arbeitet zeitversetzte Aktionen in der vorgesehenen Reihenfolge ab.
+
+Bei einem Fehler nennt die Ausgabe Startwert, Größe, Modus und Spezialfeldoption. Übergib den Startwert als ganze Zahl von 0 bis 4294967295 an `npm run test:random --`. Der Test kontrolliert die Gewinnlinien unabhängig von der Spiellogik, prüft Remis und Wertung und versucht nach Rundenende weitere Züge. Obergrenzen für Eingaben und Timer erkennen festgefahrene Partien.
+
+### Testabdeckung und Laufzeiten
+
+`tests/game-scripts.cjs` liest die lokalen Skripte in HTML-Reihenfolge ein. Datei-URLs ordnen den Code aus der DOM-Simulation den Dateien unter `src/` zu. Die Messung erfasst Zeilen, Verzweigungen und Funktionen der Node-Tests. Browserläufe sind separat. Ein leerer Bericht oder ein fehlendes Spielskript lässt die Prüfung fehlschlagen.
+
+`tests/benchmark.cjs` setzt X in die Mitte und misst für jede Brettgröße die Ergebnisprüfung sowie den ersten Zug der schweren KI als O. Auf fünf Aufwärmaufrufe folgen 30 Messungen. Für die kurze Ergebnisprüfung mittelt jede Messung 1000 Aufrufe. Die Tabelle zeigt Median und 95. Perzentil in Millisekunden pro Aufruf. Die KI sucht auf größeren Brettern weniger tief. Vergleiche deshalb dieselbe Brettgröße mit gleicher Node-Version auf vergleichbarer Hardware. Laufzeiten sind Messwerte ohne feste Zeitgrenze.
+
+### Browser und GitHub Actions
+
+`tests/browser-smoke.cjs` startet einen lokalen Server und bindet die Szenarien aus `tests/browser/` ein. Die sechs vollständigen Chaos-Partien öffnen `index.html` direkt. Firefox verwendet für mobile Ansichten kleine Fenster mit Touch-Eingabe, weil Playwright dort die Option `isMobile` nicht unterstützt.
+
+Bei Push und Pull Request startet `.github/workflows/tests.yml` die Codeprüfungen samt Abdeckungsmessung, den Benchmark und je einen unabhängigen Job pro Browser. GitHub Actions stellt die Dateien `coverage/lcov.info` und `benchmarks/results.json` als Artefakte bereit. Git ignoriert die lokal erzeugten Berichte.

@@ -5,7 +5,7 @@ module.exports = async function testMobile(browser, url) {
         const page = await browser.newPage({
             viewport: { width, height },
             screen: { width, height },
-            isMobile: true,
+            isMobile: browser.browserType().name() !== 'firefox',
             hasTouch: true,
             deviceScaleFactor: 2
         });

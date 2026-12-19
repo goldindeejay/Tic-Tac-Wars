@@ -1,3 +1,5 @@
+const installRoundClock = require('./round-clock.cjs');
+
 module.exports = function ({
     assert,
     vm,
@@ -12,23 +14,7 @@ module.exports = function ({
     cellContainer,
     statusElement
 }) {
-    const pending = [];
-    let now = 0;
-    browserWindow.setTimeout = (callback, delay = 0) => {
-        pending.push({ callback, at: now + delay });
-        return pending.length;
-    };
-    function tick(ms) {
-        const end = now + ms;
-        while (pending.length) {
-            pending.sort((a, b) => a.at - b.at);
-            if (pending[0].at > end) break;
-            const task = pending.shift();
-            now = task.at;
-            task.callback();
-        }
-        now = end;
-    }
+    const { tick } = installRoundClock(browserWindow);
 
     const random = (n) => vm.runInContext('Math.random = () => ' + n, scriptContext);
     function begin(mode = 'human', size = 3, field = null, rng = 0.1, comeback = false) {

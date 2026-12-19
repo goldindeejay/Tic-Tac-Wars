@@ -8,7 +8,11 @@ module.exports = async function testSpecialMenu(browser, url) {
         [1280, 900]
     ]) {
         const mobile = width < 720;
-        const page = await browser.newPage({ viewport: { width, height }, hasTouch: mobile, isMobile: mobile });
+        const page = await browser.newPage({
+            viewport: { width, height },
+            hasTouch: mobile,
+            isMobile: mobile && browser.browserType().name() !== 'firefox'
+        });
         page.setDefaultTimeout(7500);
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));

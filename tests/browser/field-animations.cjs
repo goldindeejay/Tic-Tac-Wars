@@ -4,7 +4,7 @@ module.exports = async function testFieldAnimations(browser, url) {
     async function start(type, reducedMotion, run) {
         const page = await browser.newPage({
             viewport: { width: 360, height: 800 },
-            isMobile: true,
+            isMobile: browser.browserType().name() !== 'firefox',
             hasTouch: true,
             reducedMotion
         });
