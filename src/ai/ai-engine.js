@@ -1,4 +1,4 @@
-/* global TicTacConfig, TicTacFieldRegistry */
+/* global TicTacConfig, TicTacFieldRegistry, TicTacMoveSearch */
 /* exported TicTacAI */
 
 const TicTacAI = (() => {
@@ -58,7 +58,8 @@ const TicTacAI = (() => {
 
     function getLearnedBonus(gameState, index) {
         const learnedScore = memory[createMoveMemoryKey(gameState, index)];
-        return typeof learnedScore === 'number' ? learnedScore : 0;
+        if (!Number.isFinite(learnedScore)) return 0;
+        return Math.max(aiConfig.minMemoryScore, Math.min(aiConfig.maxMemoryScore, learnedScore));
     }
 
     function recordMove(gameState, index) {
@@ -110,193 +111,26 @@ const TicTacAI = (() => {
         return available.length === 0 ? -1 : available.at(Math.floor(Math.random() * available.length));
     }
 
-    function findWinningMove(gameState, player, hasWinningLine) {
-        for (let i = 0; i < gameState.round.board.length; i++) {
-            if (gameState.round.board[i] === '') {
-                gameState.round.board[i] = player;
-                const won = hasWinningLine(player);
-                gameState.round.board[i] = '';
-                if (won) return i;
-            }
-        }
-        return -1;
-    }
-
-    function evaluateBoardHeuristic(gameState) {
-        const size = gameState.settings.boardSize,
-            lineLength = gameState.settings.requiredToWin;
-        const ai = gameState.settings.computerSymbol,
-            human = gameState.settings.playerSymbol;
-        const directions = [new Array(0, 1), new Array(1, 0), new Array(1, 1), [1, -1]];
-        let total = 0;
-
-        for (let row = 0; row < size; row++) {
-            for (let column = 0; column < size; column++) {
-                for (let d = 0; d < directions.length; d++) {
-                    const rowStep = directions.at(d).at(0),
-                        columnStep = directions.at(d).at(1);
-                    const endRow = row + (lineLength - 1) * rowStep,
-                        endColumn = column + (lineLength - 1) * columnStep;
-                    if (endRow < 0 || endRow >= size || endColumn < 0 || endColumn >= size) continue;
-                    let aiCount = 0,
-                        humanCount = 0;
-                    for (let i = 0; i < lineLength; i++) {
-                        const symbol = gameState.round.board[(row + i * rowStep) * size + (column + i * columnStep)];
-                        if (symbol === ai) aiCount++;
-                        else if (symbol === human) humanCount++;
-                    }
-                    if (aiCount > 0 && humanCount === 0) total += Math.pow(aiConfig.ownLineBase, aiCount);
-                    else if (humanCount > 0 && aiCount === 0)
-                        total -= Math.pow(aiConfig.ownLineBase, humanCount) * aiConfig.opponentThreatMultiplier;
-                }
-            }
-        }
-        return total;
-    }
-
-    function alphaBeta(gameState, getRoundResult, depth, maxDepth, alpha, beta, isMaximizing, scoreCache) {
-        const key = JSON.stringify([isMaximizing, depth, gameState.round.board]);
-        const originalAlpha = alpha,
-            originalBeta = beta;
-        const cached = scoreCache.get(key);
-        if (cached) {
-            if (cached.flag === 'exact') return cached.value;
-            if (cached.flag === 'lower') alpha = Math.max(alpha, cached.value);
-            else if (cached.flag === 'upper') beta = Math.min(beta, cached.value);
-            if (alpha >= beta) return cached.value;
-        }
-        // A pruned search yields a bound, not necessarily an exact score.
-        const store = (value) =>
-            scoreCache.set(key, {
-                value,
-                flag: value <= originalAlpha ? 'upper' : value >= originalBeta ? 'lower' : 'exact'
-            });
-
-        const result = getRoundResult();
-        if (result === gameState.settings.computerSymbol) return aiConfig.winScore - depth * aiConfig.depthPenalty;
-        if (result === gameState.settings.playerSymbol) return -aiConfig.winScore + depth * aiConfig.depthPenalty;
-        if (result === 'Tie') return 0;
-        if (depth >= maxDepth) return evaluateBoardHeuristic(gameState);
-
-        const center = Math.floor(gameState.round.board.length / 2);
-        const candidates = [];
-        for (let i = 0; i < gameState.round.board.length; i++) {
-            if (gameState.round.board[i] === '') candidates.push(i);
-        }
-        candidates.sort((a, b) => Math.abs(a - center) - Math.abs(b - center));
-
-        if (isMaximizing) {
-            let best = -Infinity;
-            for (let k = 0; k < candidates.length; k++) {
-                const i = candidates.at(k);
-                gameState.round.board[i] = gameState.settings.computerSymbol;
-                const branchScore = alphaBeta(
-                    gameState,
-                    getRoundResult,
-                    depth + 1,
-                    maxDepth,
-                    alpha,
-                    beta,
-                    false,
-                    scoreCache
-                );
-                gameState.round.board[i] = '';
-                if (branchScore > best) best = branchScore;
-                if (best > alpha) alpha = best;
-                if (beta <= alpha) break;
-            }
-            store(best);
-            return best;
-        } else {
-            let best = Infinity;
-            for (let k = 0; k < candidates.length; k++) {
-                const i = candidates.at(k);
-                gameState.round.board[i] = gameState.settings.playerSymbol;
-                const branchScore = alphaBeta(
-                    gameState,
-                    getRoundResult,
-                    depth + 1,
-                    maxDepth,
-                    alpha,
-                    beta,
-                    true,
-                    scoreCache
-                );
-                gameState.round.board[i] = '';
-                if (branchScore < best) best = branchScore;
-                if (best < beta) beta = best;
-                if (beta <= alpha) break;
-            }
-            store(best);
-            return best;
-        }
-    }
-
-    function findBestMove(gameState, getRoundResult, hasWinningLine) {
-        const winningMove = findWinningMove(gameState, gameState.settings.computerSymbol, hasWinningLine);
-        if (winningMove !== -1) return winningMove;
-
-        const blockingMove = findWinningMove(gameState, gameState.settings.playerSymbol, hasWinningLine);
-        if (blockingMove !== -1) return blockingMove;
-
-        const maxDepth =
-            gameState.settings.boardSize === 3
-                ? aiConfig.depth3x3
-                : gameState.settings.boardSize === 5
-                  ? aiConfig.depth5x5
-                  : aiConfig.depth7x7;
-        const scoreCache = new Map();
-        const center = Math.floor(gameState.round.board.length / 2);
-        let bestScore = -Infinity;
-        let chosenMove = -1;
-
-        for (let i = 0; i < gameState.round.board.length; i++) {
-            if (gameState.round.board[i] === '') {
-                gameState.round.board[i] = gameState.settings.computerSymbol;
-                let score = alphaBeta(gameState, getRoundResult, 1, maxDepth, -Infinity, Infinity, false, scoreCache);
-                gameState.round.board[i] = '';
-
-                score -= Math.abs(i - center) * aiConfig.centerDistancePenalty;
-                if (TicTacFieldRegistry.findAt(gameState.round.specialFields, i)) score += aiConfig.specialFieldBonus;
-                if (gameState.settings.difficulty === 'adaptive')
-                    score += getLearnedBonus(gameState, i) * aiConfig.adaptiveBonusMultiplier;
-
-                if (score > bestScore) {
-                    bestScore = score;
-                    chosenMove = i;
-                }
-            }
-        }
-        return chosenMove !== -1 ? chosenMove : chooseRandomMove(gameState.round.board);
+    function findBestMove(gameState) {
+        const learned =
+            gameState.settings.difficulty === 'adaptive'
+                ? gameState.round.board.map((symbol, index) => (symbol ? 0 : getLearnedBonus(gameState, index)))
+                : [];
+        return TicTacMoveSearch.analyze(gameState, learned).index;
     }
 
     /**
-     * Die Suche belegt leere Felder vorübergehend. Beide Rückrufe müssen das aktuelle Brett
-     * ohne Nebenwirkungen auswerten. Nur die adaptive KI merkt sich den gewählten Zug.
+     * Nur die adaptive KI merkt sich den gewählten Zug.
      * @param {GameState} gameState
-     * @param {() => (PlayerSymbol|'Tie'|'')} getRoundResult
-     * @param {(player: PlayerSymbol) => boolean} hasWinningLine
      * @returns {number} Freier Feldindex oder -1 bei vollem Brett.
      */
-    function chooseMove(gameState, getRoundResult, hasWinningLine) {
-        let chosenMove;
-        switch (gameState.settings.difficulty) {
-            case 'easy':
-                chosenMove = chooseRandomMove(gameState.round.board);
-                break;
-            case 'middle':
-                chosenMove =
-                    Math.random() < TicTacConfig.probabilities.mediumRandomMove
-                        ? chooseRandomMove(gameState.round.board)
-                        : findBestMove(gameState, getRoundResult, hasWinningLine);
-                break;
-            case 'adaptive':
-            case 'hard':
-            default:
-                chosenMove = findBestMove(gameState, getRoundResult, hasWinningLine);
-                break;
-        }
-        if (gameState.settings.difficulty === 'adaptive') recordMove(gameState, chosenMove);
+    function chooseMove(gameState) {
+        const difficulty = gameState.settings.difficulty;
+        const random =
+            difficulty === 'easy' ||
+            (difficulty === 'middle' && Math.random() < TicTacConfig.probabilities.mediumRandomMove);
+        const chosenMove = random ? chooseRandomMove(gameState.round.board) : findBestMove(gameState);
+        if (difficulty === 'adaptive') recordMove(gameState, chosenMove);
         return chosenMove;
     }
 

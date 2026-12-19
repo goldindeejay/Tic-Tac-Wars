@@ -235,6 +235,7 @@ async function testBrowser(name) {
             oldO
         );
         console.log('PASS: hard-mode computer response');
+        await require('./browser/worker-probe.cjs')(page);
         assert.deepEqual(errors, [], 'Uncaught JavaScript errors');
         console.log('PASS: no uncaught JavaScript errors during smoke tests');
         await require('./browser/full-matches.cjs')(browser);

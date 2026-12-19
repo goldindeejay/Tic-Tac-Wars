@@ -316,6 +316,7 @@ module.exports = function createGame(scripts) {
     };
     const intervalCallbacks = [];
     const browserWindow = {
+        performance,
         document,
         localStorage: {
             getItem: (k) => (storage.has(k) ? storage.get(k) : null),
@@ -369,7 +370,7 @@ module.exports = function createGame(scripts) {
 
     for (const [filename, script] of scripts) vm.runInContext(script, scriptContext, { filename });
     const modules = vm.runInContext(
-        '({ TicTacGameState, TicTacFieldRegistry, TicTacInputController, TicTacConfig, TicTacSwapController, TicTacTurnController, TicTacFieldAnimations, TicTacBoardManager, TicTacAI, TicTacSpecialFieldActions, TicTacTournamentTimer, TicTacScoreController, TicTacUIController, TicTacWars })',
+        '({ TicTacGameState, TicTacFieldRegistry, TicTacInputController, TicTacConfig, TicTacSwapController, TicTacTurnController, TicTacFieldAnimations, TicTacBoardManager, TicTacAI, TicTacFieldPreview, TicTacMoveSearch, TicTacSpecialFieldActions, TicTacTournamentTimer, TicTacScoreController, TicTacUIController, TicTacWars })',
         scriptContext
     );
     function createMatch(options = {}) {

@@ -10,11 +10,11 @@ Open `index.html` in a modern browser, or serve this directory using `python3 -m
 
 - 3×3, 5×5 and 7×7 boards (3, 5 or 7 consecutive symbols to win).
 - Local two-player mode and four computer difficulty settings.
-- Alpha-beta search with a depth-limited heuristic on larger boards.
+- Alpha-beta search with fork detection, probability-weighted special fields and iterative deepening on larger boards.
 - Adaptive move scoring based on previous outcomes, stored locally in the browser.
 - Optional special fields, comeback mechanics, tournament settings, timer, logs and audio.
 
-The AI evaluates ordinary placements and special-field bonuses; it does not fully simulate every random special-field effect. The adaptive mode is not a full Q-learning implementation.
+The AI evaluates the possible outcomes of each candidate move on a copy of the board. It weighs random effects by their probabilities and accounts for shields and corner turns. Subsequent plies use ordinary placements. On larger boards the search targets 10 ms and keeps the last completed depth. Classic 3×3 is solved without a timer. See the [strategy and limits](documentation.md#zugwahl-der-ki).
 
 ## Keyboard controls
 
@@ -34,7 +34,7 @@ Use Node.js 22.13 or later in the 22.x line, or Node.js 24 or newer. The regress
 npm test
 ```
 
-The runner loads local scripts in HTML order and gives each `tests/*.test.cjs` suite a fresh simulated DOM and storage. The AI tests compare hard-mode moves against reference minimax over 2,097 reachable positions for the ordinary 3×3 game with X starting and O controlled by the computer.
+The runner loads local scripts in HTML order and gives each `tests/*.test.cjs` suite a fresh simulated DOM and storage. The AI tests compare hard-mode moves against reference minimax over all 4,520 reachable nonterminal positions of the ordinary 3×3 game with X starting. The computer plays the side to move.
 
 Install the pinned tools with `npm ci`. Run `npm run check` for Prettier, ESLint and regression tests. The Playwright suite runs separately. Install the browsers once after updating Playwright.
 
@@ -51,7 +51,7 @@ The Node suite includes 120 reproducible matches. Run `npm run test:random` for 
 
 `npm run test:browser` defaults to Chromium. Pass `-- firefox` or `-- webkit` to select one engine. On Linux, `npx playwright install --with-deps chromium firefox webkit` also installs the required system libraries and may require administrator privileges.
 
-The browser tests start their own local server and cover desktop and mobile layouts, keyboard and touch input, special fields, timers and tournaments. They also open `index.html` directly and play six complete Chaos matches across all board sizes in local two-player and adaptive AI modes.
+The browser tests start their own local server and cover desktop and mobile layouts, keyboard and touch input, special fields, timers and tournaments. They also open `index.html` directly and play six complete Chaos matches across all board sizes in local two-player and adaptive AI modes. A test-only Web Worker compares the same 7×7 decision on the main thread and in a worker.
 
 Use `npm run lint` for ESLint alone. Run `npm run format:check` to check formatting or `npm run format` to apply Prettier to source scripts, CSS, tests, the ESLint configuration and HTML.
 
@@ -66,7 +66,7 @@ Use `npm run lint` for ESLint alone. Run `npm run format:check` to check formatt
 | Directory | Contents |
 | --- | --- |
 | `src/core/` | Configuration, match state, board, turns, scores and timers |
-| `src/ai/` | Move search and adaptive memory |
+| `src/ai/` | Move search, special-field previews and adaptive memory |
 | `src/fields/` | Special fields, counters and comeback mechanics |
 | `src/ui/` | Menu, input, dialogs and startup |
 | `src/effects/` | Animation, particles, audio and local statistics |

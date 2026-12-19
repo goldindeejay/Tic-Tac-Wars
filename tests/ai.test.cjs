@@ -1,4 +1,4 @@
-module.exports = function ({ assert, createMatch, TicTacAI: ai, TicTacBoardManager: boardManager, storage }) {
+module.exports = function ({ assert, createMatch, TicTacAI: ai, storage }) {
     const makeState = (board, options = {}) => {
         const state = createMatch({ difficulty: 'adaptive', ...options });
         state.round.currentPlayer = 'O';
@@ -7,14 +7,7 @@ module.exports = function ({ assert, createMatch, TicTacAI: ai, TicTacBoardManag
     };
     const blockingState = makeState(['X', 'X', '', 'O', '', '', '', '', '']);
     const beforeBlock = JSON.stringify(blockingState);
-    assert(
-        ai.chooseMove(
-            blockingState,
-            () => boardManager.getRoundResult(blockingState),
-            (p) => boardManager.hasWinningLine(blockingState, p)
-        ) === 2,
-        'KI blockiert Sieg'
-    );
+    assert(ai.chooseMove(blockingState) === 2, 'KI blockiert Sieg');
     assert(
         JSON.stringify(blockingState) === beforeBlock,
         'KI hinterlässt nach dem Blocken keine simulierte Gewinnlinie'
@@ -66,11 +59,7 @@ module.exports = function ({ assert, createMatch, TicTacAI: ai, TicTacBoardManag
     // Regression tests for state-key collisions and alpha-beta transposition bounds.
     ai.clearMemory();
     const record = (state) => {
-        const move = ai.chooseMove(
-            state,
-            () => boardManager.getRoundResult(state),
-            (p) => boardManager.hasWinningLine(state, p)
-        );
+        const move = ai.chooseMove(state);
         ai.learnFromOutcome('ai_win');
         return move;
     };
@@ -126,33 +115,29 @@ module.exports = function ({ assert, createMatch, TicTacAI: ai, TicTacBoardManag
         const key = JSON.stringify([b, turn]);
         if (visited.has(key) || winner(b)) return;
         visited.add(key);
-        if (turn === 'O') {
-            const state = makeState([...b], { difficulty: 'hard' });
-            const beforeSearch = JSON.stringify(state);
-            const move = ai.chooseMove(
-                state,
-                () => boardManager.getRoundResult(state),
-                (p) => boardManager.hasWinningLine(state, p)
-            );
-            const expected = reference([...b], 'O');
-            if (move < 0 || b[move] !== '' || JSON.stringify(state) !== beforeSearch) mismatches++;
-            else {
-                b[move] = 'O';
-                if (reference(b, 'X') !== expected) mismatches++;
-                b[move] = '';
-            }
-            checked++;
+        const next = turn === 'O' ? 'X' : 'O';
+        const state = makeState([...b], { difficulty: 'hard', playerSymbol: next });
+        state.round.currentPlayer = turn;
+        const beforeSearch = JSON.stringify(state);
+        const move = ai.chooseMove(state);
+        const expected = reference([...b], turn);
+        if (move < 0 || b[move] !== '' || JSON.stringify(state) !== beforeSearch) mismatches++;
+        else {
+            b[move] = turn;
+            if (reference(b, next) !== expected) mismatches++;
+            b[move] = '';
         }
+        checked++;
         for (let i = 0; i < 9; i++)
             if (!b[i]) {
                 b[i] = turn;
-                enumerate(b, turn === 'O' ? 'X' : 'O');
+                enumerate(b, next);
                 b[i] = '';
             }
     }
     enumerate(Array(9).fill(''), 'X');
     assert(
-        checked > 2000 && mismatches === 0,
+        checked === 4520 && mismatches === 0,
         `Regression: classical 3x3 AI optimal in ${checked} positions (${mismatches} mismatches)`
     );
     console.log(`Reference minimax: ${checked} positions, ${mismatches} mismatches`);
@@ -162,12 +147,5 @@ module.exports = function ({ assert, createMatch, TicTacAI: ai, TicTacBoardManag
         enabledTypes: ['mirror']
     });
     mirrorChoice.round.specialFields.mirror = [0];
-    assert(
-        ai.chooseMove(
-            mirrorChoice,
-            () => boardManager.getRoundResult(mirrorChoice),
-            (p) => boardManager.hasWinningLine(mirrorChoice, p)
-        ) === 0,
-        'Regression: mirror field counted as special in AI evaluation'
-    );
+    assert(ai.chooseMove(mirrorChoice) === 0, 'Regression: mirror field counted as special in AI evaluation');
 };

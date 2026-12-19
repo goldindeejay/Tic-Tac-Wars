@@ -15,6 +15,9 @@ function seededRandom(seed) {
 function prepareMatch({ size, mode, special, seed }, random) {
     const game = createGame(scripts);
     const { flush } = installRoundClock(game.browserWindow);
+    // Feste Zeit pro Suchintervall hält die Zugfolge unabhängig von der Prozessorauslastung.
+    let elapsed = 0;
+    game.browserWindow.performance = { now: () => ++elapsed };
     game.vm.runInContext('Math', game.scriptContext).random = random;
     game.modeButtons.find((button) => button.id === mode).click();
     game.sizeButtons.find((button) => button.id === 'size-' + size).click();

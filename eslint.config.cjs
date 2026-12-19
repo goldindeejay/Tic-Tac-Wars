@@ -13,6 +13,14 @@ module.exports = [
         languageOptions: { sourceType: 'commonjs', globals: globals.node }
     },
     {
+        files: ['tests/browser/search-worker.js'],
+        languageOptions: { sourceType: 'script', globals: globals.worker }
+    },
+    {
+        files: ['tests/browser/worker-probe.cjs'],
+        languageOptions: { globals: { Worker: 'readonly', TicTacMoveSearch: 'readonly', TicTacGameState: 'readonly' } }
+    },
+    {
         files: ['tests/browser-smoke.cjs', 'tests/browser/**/*.cjs'],
         // Playwright führt die an page.evaluate übergebenen Funktionen im Browser aus.
         languageOptions: {

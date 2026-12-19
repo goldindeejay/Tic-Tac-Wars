@@ -1,50 +1,11 @@
-/* global TicTacConfig, TicTacFieldRegistry */
+/* global TicTacConfig, TicTacFieldRegistry, TicTacBoardGeometry */
 /* exported TicTacFieldAnimations */
 
 const TicTacFieldAnimations = (() => {
-    const directions = {
-        cross: [
-            [-1, 0],
-            [1, 0],
-            [0, -1],
-            [0, 1]
-        ],
-        diagonal: [
-            [-1, -1],
-            [-1, 1],
-            [1, -1],
-            [1, 1]
-        ]
-    };
+    const { plan } = TicTacBoardGeometry;
     const types = [...TicTacFieldRegistry.all.map((field) => field.type), 'ricochet'];
     const reduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
     const { flightTime, fieldPulse, trailFade, demoPlacement } = TicTacConfig.timings;
-
-    function plan(type, size, source, isAvailable) {
-        const row = Math.floor(source / size),
-            col = source % size;
-        const inside = (value) => value >= 0 && value < size;
-        const direct = [],
-            reflected = [];
-        for (const [dr, dc] of directions[type]) {
-            const outRow = !inside(row + dr),
-                outCol = !inside(col + dc);
-            if (!outRow && !outCol) {
-                direct.push({ index: (row + dr) * size + col + dc, bounce: false });
-                continue;
-            }
-            // Reflect only the axis that hit an edge; both axes reflect at a corner.
-            const nr = row + 2 * (outRow ? -dr : dr);
-            const nc = col + 2 * (outCol ? -dc : dc);
-            if (inside(nr) && inside(nc)) reflected.push({ index: nr * size + nc, bounce: true, dr, dc });
-        }
-        const visited = new Set([source]);
-        return [...direct, ...reflected].filter(({ index }) => {
-            if (visited.has(index) || !isAvailable(index)) return false;
-            visited.add(index);
-            return true;
-        });
-    }
 
     function pulse(cell, type, schedule) {
         if (!cell) return;

@@ -1,4 +1,4 @@
-/* global TicTacConfig */
+/* global TicTacConfig, TicTacBoardGeometry */
 /* exported TicTacSpecialFieldActions */
 
 const TicTacSpecialFieldActions = (() => {
@@ -253,42 +253,30 @@ const TicTacSpecialFieldActions = (() => {
         context.particles.burst(rect.left + rect.width / 2, rect.top + rect.height / 2, ['#00b4d8', '#90e0ef'], 60, 9);
 
         const size = gameState.settings.boardSize;
-        const row = Math.floor(index / size);
-        const rowIndices = [];
-        for (let column = 0; column < size; column++) rowIndices.push(row * size + column);
-
-        let segment = [];
+        const start = index - (index % size);
+        const row = start / size;
+        const board = gameState.round.board;
+        const shifted = TicTacBoardGeometry.shiftedRow(
+            board,
+            size,
+            index,
+            (i) => context.getShield(i) || isSpecialFieldType(i, 'shield')
+        );
         let anyMoved = false;
-        const shiftUnprotectedSegment = () => {
-            if (segment.length === 0) return;
-            const symbols = segment.map((cellIndex) => gameState.round.board[cellIndex]).filter((s) => s !== '');
-            const shiftedSymbols = Array(segment.length - symbols.length)
-                .fill('')
-                .concat(symbols);
-            segment.forEach((cellIndex, segmentOffset) => {
-                const previousSymbol = gameState.round.board[cellIndex];
-                const nextSymbol = shiftedSymbols[segmentOffset];
-                if (previousSymbol !== nextSymbol) anyMoved = true;
-                gameState.round.board[cellIndex] = nextSymbol;
-                if (previousSymbol === '' && nextSymbol !== '') context.consumeSpecialField(cellIndex);
-                const segmentCell = ui.cellContainer.children[cellIndex];
-                if (segmentCell) {
-                    segmentCell.textContent = nextSymbol;
-                    if (previousSymbol !== nextSymbol && segmentCell !== cell)
-                        context.animations.pulse(segmentCell, 'shift', context.scheduleRoundTask);
-                    segmentCell.classList.remove('x-symbol', 'o-symbol', 'symbol-placed');
-                    if (nextSymbol === 'X') segmentCell.classList.add('x-symbol', 'symbol-placed');
-                    else if (nextSymbol === 'O') segmentCell.classList.add('o-symbol', 'symbol-placed');
-                }
-            });
-            segment = [];
-        };
-
-        rowIndices.forEach((cellIndex) => {
-            if (context.getShield(cellIndex) || isSpecialFieldType(cellIndex, 'shield')) shiftUnprotectedSegment();
-            else segment.push(cellIndex);
+        shifted.forEach((symbol, column) => {
+            const target = start + column;
+            const previous = board[target];
+            if (previous === symbol) return;
+            anyMoved = true;
+            board[target] = symbol;
+            if (!previous && symbol) context.consumeSpecialField(target);
+            const targetCell = ui.cellContainer.children[target];
+            if (!targetCell) return;
+            targetCell.textContent = symbol;
+            if (targetCell !== cell) context.animations.pulse(targetCell, 'shift', context.scheduleRoundTask);
+            targetCell.classList.remove('x-symbol', 'o-symbol', 'symbol-placed');
+            if (symbol) targetCell.classList.add(symbol === 'X' ? 'x-symbol' : 'o-symbol', 'symbol-placed');
         });
-        shiftUnprotectedSegment();
 
         ui.statusText.textContent = anyMoved
             ? `Shift-Feld aktiviert! Reihe ${row + 1} wurde nach rechts zusammengeschoben.`

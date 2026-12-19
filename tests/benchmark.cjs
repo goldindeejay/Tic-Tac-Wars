@@ -5,7 +5,7 @@ const { performance } = require('node:perf_hooks');
 const createGame = require('./game-fixture.cjs');
 const { scripts } = require('./game-scripts.cjs');
 
-const { createMatch, TicTacAI: ai, TicTacBoardManager: board } = createGame(scripts);
+const { createMatch, TicTacAI: ai, TicTacBoardManager: board, TicTacMoveSearch: search } = createGame(scripts);
 const samples = 30;
 const warmups = 5;
 
@@ -31,13 +31,15 @@ for (const size of [3, 5, 7]) {
     state.round.currentPlayer = 'O';
     const original = JSON.stringify(state);
     const result = () => board.getRoundResult(state);
-    const hasLine = (player) => board.hasWinningLine(state, player);
-    const choose = () => ai.chooseMove(state, result, hasLine);
+    const choose = () => ai.chooseMove(state);
     assert.equal(result(), '');
     const move = choose();
     assert.ok(Number.isInteger(move) && state.round.board[move] === '');
     results.push(measure('getRoundResult', size, 1000, result));
-    results.push(measure('chooseMove', size, 1, choose));
+    const timing = measure('chooseMove', size, 1, choose);
+    // Ein separater Suchlauf liefert Kontext zur gemessenen Zugzeit.
+    const { depth, nodes, interrupted } = search.analyze(state);
+    results.push({ ...timing, depth, nodes, interrupted });
     assert.equal(JSON.stringify(state), original, 'Messung darf den Spielzustand nicht verändern');
 }
 

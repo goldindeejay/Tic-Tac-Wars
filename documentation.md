@@ -9,9 +9,40 @@
 - **Gegen Computer**: Einzelspieler gegen eine 4-stufige KI:
   - **Leicht**: Zufällige Züge.
   - **Mittel**: Kombination aus Taktik und gelegentlichen Zufallszügen.
-  - **Schwer**: Optimierter Alpha-Beta-Minimax-Algorithmus mit Tiefen-Bonus (schnellster Gewinnweg) und Spezialfeld-Erkennung.
+  - **Schwer**: Alpha-Beta-Suche mit Doppelbedrohungen, Spezialfeldvorschau und zeitgesteuerter Vertiefung.
   - **Lernende KI 🧠**: Adaptiver Gegner mit ergebnisbasierter Zugbewertung mit dauerhaftem `localStorage`-Gedächtnis (`tictacwars_ai_memory_v2`), der aus Siegen, Niederlagen und Unentschieden lernt.
 - **Mensch vs. Mensch**: Lokales 2-Spieler-Duell mit benutzerdefinierten Spielernamen.
+
+### Zugwahl der KI
+
+Auf der Stufe Schwer und bei der lernenden KI bewertet die Suche offene Gewinnlinien, den Abstand zur Mitte in Zeilen und Spalten sowie direkte Siege und erzwungene Antworten. Zwei Drohungen zählen nur dann als Gabel, wenn sie **verschiedene freie Zielfelder** haben. Eine unmittelbar vollständige gegnerische Linie hat Vorrang vor dem Aufbau einer eigenen Gabel. Auf Mittel greift diese Suche bei den taktischen Zügen. Leicht wählt weiterhin zufällig.
+
+Jeder mögliche erste Zug erhält eine Brettkopie. Der Erwartungswert gewichtet die möglichen Ergebnisse mit den Chancen aus `src/core/game-config.js`. Die Vorschau verändert weder den Rundenzustand noch die Zufallsfolge.
+
+| Feld | Bewertung beim ersten Zug |
+| --- | --- |
+| Ecke | Der Computer zieht erneut, sofern er gerade keinen Extrazug ausführt. |
+| Schild | Fester Wert für Schutz und Konter. Ein bereiter gegnerischer Schild unterbindet konterbare Effekte. |
+| Bombe | Getrennte Bewertung des Blindgängers und der Explosion mit Verlusten beider Seiten. |
+| Tausch | Mittelwert über die zulässigen gegnerischen Tauschziele. Der Ausgangsstein wechselt dabei die Seite. |
+| Joker | Mittelwert über mögliche Übernahmen und den Fall ohne Übernahme. |
+| Kreuz und Diagonale | Gemeinsame Zielberechnung mit dem Spiel einschließlich Abprallern, belegten Feldern und Sperren. |
+| Shift | Verschiebung der Zeile innerhalb der durch Schilde getrennten Abschnitte. |
+| Spiegel | Kopie auf ein freies, gewöhnliches Gegenfeld. |
+
+Die folgenden Halbzüge simulieren normale Platzierungen. Spätere Spezialeffekte, neue Comeback-Felder und die langfristige Wirkung von Schilden bleiben Näherungen. Die adaptive KI berücksichtigt zusätzlich lokal gelernte Zugwerte im bestehenden v2-Format.
+
+### Suchtiefe und Zeitbudget
+
+Die klassische 3×3-Suche läuft ohne Zeitlimit. Der Referenztest prüft alle 4.520 erreichbaren, noch spielbaren Stellungen mit X als Startspieler und beiden Seiten am Zug. Auf größeren Brettern wertet die KI zuerst alle direkten Optionen aus. Danach steigt die Suchtiefe pro Durchlauf um einen Halbzug. Bei Abbruch zählt ausschließlich der letzte vollständige Durchlauf.
+
+`TicTacConfig.ai` enthält die Zielzeit von 10 ms, die Knotenobergrenze von 16.000 und die maximalen Suchtiefen von 9, 5 und 4 Halbzügen auf 3×3, 5×5 und 7×7. Die erste Bewertung wird immer abgeschlossen. Bei der Vertiefung prüft die Suche die Uhr vor jedem Durchlauf und alle 32 Knoten. Die tatsächliche Laufzeit kann das Ziel deshalb überschreiten. Die Zufallstests verwenden eine simulierte Suchuhr, damit sich die Entscheidungen auf unterschiedlichen Geräten wiederholen lassen.
+
+### Web-Worker-Vergleich
+
+`tests/browser/worker-probe.cjs` vergleicht dieselbe 7×7-Stellung im Hauptthread und in einem echten Web Worker. Der Browser-Test prüft die gewählte Gabel und protokolliert die Startzeit sowie nach einem Aufwärmlauf den Median von fünf Suchläufen. Die Worker-Zeit enthält den Nachrichtenaustausch. Die Zeitwerte dienen der Beobachtung und haben keine feste Bestehensgrenze.
+
+Die Suche bleibt im Spiel vorerst synchron. Ein Worker kann den Hauptthread entlasten, benötigt aber zusätzliche Startzeit, Datenübertragung und eine Behandlung veralteter Antworten nach dem Neustart. Der Direktstart über `file://` bleibt unabhängig von der Worker-Unterstützung. Bei einem höheren Suchbudget oder messbaren Eingabeverzögerungen lohnt ein erneuter Vergleich mit einem dauerhaft laufenden Worker.
 
 ## Spielfeldgrößen & Siegbedingungen
 - **3x3**: Klassisches Spielfeld, **3** in einer Reihe zum Gewinnen.
@@ -74,7 +105,7 @@ Neustart und Menüwechsel ersetzen die Runde. Verzögerte Aktionen prüfen, ob s
 
 ### Spezialfelder erweitern
 
-Für einen neuen Feldtyp definiert `src/fields/special-field-registry.js` den Typ, die Beschriftung, den Tooltip, die Konterregel und den Aufruf der Aktion. Aus dem Typ entstehen die CSS-Klasse und die ID des Menüschalters. Die vier Ecken sind automatisch aktiv, sobald Spezialfelder eingeschaltet sind. Für weitere wählbare Typen müssen auch Schalter, Legende, Gestaltung und Aktion ergänzt werden. Der Dispatcher verbraucht ein belegtes Spezialfeld vor der Aktion oder dem Konter. Shift verbraucht zusätzlich überrollte Felder.
+Für einen neuen Feldtyp definiert `src/fields/special-field-registry.js` den Typ, die Beschriftung, den Tooltip, die Konterregel und den Aufruf der Aktion. Aus dem Typ entstehen die CSS-Klasse und die ID des Menüschalters. Die vier Ecken sind automatisch aktiv, sobald Spezialfelder eingeschaltet sind. Für weitere wählbare Typen müssen auch Schalter, Legende, Gestaltung, Aktion und KI-Vorschau ergänzt werden. Der Dispatcher verbraucht ein belegtes Spezialfeld vor der Aktion oder dem Konter. Shift verbraucht zusätzlich überrollte Felder.
 
 ### Spielablauf
 
@@ -88,7 +119,10 @@ Für einen neuen Feldtyp definiert `src/fields/special-field-registry.js` den Ty
 | `src/core/turn-controller.js` | Bestimmt den Startspieler und wechselt zwischen Mensch und Computer oder zwischen X und O. |
 | `src/core/score-controller.js` | Wertet Siege und Remis aus. Die Statistik gilt aus Sicht von Spieler 1, die KI lernt aus ihrer eigenen Sicht. |
 | `src/core/tournament-and-blitz-timer.js` | Verwaltet Serien und die Blitz-Uhr. Beim Tausch pausiert die Uhr während der Animation. Die Zielauswahl nutzt die restliche Zugzeit. |
-| `src/ai/ai-engine.js` | Wählt Computerzüge mit Alpha-Beta-Suche und bewertet gelernte Züge. |
+| `src/ai/ai-engine.js` | Wählt die Strategie je Schwierigkeitsgrad und speichert gelernte Züge. |
+| `src/ai/move-search.js` | Bewertet Linien und Gabeln, vertieft die Alpha-Beta-Suche und verwaltet das Zeitbudget. |
+| `src/ai/field-preview.js` | Erzeugt die möglichen Brettzustände und Wahrscheinlichkeiten für einen KI-Zug. |
+| `src/core/board-geometry.js` | Berechnet Gewinnlinien, Nachbarn, Abpraller und verschobene Zeilen für Spiel und KI. |
 | `src/core/board-manager.js` | Platziert Spezialfelder, prüft Gewinnlinien und aktualisiert Tastaturfokus und Zellbeschriftungen. |
 
 ### Spezialfelder
@@ -114,7 +148,7 @@ Für einen neuen Feldtyp definiert `src/fields/special-field-registry.js` den Ty
 | `src/effects/audio-and-stats.js` | Erzeugt Töne und speichert Audioeinstellungen und Statistik lokal. |
 | `src/effects/particle-effects.js` | Bindet optionale Partikeleffekte über tsParticles ein. |
 | `src/effects/game-effects.js` | Zeigt Siegmarkierungen, Konfetti und Hinweise an. |
-| `src/effects/field-animations.js` | Berechnet die Abpraller und animiert die Felder und die Beispiele in der Legende. |
+| `src/effects/field-animations.js` | Animiert Spezialfelder und Abpraller auf dem Brett und in der Legende. |
 
 ### Namenskonventionen
 
@@ -175,7 +209,7 @@ Bei einem Fehler nennt die Ausgabe Startwert, Größe, Modus und Spezialfeldopti
 
 `tests/game-scripts.cjs` liest die lokalen Skripte in HTML-Reihenfolge ein. Datei-URLs ordnen den Code aus der DOM-Simulation den Dateien unter `src/` zu. Die Messung erfasst Zeilen, Verzweigungen und Funktionen der Node-Tests. Browserläufe sind separat. Ein leerer Bericht oder ein fehlendes Spielskript lässt die Prüfung fehlschlagen.
 
-`tests/benchmark.cjs` setzt X in die Mitte und misst für jede Brettgröße die Ergebnisprüfung sowie den ersten Zug der schweren KI als O. Auf fünf Aufwärmaufrufe folgen 30 Messungen. Für die kurze Ergebnisprüfung mittelt jede Messung 1000 Aufrufe. Die Tabelle zeigt Median und 95. Perzentil in Millisekunden pro Aufruf. Die KI sucht auf größeren Brettern weniger tief. Vergleiche deshalb dieselbe Brettgröße mit gleicher Node-Version auf vergleichbarer Hardware. Laufzeiten sind Messwerte ohne feste Zeitgrenze.
+`tests/benchmark.cjs` setzt X in die Mitte und misst für jede Brettgröße die Ergebnisprüfung sowie den ersten Zug der schweren KI als O. Auf fünf Aufwärmaufrufe folgen 30 Messungen. Für die kurze Ergebnisprüfung mittelt jede Messung 1000 Aufrufe. Die Tabelle zeigt Median und 95. Perzentil in Millisekunden pro Aufruf. Ein separater Suchlauf nennt die letzte abgeschlossene Suchtiefe, die besuchten Knoten und einen möglichen Abbruch bei der Vertiefung. Vergleiche deshalb dieselbe Brettgröße mit gleicher Node-Version auf vergleichbarer Hardware. Laufzeiten sind Messwerte ohne feste Zeitgrenze.
 
 ### Browser und GitHub Actions
 

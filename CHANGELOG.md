@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Added probability-weighted first-move previews for all nine field types and shared geometry for play and search.
+- Added fork detection and time-budgeted alpha-beta search. Expanded the classic 3×3 reference test to both sides to move.
+- Added a test-only Web Worker comparison and depth and node counts to benchmarks.
+
 - Added 120 seeded matches, a shared test clock, LCOV reports and benchmarks for all three board sizes.
 - Updated Playwright and added Chromium, Firefox and WebKit jobs to GitHub Actions. CI also publishes coverage and benchmark results.
 

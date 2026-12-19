@@ -21,7 +21,7 @@ jobs:
       - name: Syntax check
         run: |
           shopt -s globstar
-          for file in src/**/*.js tests/**/*.cjs run-all-tests.js eslint.config.cjs; do
+          for file in src/**/*.js tests/**/*.{js,cjs} run-all-tests.js eslint.config.cjs; do
             node --check "$file" || exit 1
           done
       - name: Regression tests, seeded matches and coverage

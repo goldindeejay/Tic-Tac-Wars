@@ -51,11 +51,7 @@ const TicTacInputController = (() => {
             if (computer) {
                 scheduleRoundTask(() => {
                     if (!isCurrentTurn()) return;
-                    const index = ai.chooseMove(
-                        gameState,
-                        () => board.getRoundResult(gameState),
-                        (player) => board.hasWinningLine(gameState, player)
-                    );
+                    const index = ai.chooseMove(gameState);
                     play(index, phase.COMPUTER);
                 }, timings.computerMoveDelay);
             } else if (settings.blitzEnabled) {

@@ -1,4 +1,4 @@
-/* global TicTacConfig, TicTacFieldRegistry */
+/* global TicTacConfig, TicTacFieldRegistry, TicTacBoardGeometry */
 /* exported TicTacBoardManager */
 
 const TicTacBoardManager = (() => {
@@ -20,23 +20,6 @@ const TicTacBoardManager = (() => {
 
     function isSpecialCell(gameState, index) {
         return Boolean(TicTacFieldRegistry.findAt(gameState.round.specialFields, Number(index)));
-    }
-
-    function getNeighborIndices(boardSize, index) {
-        index = Number(index);
-        const row = Math.floor(index / boardSize),
-            column = index % boardSize,
-            neighbors = [];
-        for (let rowStep = -1; rowStep <= 1; rowStep++) {
-            for (let columnStep = -1; columnStep <= 1; columnStep++) {
-                if (rowStep === 0 && columnStep === 0) continue;
-                const neighborRow = row + rowStep,
-                    neighborColumn = column + columnStep;
-                if (neighborRow >= 0 && neighborRow < boardSize && neighborColumn >= 0 && neighborColumn < boardSize)
-                    neighbors.push(neighborRow * boardSize + neighborColumn);
-            }
-        }
-        return neighbors;
     }
 
     function consumeSpecialField(gameState, ui, index) {
@@ -152,40 +135,10 @@ const TicTacBoardManager = (() => {
         });
     }
 
-    function findWinningLine(gameState, player) {
-        const size = gameState.settings.boardSize,
-            lineLength = gameState.settings.requiredToWin;
-        const directions = [
-            { rowStep: 0, columnStep: 1 },
-            { rowStep: 1, columnStep: 0 },
-            { rowStep: 1, columnStep: 1 },
-            { rowStep: 1, columnStep: -1 }
-        ];
-        for (let row = 0; row < size; row++) {
-            for (let column = 0; column < size; column++) {
-                for (const { rowStep, columnStep } of directions) {
-                    if (
-                        row + (lineLength - 1) * rowStep < 0 ||
-                        row + (lineLength - 1) * rowStep >= size ||
-                        column + (lineLength - 1) * columnStep < 0 ||
-                        column + (lineLength - 1) * columnStep >= size
-                    )
-                        continue;
-                    let lineComplete = true;
-                    const winningIndices = [];
-                    for (let i = 0; i < lineLength; i++) {
-                        const cellIndex = (row + i * rowStep) * size + (column + i * columnStep);
-                        if (gameState.round.board[cellIndex] !== player) {
-                            lineComplete = false;
-                            break;
-                        }
-                        winningIndices.push(cellIndex);
-                    }
-                    if (lineComplete) return winningIndices;
-                }
-            }
-        }
-        return null;
+    function findWinningLine({ round, settings }, player) {
+        const lines = TicTacBoardGeometry.winningLines(settings.boardSize, settings.requiredToWin);
+        const match = lines.find((line) => line.every((index) => round.board[index] === player));
+        return match ? [...match] : null;
     }
 
     function hasWinningLine(gameState, player) {
@@ -220,7 +173,7 @@ const TicTacBoardManager = (() => {
         placeField,
         isSpecialFieldType,
         isSpecialCell,
-        getNeighborIndices,
+        getNeighborIndices: TicTacBoardGeometry.getNeighborIndices,
         consumeSpecialField,
         initializeSpecialFields,
         getShield,

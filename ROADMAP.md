@@ -6,14 +6,7 @@
 - [x] **Phase 2 – Architektur und Zustandsverwaltung** – Getrennte Partieeinstellungen und Rundendaten, sieben [Spielphasen](documentation.md#spielphasen), zentrale Eingabesteuerung, gemeinsame Spezialfeld-Registry und explizite Abhängigkeiten der Controller.
 - [x] **Phase 3 – Projektstruktur und Codequalität** – Spielcode nach Aufgaben unter `src/` gegliedert, CSS in `styles/` mit gemeinsamen Variablen aufgeteilt, ESLint integriert, zentrale Schnittstellen mit JSDoc beschrieben und die [Dokumentation](documentation.md#entwicklung-und-tests) aktualisiert.
 - [x] **Phase 4 – Testautomatisierung** – 120 reproduzierbare [Zufallspartien](documentation.md#zufallspartien-reproduzieren), Abdeckung aller Spielskripte im LCOV-Bericht, Playwright-Tests in Chromium, Firefox und WebKit, Laufzeitmessungen für Brett und KI sowie GitHub Actions mit Browser-Matrix und Berichten.
-
-### Phase 5 – KI und strategische Spieltiefe
-
-- [ ] Spezialfelder individuell bewerten
-- [ ] Doppelbedrohungen erkennen
-- [ ] Heuristiken erweitern
-- [ ] Suchtiefe zeitbasiert steuern
-- [ ] Web Worker evaluieren
+- [x] **Phase 5 – KI und strategische Spieltiefe** – [Zugwahl](documentation.md#zugwahl-der-ki) mit individueller Feldbewertung, Doppelbedrohungen, erweiterten Heuristiken und zeitbasierter Suchtiefe. [Web Worker](documentation.md#web-worker-vergleich) in drei Browsern evaluiert.
 
 ## Erledigt ✅
 

@@ -6,8 +6,8 @@
   "scripts": {
     "test": "node run-all-tests.js",
     "test:browser": "node tests/browser-smoke.cjs",
-    "format": "prettier --write \"src/**/*.js\" \"styles/**/*.css\" \"tests/**/*.cjs\" run-all-tests.js eslint.config.cjs index.html",
-    "format:check": "prettier --check \"src/**/*.js\" \"styles/**/*.css\" \"tests/**/*.cjs\" run-all-tests.js eslint.config.cjs index.html",
+    "format": "prettier --write \"src/**/*.js\" \"styles/**/*.css\" \"tests/**/*.{js,cjs}\" run-all-tests.js eslint.config.cjs index.html",
+    "format:check": "prettier --check \"src/**/*.js\" \"styles/**/*.css\" \"tests/**/*.{js,cjs}\" run-all-tests.js eslint.config.cjs index.html",
     "lint": "eslint --max-warnings=0 src tests run-all-tests.js eslint.config.cjs",
     "check": "npm run format:check && npm run lint && npm test",
     "test:random": "node tests/random-matches.test.cjs",
