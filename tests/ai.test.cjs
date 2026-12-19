@@ -1,13 +1,12 @@
-module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: boardManager, storage }) {
-    const blockingState = {
-        boardSize: 3,
-        requiredToWin: 3,
-        difficulty: 'adaptive',
-        computerSymbol: 'O',
-        playerSymbol: 'X',
-        board: new Array('X', 'X', '', 'O', '', '', '', '', ''),
-        specialFields: { enabled: false }
+module.exports = function ({ assert, createMatch, TicTacAI: ai, TicTacBoardManager: boardManager, storage }) {
+    const makeState = (board, options = {}) => {
+        const state = createMatch({ difficulty: 'adaptive', ...options });
+        state.round.currentPlayer = 'O';
+        state.round.board = board;
+        return state;
     };
+    const blockingState = makeState(['X', 'X', '', 'O', '', '', '', '', '']);
+    const beforeBlock = JSON.stringify(blockingState);
     assert(
         ai.chooseMove(
             blockingState,
@@ -16,19 +15,56 @@ module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: boardMana
         ) === 2,
         'KI blockiert Sieg'
     );
+    assert(
+        JSON.stringify(blockingState) === beforeBlock,
+        'KI hinterlässt nach dem Blocken keine simulierte Gewinnlinie'
+    );
     assert(ai.learnFromOutcome('ai_win') === 1 && ai.getMemorySize() === 1, 'KI speichert Gelerntes');
+    const [savedKey] = Object.keys(JSON.parse(storage.get('tictacwars_ai_memory_v2')));
+    const previousFields = {
+        enabled: false,
+        bombEnabled: false,
+        shieldEnabled: false,
+        swapEnabled: false,
+        wildEnabled: false,
+        crossEnabled: false,
+        diagonalEnabled: false,
+        shiftEnabled: false,
+        mirrorEnabled: false,
+        cornerFields: [],
+        bombFields: [],
+        shieldFields: [],
+        swapFields: [],
+        wildFields: [],
+        crossFields: [],
+        diagonalFields: [],
+        shiftFields: [],
+        mirrorFields: []
+    };
+    const previousEffects = { extraTurn: false, shield: null, shieldOwner: null, swapMode: false, swapFirstCell: null };
+    const previousComeback = {
+        enabled: false,
+        playerAdvantage: null,
+        advantageLevel: 0,
+        midMatchSpawned: false,
+        emergencySpawned: false
+    };
+    assert(
+        savedKey ===
+            JSON.stringify([
+                3,
+                3,
+                'O',
+                blockingState.round.board,
+                previousFields,
+                previousEffects,
+                previousComeback,
+                2
+            ]),
+        'KI behält vorhandene v2-Schlüssel für Stellungen ohne Schild'
+    );
     // Regression tests for state-key collisions and alpha-beta transposition bounds.
     ai.clearMemory();
-    const makeState = (board) => ({
-        boardSize: 3,
-        requiredToWin: 3,
-        difficulty: 'adaptive',
-        computerSymbol: 'O',
-        playerSymbol: 'X',
-        currentPlayer: 'O',
-        board,
-        specialFields: { enabled: false }
-    });
     const record = (state) => {
         const move = ai.chooseMove(
             state,
@@ -91,15 +127,15 @@ module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: boardMana
         if (visited.has(key) || winner(b)) return;
         visited.add(key);
         if (turn === 'O') {
-            const state = makeState([...b]);
-            state.difficulty = 'hard';
+            const state = makeState([...b], { difficulty: 'hard' });
+            const beforeSearch = JSON.stringify(state);
             const move = ai.chooseMove(
                 state,
                 () => boardManager.getRoundResult(state),
                 (p) => boardManager.hasWinningLine(state, p)
             );
             const expected = reference([...b], 'O');
-            if (move < 0 || b[move] !== '' || JSON.stringify(state.board) !== JSON.stringify(b)) mismatches++;
+            if (move < 0 || b[move] !== '' || JSON.stringify(state) !== beforeSearch) mismatches++;
             else {
                 b[move] = 'O';
                 if (reference(b, 'X') !== expected) mismatches++;
@@ -120,9 +156,12 @@ module.exports = function ({ assert, TicTacAI: ai, TicTacBoardManager: boardMana
         `Regression: classical 3x3 AI optimal in ${checked} positions (${mismatches} mismatches)`
     );
     console.log(`Reference minimax: ${checked} positions, ${mismatches} mismatches`);
-    const mirrorChoice = makeState(Array(9).fill(''));
-    mirrorChoice.difficulty = 'hard';
-    mirrorChoice.specialFields = { enabled: true, mirrorFields: [0] };
+    const mirrorChoice = makeState(Array(9).fill(''), {
+        difficulty: 'hard',
+        specialFieldsEnabled: true,
+        enabledTypes: ['mirror']
+    });
+    mirrorChoice.round.specialFields.mirror = [0];
     assert(
         ai.chooseMove(
             mirrorChoice,

@@ -1,4 +1,13 @@
-# Stabilization notes — 2026-12-06
+# Changelog
+
+## Unreleased
+
+- Organized classic browser scripts under `src/` and Playwright scenarios under `tests/browser/`. Direct file startup still works.
+- Split styles into nine files under `styles/` with shared CSS variables. When copying the game, keep both `src/` and `styles/` alongside `index.html`.
+- Documented state, fields and move handling with JSDoc. Added ESLint and `npm run check`, and extended formatting to CSS.
+- Added checks for script and stylesheet inclusion, CSS variable definitions and stylesheet loading in Chromium.
+
+## Stabilization notes — 2026-12-06
 
 - Corrected collisions in the adaptive AI memory and search cache by serializing board positions with their empty cells intact.
 - Corrected alpha-beta cache semantics: pruned results are stored as lower/upper bounds rather than automatically exact scores.
@@ -9,10 +18,10 @@
 - Aligned the documentation with current code: 7×7 requires seven symbols; the alternative five-symbol rule has not been implemented. Documented existing mirror and tournament features and described the adaptive algorithm without overstating it as Q-learning.
 - Added README and ignore rules; excluded local logs and IDE metadata from this distribution.
 
-## Compatibility
+### Compatibility
 
 The new adaptive memory format uses `tictacwars_ai_memory_v2`. Old v1 entries cannot reliably be migrated because the old keys discard positions. They remain untouched in browser storage but will no longer be used. Other game statistics remain unchanged.
 
-## Validation and limitations
+### Validation and limitations
 
-Node.js syntax checks and the simulated-DOM test suite passed. The reference comparison covers standard 3×3 positions (X starts, O controlled by the AI, no special fields); it does not prove optimal play on larger boards, in adaptive mode, or with special fields. Browser navigation to the local file was blocked in the test environment. Visual behavior and full browser integration remain unverified. No remote repository has been modified.
+Node.js syntax checks and the simulated-DOM test suite passed. The reference comparison covers standard 3×3 positions (X starts, O controlled by the AI, no special fields); it does not prove optimal play on larger boards, in adaptive mode, or with special fields. The test environment at that time blocked local file navigation. The current Chromium suite also covers direct file startup.

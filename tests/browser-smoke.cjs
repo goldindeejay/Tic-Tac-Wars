@@ -1,4 +1,4 @@
-// Browser smoke tests for the static game. Run with Node.js 22 and Playwright.
+// Browser smoke tests for the static game. Run with npm run test:browser.
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
@@ -36,6 +36,10 @@ async function main() {
         await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
         await page.goto('http://127.0.0.1:' + server.address().port + '/');
         assert.equal(await page.title(), 'Tic-Tac-Wars');
+        const unloadedStyles = await page
+            .locator('link[rel="stylesheet"]')
+            .evaluateAll((links) => links.filter((link) => !link.sheet?.cssRules.length).map((link) => link.href));
+        assert.deepEqual(unloadedStyles, [], 'All local stylesheets loaded with CSS rules');
         const probabilities = await page
             .locator('[data-probability]')
             .evaluateAll((labels) =>
@@ -117,6 +121,10 @@ async function main() {
         }
         await waitStatus('gewinnt!');
         assert.match(await status.innerText(), first === 'X' ? /Alice gewinnt!/ : /Bob gewinnt!/);
+        assert.deepEqual(
+            await page.locator('.cell.winner').evaluateAll((cells) => cells.map((c) => Number(c.dataset.index))),
+            [0, 1, 2]
+        );
         console.log('PASS: local 3x3 match and victory');
 
         const inGameTutorial = page.locator('.game-container .tutorial-button');
@@ -198,6 +206,16 @@ async function main() {
         }
 
         await page.locator('.menu-button').click();
+        assert.equal(await page.locator('.mode-button.active').getAttribute('id'), 'computer');
+        for (const selector of ['.difficulty-container', '.symbol-container', '#ai-memory-bar'])
+            assert.ok(await page.locator(selector).isVisible(), selector + ' visible after leaving a duel');
+        assert.ok(await page.locator('#playerNamesContainer').isHidden());
+        await page.locator('.play-button').click();
+        assert.equal(await page.locator('#scores-text').innerText(), 'Spieler: 0 | Computer: 0 | Unentschieden: 0');
+        assert.equal(await cells.count(), 9);
+        console.log('PASS: default computer game immediately after leaving a duel');
+
+        await page.locator('.menu-button').click();
         await start('computer', 3);
         await waitStatus('Dein Zug');
         const before = await cells.allTextContents();
@@ -218,9 +236,10 @@ async function main() {
         console.log('PASS: hard-mode computer response');
         assert.deepEqual(errors, [], 'Uncaught JavaScript errors');
         console.log('PASS: no uncaught JavaScript errors during smoke tests');
-        await require('./mobile-smoke.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
-        await require('./field-animations.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
-        await require('./special-menu.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
+        await require('./browser/full-matches.cjs')(browser);
+        await require('./browser/mobile-smoke.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
+        await require('./browser/field-animations.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
+        await require('./browser/special-menu.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
     } finally {
         if (browser) await browser.close();
         server.close();

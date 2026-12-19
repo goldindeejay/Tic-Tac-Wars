@@ -198,6 +198,9 @@ module.exports = function createGame(scripts) {
         b.className = 'symbol-button' + (i === 0 ? ' active' : '');
         return b;
     });
+    for (const button of [...modeButtons, ...difficultyButtons, ...sizeButtons, ...symbolButtons]) {
+        if (button.className.endsWith(' active')) button.classList.add('active');
+    }
     const toggles = new Array(
         'special-fields-toggle',
         'bomb-fields-toggle',
@@ -366,10 +369,18 @@ module.exports = function createGame(scripts) {
 
     for (const [filename, script] of scripts) vm.runInContext(script, scriptContext, { filename });
     const modules = vm.runInContext(
-        '({ TicTacConfig, TicTacSwapController, TicTacTurnController, TicTacFieldAnimations, TicTacBoardManager, TicTacAI, TicTacSpecialFieldActions, TicTacTournamentTimer, TicTacScoreController, TicTacUIController, TicTacWars })',
+        '({ TicTacGameState, TicTacFieldRegistry, TicTacInputController, TicTacConfig, TicTacSwapController, TicTacTurnController, TicTacFieldAnimations, TicTacBoardManager, TicTacAI, TicTacSpecialFieldActions, TicTacTournamentTimer, TicTacScoreController, TicTacUIController, TicTacWars })',
         scriptContext
     );
+    function createMatch(options = {}) {
+        const state = modules.TicTacGameState;
+        const game = state.create();
+        game.settings = state.createSettings(options);
+        game.round = state.createRound(game.settings);
+        return game;
+    }
     return {
+        createMatch,
         vm,
         browserWindow,
         scriptContext,

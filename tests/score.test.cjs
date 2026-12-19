@@ -1,18 +1,25 @@
-module.exports = function ({ assert, TicTacScoreController: scores, TicTacAI: ai, statusElement, cellContainer }) {
-    const state = {
+module.exports = function ({ assert, createMatch, TicTacScoreController, statusElement, cellContainer }) {
+    const state = createMatch({
         playMode: 'computer',
         difficulty: 'adaptive',
         playerSymbol: 'O',
         player1Name: 'Alice',
-        player2Name: 'Computer',
-        winningCellIndices: [],
-        scores: { player: 0, computer: 0, ties: 0 }
-    };
+        player2Name: 'Computer'
+    });
     const learned = [];
-    ai.learnFromOutcome = (result) => {
-        learned.push(result);
-        return 0;
-    };
+    const scores = TicTacScoreController.create({
+        ai: {
+            learnFromOutcome(result) {
+                learned.push(result);
+                return 0;
+            }
+        },
+        audio: { recordOutcome() {} },
+        timer: { checkSeriesWinner() {} },
+        timings: { statusPulseDelay: 0 },
+        highlightWinnerCells() {},
+        createConfettiEffect() {}
+    });
     for (const result of ['O', 'X', 'Tie']) {
         scores.finalize(result, {
             gameState: state,

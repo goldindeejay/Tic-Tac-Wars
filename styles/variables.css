@@ -1,0 +1,35 @@
+/* Gemeinsame Farben und Maße für Menü, Spielbrett und Dialoge. */
+:root {
+    --color-page: #1a1a2e;
+    --color-panel: #16213e;
+    --color-surface: #0f3460;
+    --color-surface-hover: #1a5f7a;
+    --color-text: #e6e6e6;
+    --color-text-bright: #fff;
+    --color-text-secondary: #dce5f4;
+    --color-text-muted: #8d99ae;
+    --color-accent: #ff9900;
+    --color-highlight: #ffe08a;
+    --color-focus: #ffd166;
+    --color-success: #4caf50;
+    --color-danger: #e63946;
+    --color-primary: #4361ee;
+    --color-victory: #ffea00;
+    --color-swap: #9c27b0;
+    --color-cross: #ff9800;
+    --color-diagonal: #795548;
+    --color-shift: #00b4d8;
+    --color-mirror: #a855f7;
+
+    --color-x: var(--color-danger);
+    --color-o: var(--color-primary);
+    --board-width: 500px;
+    --touch-target: 44px;
+    --radius-small: 6px;
+    --radius-control: 8px;
+    --radius-card: 10px;
+    --radius-panel: 15px;
+    --shadow-panel: 0 10px 20px rgb(0 0 0 / 30%);
+    --shadow-control: 0 4px 6px rgb(0 0 0 / 20%);
+    --transition-duration: 0.3s;
+}

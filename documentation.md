@@ -20,10 +20,13 @@
 
 ---
 
-## Spezialfelder (alle einmalig nutzbar, außer aktive Schilde)
-- **Eckfelder (`⭐`)**: In den vier Ecken platziert; gewähren beim ersten Betreten genau einen **Extrazug**.
+## Spezialfelder
+
+Die vier Ecken sind bei aktivierten Spezialfeldern reserviert. Auf 3×3 bleiben fünf Plätze. Bei mehr als fünf ausgewählten Typen lost das Spiel pro Runde fünf verschiedene Typen mit gleicher Chance aus.
+
+- **Eckfelder (`⭐`)**: Die erste Ecke gewährt genau einen **Extrazug**. Wer dabei eine weitere Ecke belegt, gibt den Zug ab.
 - **Bombenfeld (`💣`)**: Zündet mit **75 % Chance** und zerstört alle ungeschützten Symbole in der 3x3-Umgebung.
-- **Schildfeld (`🛡️`)**: Schützt das Feld vor Bomben, Tausch, Übernahme-Joker und Shift-Verschiebungen. Zusätzlich neutralisiert ein aktives Schild einmalig den **nächsten gegnerischen Spezialeffekt** (Schild-Konter).
+- **Schildfeld (`🛡️`)**: Schützt das Feld vor Bomben, Tausch, Übernahme-Joker und Shift-Verschiebungen. Jedes Schild kontert einmal einen gegnerischen Spezialeffekt. Ecken und weitere Schilde lösen keinen Konter aus. Das älteste bereite Schild kontert zuerst. Sein Rand wird gestrichelt und sein Feld bleibt bis zum Rundenende geschützt.
 - **Tauschfeld (`🔄`)**: Tauscht zwei belegte, ungeschützte Spielfelder miteinander.
 - **Übernahme-Joker (`🃏`)**: Bekehrt mit **65 % Chance** ein zufälliges, ungeschütztes gegnerisches Feld in das eigene Symbol.
 - **Kreuzfeld (`➕`)**: Besetzt mit **85 % Chance** die vier orthogonal benachbarten freien Felder (oben, unten, links, rechts).
@@ -41,52 +44,119 @@
 2. **Gleichstand** – Bei 35 bis 65 % Brettbelegung und einer unmittelbar drohenden Gewinnlinie besteht pro Prüfung eine Chance von 35 % auf ein Schild- oder Jokerfeld im freien Feld dieser Linie.
 3. **Notfall-Rettung** – Droht der führende Spieler die Runde zu gewinnen, besteht pro Prüfung eine Chance von 55 % auf ein Bombenfeld in der Nähe der Gewinnlinie.
 
-Die beiden Hilfen während der Runde können jeweils höchstens einmal erscheinen. Ein Spezialfeld kann nur auf einem freien Feld ohne anderen Effekt entstehen.
+Comeback-Felder gelten nur in der aktuellen Runde und ändern die Menüauswahl nicht. Die beiden Hilfen während der Runde können jeweils höchstens einmal erscheinen. Ein Spezialfeld kann nur auf einem freien Feld ohne anderen Effekt entstehen.
 
 ---
 
 ## Modulare Projektstruktur
 
-`index.html` lädt klassische Browser-Skripte, damit das Spiel auch direkt von der Festplatte startet. Zuerst kommen die Konfiguration und die visuellen Effekte. Danach folgen Spielregeln und Controller. Der Testlauf in `run-all-tests.js` prüft die Reihenfolge und lädt die Skripte für jede Testsuite in einer eigenen Umgebung.
+`index.html` lädt klassische Browser-Skripte, damit das Spiel auch direkt von der Festplatte startet. Auf die Konfiguration folgen die Spezialfeld-Registry und die Zustandsverwaltung. `src/core/game-controller.js` übergibt den Controllern ihre Abhängigkeiten beim Erstellen. Die Tests prüfen die Skriptreihenfolge und laden für jede Testsuite eine eigene Umgebung.
+
+### Partie und Runde
+
+- `settings` enthält die beim Spielstart übernommenen Einstellungen, einschließlich Namen, Symbolen, Brettgröße, Feldtypen, Comeback, Serienziel und Blitz-Modus. Das Objekt und seine Feldtypenliste sind schreibgeschützt.
+- `scores` enthält die Punkte der Partie. Sie bleiben bei einem Rundenneustart erhalten. Das Serienende und die Rückkehr zum Menü setzen sie zurück.
+- `round` enthält unter anderem das Brett, die tatsächlichen Spezialfeldpositionen, Schilde, Comeback-Marker, den aktuellen Spieler und die Zugnummer. Jede Runde erhält ein eigenes Objekt. Ein dynamisch erzeugtes Feld verändert nur diese Runde.
+
+### Spielphasen
+
+| Phase | Bedeutung | Erlaubte nächste Phase innerhalb der Runde |
+| --- | --- | --- |
+| `menu` | Im Menü ist das Brett gesperrt. | Der Spielstart erstellt eine Runde in `starting`. |
+| `starting` | Das Spiel baut das Brett auf und bestimmt den Startspieler. | `humanTurn` oder `computerTurn` |
+| `humanTurn` | Eine freie Zelle kann gewählt werden. Im Blitzmodus kann die Zeit ablaufen. | `resolvingMove` |
+| `computerTurn` | Die KI wählt einen Zug. | `resolvingMove` |
+| `resolvingMove` | Das Spiel setzt das Symbol, verarbeitet Spezialeffekte und prüft das Ergebnis. | `selectingSwap`, `humanTurn`, `computerTurn` oder `finished` |
+| `selectingSwap` | Zulässig sind ein markiertes Ziel, Abbruch oder automatische Auswahl nach Zeitablauf. | `resolvingMove` |
+| `finished` | Das Ergebnis ist gewertet und das Brett gesperrt. | Keine |
+
+Neustart und Menüwechsel ersetzen die Runde. Verzögerte Aktionen prüfen, ob sie noch zur aktuellen Runde gehören. Timer und KI prüfen zusätzlich die Zugnummer. Die Tauschzielwahl verwendet die Restzeit desselben Zugs. Ein Extrazug erhält eine neue Zugnummer.
+
+### Spezialfelder erweitern
+
+Für einen neuen Feldtyp definiert `src/fields/special-field-registry.js` den Typ, die Beschriftung, den Tooltip, die Konterregel und den Aufruf der Aktion. Aus dem Typ entstehen die CSS-Klasse und die ID des Menüschalters. Die vier Ecken sind automatisch aktiv, sobald Spezialfelder eingeschaltet sind. Für weitere wählbare Typen müssen auch Schalter, Legende, Gestaltung und Aktion ergänzt werden. Der Dispatcher verbraucht ein belegtes Spezialfeld vor der Aktion oder dem Konter. Shift verbraucht zusätzlich überrollte Felder.
 
 ### Spielablauf
 
 | Datei | Aufgabe |
 | --- | --- |
-| `game-config.js` | Spielparameter, Zeitangaben in Millisekunden und Wahrscheinlichkeiten zwischen 0 und 1. `chanceLabel` meldet unbekannte Schlüssel und ungültige Werte. |
-| `game-state.js` | Erstellt den Spielzustand mit Brett, Spielern, Punkten und aktiven Effekten. |
-| `game-controller.js` | Verbindet die Module, verarbeitet Eingaben und setzt Symbole für Mensch und Computer. |
-| `round-controller.js` | Startet, beendet und bereinigt Runden. Über die Runden-ID verwirft der Controller verzögerte Aktionen aus alten Partien. |
-| `turn-controller.js` | Bestimmt den Startspieler und wechselt zwischen Mensch und Computer oder zwischen X und O. |
-| `score-controller.js` | Wertet Siege und Remis aus. Die Statistik gilt aus Sicht von Spieler 1, die KI lernt aus ihrer eigenen Sicht. |
-| `tournament-and-blitz-timer.js` | Verwaltet Serien und die Blitz-Uhr. Beim Tausch pausiert die Uhr während der Animation. Die Zielauswahl nutzt die restliche Zugzeit. |
-| `ai-engine.js` | Wählt Computerzüge mit Alpha-Beta-Suche und bewertet gelernte Züge. |
-| `board-manager.js` | Platziert Spezialfelder, prüft Gewinnlinien und aktualisiert Tastaturfokus und Zellbeschriftungen. |
+| `src/core/game-config.js` | Spielparameter, Zeitangaben in Millisekunden und Wahrscheinlichkeiten zwischen 0 und 1. `chanceLabel` meldet unbekannte Schlüssel und ungültige Werte. |
+| `src/core/game-state.js` | Erstellt die Einstellungen und den Rundenzustand und prüft Phasenwechsel. |
+| `src/core/game-controller.js` | Verbindet die Module, setzt Symbole und koordiniert den Zugabschluss. |
+| `src/ui/input-controller.js` | Prüft und verarbeitet Klicks, Touch, Tastaturaktivierung, KI-Züge, Blitz-Zeitabläufe und Tauschentscheidungen. |
+| `src/core/round-controller.js` | Startet, beendet und bereinigt Runden. Anhand des Rundenobjekts verwirft der Controller veraltete Aktionen. |
+| `src/core/turn-controller.js` | Bestimmt den Startspieler und wechselt zwischen Mensch und Computer oder zwischen X und O. |
+| `src/core/score-controller.js` | Wertet Siege und Remis aus. Die Statistik gilt aus Sicht von Spieler 1, die KI lernt aus ihrer eigenen Sicht. |
+| `src/core/tournament-and-blitz-timer.js` | Verwaltet Serien und die Blitz-Uhr. Beim Tausch pausiert die Uhr während der Animation. Die Zielauswahl nutzt die restliche Zugzeit. |
+| `src/ai/ai-engine.js` | Wählt Computerzüge mit Alpha-Beta-Suche und bewertet gelernte Züge. |
+| `src/core/board-manager.js` | Platziert Spezialfelder, prüft Gewinnlinien und aktualisiert Tastaturfokus und Zellbeschriftungen. |
 
 ### Spezialfelder
 
 | Datei | Aufgabe |
 | --- | --- |
-| `special-field-dispatcher.js` | Erkennt den Feldtyp und ruft die zuständige Aktion oder den Schild-Konter auf. |
-| `special-field-actions.js` | Führt Bombe, Joker, Kreuz, Diagonale, Shift und Spiegel aus. |
-| `shield-controller.js` | Aktiviert den Schild und wehrt gegnerische Effekte ab. |
-| `swap-controller.js` | Prüft Tauschziele, behandelt Auswahl, Zeitablauf und Abbruch und tauscht die Symbole. |
-| `corner-extra-turn.js` | Gewährt höchstens einen Extrazug in Folge. |
-| `comeback-system.js` | Erkennt drohende Gewinnlinien und platziert zusätzliche Spezialfelder. |
+| `src/fields/special-field-registry.js` | Definiert die neun Feldtypen für Menü, Brett, KI, Darstellung und Aktionen. |
+| `src/fields/special-field-dispatcher.js` | Erkennt den Feldtyp und ruft die zuständige Aktion oder den Schild-Konter auf. |
+| `src/fields/special-field-actions.js` | Führt Bombe, Joker, Kreuz, Diagonale, Shift und Spiegel aus. |
+| `src/fields/shield-controller.js` | Aktiviert den Schild und wehrt gegnerische Effekte ab. |
+| `src/fields/swap-controller.js` | Bestimmt erlaubte Ziele, markiert sie und führt den Tausch oder Abbruch aus. |
+| `src/fields/corner-extra-turn.js` | Gewährt höchstens einen Extrazug in Folge. |
+| `src/fields/comeback-system.js` | Erkennt drohende Gewinnlinien und platziert zusätzliche Spezialfelder. |
 
 ### Oberfläche und Effekte
 
 | Datei | Aufgabe |
 | --- | --- |
-| `index.html` und `styles.css` | Enthalten die Oberfläche, Layout und Animationen. |
-| `menu-controller.js` | Verarbeitet die Spielauswahl und das Zurücksetzen des KI-Gedächtnisses. |
-| `ui-controller.js` | Verwaltet die Spezialfeldoptionen, die Punkteanzeige, den Spielverlauf und die Dialoge für Tutorial und Legende. |
-| `tutorial-startup.js` | Öffnet das Tutorial nach dem Laden der Seite. |
-| `audio-and-stats.js` | Erzeugt Töne und speichert Audioeinstellungen und Statistik lokal. |
-| `particle-effects.js` | Bindet optionale Partikeleffekte über tsParticles ein. |
-| `game-effects.js` | Zeigt Siegmarkierungen, Konfetti und Hinweise an. |
-| `field-animations.js` | Berechnet die Abpraller und animiert die Felder und die Beispiele in der Legende. |
+| `index.html` | Enthält die Oberfläche und legt die Ladereihenfolge der Skripte und Stylesheets fest. |
+| `src/ui/menu-controller.js` | Verarbeitet die Spielauswahl und das Zurücksetzen des KI-Gedächtnisses. |
+| `src/ui/ui-controller.js` | Verwaltet die Spezialfeldoptionen, die Punkteanzeige, den Spielverlauf und die Dialoge für Tutorial und Legende. |
+| `src/ui/tutorial-startup.js` | Öffnet das Tutorial nach dem Laden der Seite. |
+| `src/effects/audio-and-stats.js` | Erzeugt Töne und speichert Audioeinstellungen und Statistik lokal. |
+| `src/effects/particle-effects.js` | Bindet optionale Partikeleffekte über tsParticles ein. |
+| `src/effects/game-effects.js` | Zeigt Siegmarkierungen, Konfetti und Hinweise an. |
+| `src/effects/field-animations.js` | Berechnet die Abpraller und animiert die Felder und die Beispiele in der Legende. |
 
 ### Namenskonventionen
 
-Dateinamen verwenden englische Begriffe mit Bindestrichen. Funktionen benennen die Aktion, etwa `scheduleComputerMove` für das Planen des Computerzugs. `winningCellIndices` enthält die Indizes der Gewinnlinie, `boardInputEnabled` steuert die Eingabe auf dem Brett. `remainingTurnMs` gibt die Restzeit in Millisekunden an.
+Dateinamen verwenden englische Begriffe mit Bindestrichen. Funktionen benennen die Aktion, etwa `beginSwapSelection` für den Start der Tauschzielwahl. `round.winningCellIndices` enthält die Indizes der Gewinnlinie. `round.phase` bestimmt die erlaubten Eingaben. `remainingTurnMs` gibt die Restzeit in Millisekunden an.
+
+
+### Stylesheets
+
+Die Reihenfolge der `<link>`-Elemente in `index.html` bestimmt die CSS-Kaskade. Alle Dateien liegen unter `styles/` und lassen sich ohne Build-Schritt bearbeiten.
+
+| Datei | Aufgabe |
+| --- | --- |
+| `variables.css` | Gemeinsame Farben, Maße, Radien, Schatten und Übergangsdauer in `:root` |
+| `base.css` | Seitenlayout, Titel und allgemeine Schaltflächen |
+| `menu.css` | Spielauswahl, Namensfelder und Spezialfeldschalter |
+| `board.css` | Spielfeld, Symbole, Status, Steuerung und Punktestand |
+| `special-fields.css` | Feldsymbole, aktive Effekte und Hinweise |
+| `dialogs.css` | Tutorial und Legende |
+| `panels.css` | Audio, Statistik und Zugprotokoll |
+| `animations.css` | Effekte und Bewegungsabläufe der Spezialfelder |
+| `responsive.css` | Anpassungen für kleine Bildschirme, Touch und reduzierte Bewegung |
+
+Für eine andere Farbe der Spielsteine ändere `--color-x` oder `--color-o` in `variables.css`. Komponenten beziehen gemeinsame Werte über `var(...)`. Lokale Werte wie `--switch-width` bleiben beim jeweiligen Steuerelement. Neue Stylesheets für Komponenten gehören vor `responsive.css`.
+
+### Schnittstellen und Skriptabhängigkeiten
+
+`src/core/game-state.js` beschreibt mit JSDoc die Typen `GameState`, `MatchSettings`, `RoundState` und `GamePhase`. Die Typen `FieldType` und `FieldDefinition` stehen in `src/fields/special-field-registry.js`. Die Kommentare an der Zugauswahl, der Tauschwahl und der Rundensteuerung dokumentieren Rückgabewerte, Zeitangaben und Nebenwirkungen.
+
+Klassische Skripte deklarieren externe Namen im Dateikopf mit `/* global … */` und veröffentlichte Namen mit `/* exported … */`. Diese Angaben dienen ESLint. Der Browser lädt die Dateien über `index.html`. Ergänze bei einem neuen Skript auch `expectedScriptOrder` in `run-all-tests.js`.
+
+## Entwicklung und Tests
+
+Zum Spielen genügt ein Browser. Für die Entwicklungswerkzeuge unterstützt das Projekt Node.js 22 ab 22.13 innerhalb der 22er-Reihe sowie Node.js ab 24. Installiere die festgelegten Versionen mit `npm ci`. Die Node-Tests allein funktionieren ohne Paketinstallation.
+
+| Befehl | Wirkung |
+| --- | --- |
+| `npm test` | Prüft die Projektstruktur und startet alle `tests/*.test.cjs` mit jeweils eigener DOM-Simulation. |
+| `npm run lint` | Prüft Browser-Skripte, Tests, Teststarter und Konfiguration mit ESLint. Warnungen lassen die Prüfung fehlschlagen. |
+| `npm run format:check` | Prüft die Formatierung von JavaScript, CSS, Tests und HTML. |
+| `npm run format` | Schreibt die von Prettier formatierten Dateien. |
+| `npm run check` | Führt Formatprüfung, ESLint und Node-Tests nacheinander aus. |
+| `npx playwright install chromium` | Installiert den zu Playwright passenden Testbrowser. |
+| `npm run test:browser` | Startet einen lokalen Server und prüft das Spiel in Chromium. Die vollständigen Chaos-Partien öffnen `index.html` direkt. |
+
+`tests/browser-smoke.cjs` startet die Chromium-Tests und bindet die Szenarien aus `tests/browser/` ein. Die GitHub-Actions-Konfiguration in `.github/workflows/tests.yml` trennt die Codeprüfungen einschließlich Syntaxprüfung von den Browser-Tests.

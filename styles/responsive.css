@@ -1,0 +1,177 @@
+/* Responsive Design */
+@media (max-width: 768px) {
+    .game-title {
+        font-size: 2rem;
+    }
+
+    .mode-buttons,
+    .difficulty-buttons,
+    .board-size-buttons,
+    .symbol-buttons,
+    .game-controls {
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .mode-button,
+    .difficulty-button,
+    .board-size-button,
+    .symbol-button {
+        width: 100%;
+        max-width: 300px;
+    }
+
+    .cell {
+        font-size: 2rem;
+    }
+
+    .tutorial-navigation {
+        flex-direction: column;
+    }
+}
+
+@media (max-width: 600px), (max-height: 500px) and (pointer: coarse) {
+    body {
+        padding-inline: 4px;
+    }
+
+    .game-title {
+        font-size: clamp(1.35rem, 7.5vw, 2rem);
+        margin-bottom: 12px;
+    }
+
+    .game-title div {
+        margin-inline: 3px;
+    }
+
+    #audio-control-bar {
+        position: static;
+        width: fit-content;
+        max-width: 100%;
+        margin: 12px auto 0;
+    }
+
+    #audio-control-bar :is(button, input, select) {
+        min-height: var(--touch-target);
+    }
+    #audio-control-bar button {
+        min-width: var(--touch-target);
+    }
+
+    .game-container {
+        padding: 12px 12px 18px;
+    }
+
+    .game-board {
+        margin: 8px -12px 12px;
+    }
+
+    #cell-container {
+        gap: 0;
+        border-radius: 5px;
+        overflow: hidden;
+    }
+
+    .cell {
+        border-radius: 0;
+        box-shadow: inset 0 0 0 1px #ffffff18;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .cell:nth-child(even):not(.winner):not([class*='-active']):not(.swap-target) {
+        background-color: #1b436b;
+    }
+
+    .cell:hover {
+        transform: none;
+    }
+
+    .cell:active {
+        box-shadow: inset 0 0 0 3px var(--color-focus);
+    }
+
+    .cell:focus-visible {
+        z-index: 1;
+        outline-offset: -3px;
+    }
+
+    .cell.swap-target {
+        border-color: #efb8ff;
+        animation: none;
+    }
+
+    #cell-container.size-7 .cell {
+        font-size: clamp(1.25rem, 5.5vw, 2rem);
+    }
+    #cell-container.size-7 .cell[class*='-field']::before {
+        top: 2px;
+        left: 3px;
+        font-size: 0.75rem;
+    }
+
+    .status-text {
+        min-height: 2.4em;
+        margin-bottom: 6px;
+        font-size: 1.125rem;
+        line-height: 1.2;
+        display: grid;
+        place-items: center;
+        overflow-wrap: anywhere;
+    }
+
+    .status-text.updated {
+        transform: none;
+    }
+
+    .game-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+        align-items: stretch;
+    }
+
+    .game-controls button {
+        min-height: var(--touch-target);
+        padding: 8px;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .game-container:not(:has(.cell:focus-visible)) .board-keyboard-help {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ricochet-trail {
+        display: none;
+    }
+    :is(.cell, .ricochet-demo-tile)[class*='fx-']::after {
+        animation: none;
+        background: none;
+        border: 2px solid var(--color-highlight);
+        clip-path: none;
+    }
+    .cell.symbol-placed,
+    .cell.swap-target,
+    .extra-move-indicator,
+    .special-effect-indicator,
+    .game-title div {
+        animation: none;
+    }
+    .game-board .cell,
+    .status-text {
+        transition: none;
+    }
+    .status-text.updated {
+        transform: none;
+    }
+}

@@ -1,10 +1,33 @@
 # Tic-Tac-Wars - Aktuelle To-Do-Liste & Roadmap
 
+## Projektphasen
+
+- [x] **Phase 1 – Fehlerbehebung und Spielstabilität** – Extrazüge begrenzt, Comeback von der Menüauswahl getrennt, Spezialfelder fair verteilt, Schildregeln vereinheitlicht, Menü-Reset korrigiert und die Gewinnprüfung der KI zustandsneutral gestaltet. Regressionstests decken diese Fälle ab.
+- [x] **Phase 2 – Architektur und Zustandsverwaltung** – Getrennte Partieeinstellungen und Rundendaten, sieben [Spielphasen](documentation.md#spielphasen), zentrale Eingabesteuerung, gemeinsame Spezialfeld-Registry und explizite Abhängigkeiten der Controller.
+- [x] **Phase 3 – Projektstruktur und Codequalität** – Spielcode nach Aufgaben unter `src/` gegliedert, CSS in `styles/` mit gemeinsamen Variablen aufgeteilt, ESLint integriert, zentrale Schnittstellen mit JSDoc beschrieben und die [Dokumentation](documentation.md#entwicklung-und-tests) aktualisiert.
+
+### Phase 4 – Testautomatisierung
+
+- [ ] Automatisierte Zufallspartien ergänzen
+- [ ] Testabdeckung messen
+- [ ] Browserübergreifend testen
+- [ ] Performance-Benchmarks einführen
+- [ ] GitHub Actions um die neuen Prüfungen erweitern
+
+### Phase 5 – KI und strategische Spieltiefe
+
+- [ ] Spezialfelder individuell bewerten
+- [ ] Doppelbedrohungen erkennen
+- [ ] Heuristiken erweitern
+- [ ] Suchtiefe zeitbasiert steuern
+- [ ] Web Worker evaluieren
+
 ## Erledigt ✅
+
 - [x] **Modularisierung** – Eigene Module für Spielzustand, Runden, Züge, Wertung, Tausch, Schild und Eckfelder. Die [Modulübersicht](documentation.md#modulare-projektstruktur) beschreibt die Zuständigkeiten.
 - [x] **Qualitätsprüfung** – Automatische Prüfung der Skriptreihenfolge, Regressionstests und Chromium-Tests für Desktop- und Mobilansichten.
 - [x] **Lernende KI als eigener Gamemode („Lernende KI 🧠“)**: Eigenständiger Auswahl-Button im Menü inklusive Live-Speicheranzeige und Reset-Button (`localStorage`).
-- [x] **Hardmode- & Minimax-Optimierung**: Alpha-Beta-Pruning mit Tiefen-Bonus (schnellster Gewinnweg) und Spezialfeld-Erkennung in `ai-engine.js` integriert.
+- [x] **Hardmode- & Minimax-Optimierung**: Alpha-Beta-Pruning mit Tiefen-Bonus (schnellster Gewinnweg) und Spezialfeld-Erkennung in `src/ai/ai-engine.js` integriert.
 - [x] **Schild neutralisiert den nächsten Effekt (Schild-Konter)**: Aktives Schild fängt den nächsten gegnerischen Spezialeffekt ab und neutralisiert ihn.
 - [x] **Spezialfeld „Shift“ (`⏩`)**: Gravity-Rutsch nach rechts (80 % Chance), Schild-Blocker, Verbrauchen überrollter Spezialfelder und Doppel-Sieg-Schutz umgesetzt.
 - [x] **Mehr Triggerwahrscheinlichkeiten & Feldergrenzen**: Wahrscheinlichkeiten (Bombe 75 %, Joker 65 %, Kreuz/Diagonal 85 %, Shift 80 %) und Grenzchecks (`isValidCellIndex`) abgesichert.

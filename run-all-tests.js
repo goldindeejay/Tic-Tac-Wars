@@ -16,30 +16,32 @@ function assert(condition, message) {
 
 const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
 
-const scriptNames = Array.from(html.matchAll(/<script\s+src="([\w-]+\.js)"/g), (match) => match[1]);
+const scriptNames = Array.from(html.matchAll(/<script\s+src="(src\/[\w/-]+\.js)"/g), (match) => match[1]);
 const expectedScriptOrder = [
-    'game-config.js',
-    'particle-effects.js',
-    'game-effects.js',
-    'field-animations.js',
-    'audio-and-stats.js',
-    'ai-engine.js',
-    'board-manager.js',
-    'comeback-system.js',
-    'tournament-and-blitz-timer.js',
-    'ui-controller.js',
-    'menu-controller.js',
-    'special-field-actions.js',
-    'shield-controller.js',
-    'swap-controller.js',
-    'corner-extra-turn.js',
-    'special-field-dispatcher.js',
-    'turn-controller.js',
-    'score-controller.js',
-    'game-state.js',
-    'round-controller.js',
-    'game-controller.js',
-    'tutorial-startup.js'
+    'src/core/game-config.js',
+    'src/fields/special-field-registry.js',
+    'src/core/game-state.js',
+    'src/effects/particle-effects.js',
+    'src/effects/game-effects.js',
+    'src/effects/field-animations.js',
+    'src/effects/audio-and-stats.js',
+    'src/ai/ai-engine.js',
+    'src/core/board-manager.js',
+    'src/fields/comeback-system.js',
+    'src/core/tournament-and-blitz-timer.js',
+    'src/ui/ui-controller.js',
+    'src/ui/menu-controller.js',
+    'src/fields/special-field-actions.js',
+    'src/fields/shield-controller.js',
+    'src/fields/swap-controller.js',
+    'src/fields/corner-extra-turn.js',
+    'src/fields/special-field-dispatcher.js',
+    'src/core/turn-controller.js',
+    'src/ui/input-controller.js',
+    'src/core/score-controller.js',
+    'src/core/round-controller.js',
+    'src/core/game-controller.js',
+    'src/ui/tutorial-startup.js'
 ];
 for (const name of expectedScriptOrder) assert(scriptNames.includes(name), 'Datei: ' + name);
 assert(

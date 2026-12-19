@@ -1,0 +1,157 @@
+/* Grundlegende Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Arial', sans-serif;
+}
+
+body {
+    background-color: var(--color-page);
+    color: var(--color-text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.container {
+    max-width: 1000px;
+    width: 100%;
+    margin: 0 auto;
+    position: relative;
+}
+
+/* Animierter Titel */
+.game-title {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 30px;
+    perspective: 500px;
+    font-size: 3rem;
+    text-align: center;
+}
+
+.game-title div {
+    display: inline-block;
+    color: var(--color-accent);
+    margin: 0 5px;
+    animation: float 3s ease-in-out infinite;
+    text-shadow: 0 0 10px rgba(255, 153, 0, 0.7);
+    transform-style: preserve-3d;
+}
+
+.game-title div:nth-child(even) {
+    animation-delay: 0.5s;
+}
+
+.game-title div:nth-child(3n) {
+    animation-delay: 1s;
+}
+
+.game-title .letter-s {
+    position: relative;
+    top: 10px;
+    left: -10px;
+}
+
+@keyframes float {
+    0%,
+    100% {
+        transform: translateY(0) rotateX(0);
+    }
+    50% {
+        transform: translateY(-10px) rotateX(10deg);
+    }
+}
+
+/* Buttons */
+.mode-buttons,
+.difficulty-buttons,
+.board-size-buttons,
+.symbol-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 15px;
+    flex-wrap: wrap;
+}
+
+.mode-button,
+.difficulty-button,
+.board-size-button,
+.symbol-button,
+.play-button,
+.restart-button,
+.menu-button,
+.help-button,
+.tutorial-button,
+.tutorial-prev,
+.tutorial-next,
+.tutorial-close,
+.legend-close {
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    border: none;
+    border-radius: var(--radius-control);
+    padding: 12px 20px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all var(--transition-duration) ease;
+    box-shadow: var(--shadow-control);
+}
+
+.mode-button:hover,
+.difficulty-button:hover,
+.board-size-button:hover,
+.symbol-button:hover,
+.play-button:hover,
+.restart-button:hover,
+.menu-button:hover,
+.help-button:hover,
+.tutorial-button:hover,
+.tutorial-prev:hover,
+.tutorial-next:hover,
+.tutorial-close:hover,
+.legend-close:hover {
+    background-color: var(--color-surface-hover);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 10px rgba(0, 0, 0, 0.3);
+}
+
+.mode-button.active,
+.difficulty-button.active,
+.board-size-button.active,
+.symbol-button.active {
+    background-color: var(--color-accent);
+    color: var(--color-panel);
+    font-weight: bold;
+}
+
+.mode-button.err,
+.difficulty-button.err,
+.board-size-button.err,
+.symbol-button.err {
+    animation: shake 0.5s;
+    border: 2px solid var(--color-danger);
+}
+
+@keyframes shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+    10%,
+    30%,
+    50%,
+    70%,
+    90% {
+        transform: translateX(-5px);
+    }
+    20%,
+    40%,
+    60%,
+    80% {
+        transform: translateX(5px);
+    }
+}

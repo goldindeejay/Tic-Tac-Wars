@@ -1,4 +1,12 @@
-module.exports = function ({ assert, TicTacFieldAnimations, TicTacBoardManager: boardManager }) {
+module.exports = function ({
+    assert,
+    createMatch,
+    vm,
+    scriptContext,
+    document,
+    TicTacFieldAnimations,
+    TicTacBoardManager: boardManager
+}) {
     const plan = TicTacFieldAnimations.plan;
     const hits = (kind, size, source, allowed = () => true) =>
         Array.from(plan(kind, size, source, allowed), (p) => [p.index, p.bounce]);
@@ -75,16 +83,46 @@ module.exports = function ({ assert, TicTacFieldAnimations, TicTacBoardManager: 
         assert(valid, 'Ricochet: Keine Überläufe, Doppelziele oder falsche Distanzen auf ' + size + '×' + size);
     }
     [3, 5, 7].forEach((size) => {
-        const gameState = {
-            boardSize: size,
-            requiredToWin: size,
-            currentPlayer: 'X',
-            board: Array(size * size).fill(''),
-            winningCellIndices: []
-        };
-        for (let c = 0; c < size - 1; c++) gameState.board.splice(c, 1, 'X');
+        const gameState = createMatch({ boardSize: size });
+        gameState.round.currentPlayer = 'X';
+        for (let c = 0; c < size - 1; c++) gameState.round.board.splice(c, 1, 'X');
         assert(boardManager.getRoundResult(gameState) === '', `${size}x${size} noch kein Sieg`);
-        gameState.board.splice(size - 1, 1, 'X');
+        gameState.round.board.splice(size - 1, 1, 'X');
         assert(boardManager.getRoundResult(gameState) === 'X', `${size}x${size} Sieg bei ${size}`);
     });
+
+    // Fester Startwert macht die Auswahl über viele Runden reproduzierbar.
+    vm.runInContext(
+        `
+        let seed = 41;
+        Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    `,
+        scriptContext
+    );
+    const types = ['bomb', 'shield', 'swap', 'wild', 'cross', 'diagonal', 'shift', 'mirror'];
+    const counts = {};
+    for (const type of types) {
+        counts[type] = 0;
+    }
+    const rounds = 400;
+    let validBoards = 0;
+    for (let round = 0; round < rounds; round++) {
+        const state = createMatch({ specialFieldsEnabled: true, enabledTypes: types });
+        const children = Array.from({ length: 9 }, () => document.createElement('button'));
+        boardManager.initializeSpecialFields(state, { cellContainer: { children } });
+        const occupied = [...state.round.specialFields.corner];
+        for (const type of types) {
+            const indices = state.round.specialFields[type];
+            if (indices.length === 1) counts[type]++;
+            occupied.push(...indices);
+        }
+        if (occupied.length === 9 && new Set(occupied).size === 9 && state.round.specialFields.corner.length === 4)
+            validBoards++;
+    }
+    assert(validBoards === rounds, '3×3 belegt alle fünf Plätze und reserviert vier Ecken ohne Überschneidungen');
+    const expected = (rounds * 5) / types.length;
+    assert(
+        Object.values(counts).every((count) => Math.abs(count - expected) < rounds * 0.1),
+        '3×3 berücksichtigt alle acht Feldtypen ohne feste Bevorzugung'
+    );
 };

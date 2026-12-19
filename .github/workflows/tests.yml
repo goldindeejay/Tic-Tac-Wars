@@ -14,8 +14,13 @@ jobs:
           node-version: '22'
       - run: npm ci
       - run: npm run format:check
+      - run: npm run lint
       - name: Syntax check
-        run: for file in *.js tests/*.cjs; do node --check "$file" || exit 1; done
+        run: |
+          shopt -s globstar
+          for file in src/**/*.js tests/**/*.cjs run-all-tests.js eslint.config.cjs; do
+            node --check "$file" || exit 1
+          done
       - name: Regression tests
         run: npm test
   browser-smoke:

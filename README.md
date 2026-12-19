@@ -22,11 +22,13 @@ Use Tab to enter or leave the board, the arrow keys to select a cell, and Enter 
 
 ## Configuration
 
-Edit `game-config.js` and reload the page to change gameplay timings (milliseconds), probabilities (0 to 1), AI parameters, comeback rules, field density and UI limits. Load it before the other local scripts. The menu, tutorial, legend and field tooltips read their chance labels from the same configuration.
+Edit `src/core/game-config.js` and reload the page to change gameplay timings (milliseconds), probabilities (0 to 1), AI parameters, comeback rules, field density and UI limits. Load it before the other local scripts. The menu, tutorial, legend and field tooltips read their chance labels from the same configuration.
 
-## Tests
+Edit [styles/variables.css](styles/variables.css) to adjust shared colors, sizes, shadows and transition timing. The board uses `--color-x` and `--color-o` for player symbols.
 
-Use Node.js 22 or newer. The regression tests run without installing dependencies.
+## Local checks
+
+Use Node.js 22.13 or later in the 22.x line, or Node.js 24 or newer. The regression tests run without installing dependencies.
 
 ```sh
 npm test
@@ -34,16 +36,18 @@ npm test
 
 The runner loads local scripts in HTML order and gives each `tests/*.test.cjs` suite a fresh simulated DOM and storage. The AI tests compare hard-mode moves against reference minimax over 2,097 reachable positions for the ordinary 3×3 game with X starting and O controlled by the computer.
 
-For formatting and Chromium tests, install the pinned development tools and the test browser.
+Install the pinned tools with `npm ci`. Run `npm run check` for Prettier, ESLint and regression tests. The browser suite runs separately and requires Chromium.
 
 ```sh
 npm ci
+npm run check
 npx playwright install chromium
 npm run test:browser
-npm run format:check
 ```
 
-The browser tests start their own local server and cover desktop and mobile layouts, keyboard and touch input, special fields, timers and tournaments. Run `npm run format` to format JavaScript, tests and `index.html`.
+The browser tests start their own local server and cover desktop and mobile layouts, keyboard and touch input, special fields, timers and tournaments. They also open `index.html` directly and play six complete Chaos matches across all board sizes in local two-player and adaptive AI modes.
+
+Use `npm run lint` for ESLint alone. Run `npm run format:check` to check formatting or `npm run format` to apply Prettier to source scripts, CSS, tests, the ESLint configuration and HTML.
 
 ## Documentation
 
@@ -53,9 +57,22 @@ The browser tests start their own local server and cover desktop and mobile layo
 
 ## Source layout
 
-Start with [game-controller.js](game-controller.js) for the application flow. [round-controller.js](round-controller.js) owns round setup and cleanup. [special-field-dispatcher.js](special-field-dispatcher.js) routes moves to the field actions. The [module overview](documentation.md#modulare-projektstruktur) lists each file and its responsibilities.
+| Directory | Contents |
+| --- | --- |
+| `src/core/` | Configuration, match state, board, turns, scores and timers |
+| `src/ai/` | Move search and adaptive memory |
+| `src/fields/` | Special fields, counters and comeback mechanics |
+| `src/ui/` | Menu, input, dialogs and startup |
+| `src/effects/` | Animation, particles, audio and local statistics |
+| `styles/` | Shared variables, component styles, animations and responsive rules |
+| `tests/` | Node suites, simulated DOM and Chromium entry point |
+| `tests/browser/` | Full matches, mobile layouts, animations and special-field settings |
 
-Keep local scripts in dependency order in `index.html` and update `expectedScriptOrder` in `run-all-tests.js` when adding or renaming a module.
+[src/core/game-controller.js](src/core/game-controller.js) connects the controllers and coordinates move resolution. [src/core/game-state.js](src/core/game-state.js) separates immutable match settings, scores and per-round data. [src/ui/input-controller.js](src/ui/input-controller.js) checks the active phase before accepting moves, timeouts and swap selections. [src/core/round-controller.js](src/core/round-controller.js) owns round setup and cleanup.
+
+[src/fields/special-field-registry.js](src/fields/special-field-registry.js) defines the nine field types and their actions. [src/fields/special-field-dispatcher.js](src/fields/special-field-dispatcher.js) resolves each field and checks shield counters. The [module overview](documentation.md#modulare-projektstruktur) lists each file and its responsibilities.
+
+Keep local scripts in dependency order in `index.html` and update `expectedScriptOrder` in `run-all-tests.js` when adding or renaming a module. Declare dependencies with `/* global … */` and public bindings with `/* exported … */` in classic scripts. JSDoc types for match state and field definitions live in `src/core/game-state.js` and `src/fields/special-field-registry.js`.
 
 ## Development
 

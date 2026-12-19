@@ -4,7 +4,15 @@
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Tic-Tac-Wars</title>
-        <link rel="stylesheet" href="styles.css" />
+        <link rel="stylesheet" href="styles/variables.css" />
+        <link rel="stylesheet" href="styles/base.css" />
+        <link rel="stylesheet" href="styles/menu.css" />
+        <link rel="stylesheet" href="styles/board.css" />
+        <link rel="stylesheet" href="styles/special-fields.css" />
+        <link rel="stylesheet" href="styles/dialogs.css" />
+        <link rel="stylesheet" href="styles/panels.css" />
+        <link rel="stylesheet" href="styles/animations.css" />
+        <link rel="stylesheet" href="styles/responsive.css" />
     </head>
     <body>
         <div class="container">
@@ -115,7 +123,8 @@
                                 </button>
                             </div>
                             <p class="special-field-note">
-                                Die Eckfelder sind automatisch dabei. Comeback ist eine eigene Spielregel.
+                                Die Eckfelder sind automatisch dabei. Auf 3×3 werden bei mehr als fünf gewählten Typen
+                                pro Runde fünf ausgelost. Comeback ist eine eigene Spielregel.
                             </p>
                         </div>
                         <div class="special-field-grid">
@@ -155,7 +164,7 @@
                                     >
                                 </label>
                                 <p class="special-field-description" id="shield-fields-toggle-description">
-                                    Schützt das Feld und neutralisiert den nächsten gegnerischen Spezialeffekt.
+                                    Schützt das Feld bis zum Rundenende und wehrt einmal einen gegnerischen Effekt ab.
                                 </p>
                             </div>
                             <div class="special-field-card">
@@ -391,8 +400,9 @@
                     <div class="tutorial-step" data-step="5">
                         <h3>Schildfelder</h3>
                         <p>
-                            Schildfelder schützen das eigene Feld vor Bomben, Tausch, Joker & Shift und neutralisieren
-                            zusätzlich den nächsten gegnerischen Spezialeffekt.
+                            Jedes Schild schützt sein Feld bis zum Rundenende vor Bomben, Tausch, Joker und Shift.
+                            Zusätzlich wehrt es einmal einen gegnerischen Spezialeffekt ab. Das älteste bereite Schild
+                            kontert zuerst. Ecken und andere Schilde lösen keinen Konter aus.
                         </p>
                         <div class="field-example shield-field-example">🛡️</div>
                     </div>
@@ -492,8 +502,8 @@
                         <div class="legend-item">
                             <div class="legend-symbol shield-symbol">🛡️</div>
                             <div class="legend-description">
-                                Schildfeld: Schützt das Feld dauerhaft und neutralisiert zusätzlich den nächsten
-                                gegnerischen Spezialeffekt.
+                                Schildfeld: Ein durchgezogener Rand zeigt einen verfügbaren Konter an. Nach dem Konter
+                                bleibt das Feld mit gestricheltem Rand bis zum Rundenende geschützt.
                             </div>
                         </div>
                         <div class="legend-item">
@@ -564,27 +574,29 @@
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.9.3/tsparticles.bundle.min.js"></script>
-        <script src="game-config.js"></script>
-        <script src="particle-effects.js"></script>
-        <script src="game-effects.js"></script>
-        <script src="field-animations.js"></script>
-        <script src="audio-and-stats.js"></script>
-        <script src="ai-engine.js"></script>
-        <script src="board-manager.js"></script>
-        <script src="comeback-system.js"></script>
-        <script src="tournament-and-blitz-timer.js"></script>
-        <script src="ui-controller.js"></script>
-        <script src="menu-controller.js"></script>
-        <script src="special-field-actions.js"></script>
-        <script src="shield-controller.js"></script>
-        <script src="swap-controller.js"></script>
-        <script src="corner-extra-turn.js"></script>
-        <script src="special-field-dispatcher.js"></script>
-        <script src="turn-controller.js"></script>
-        <script src="score-controller.js"></script>
-        <script src="game-state.js"></script>
-        <script src="round-controller.js"></script>
-        <script src="game-controller.js"></script>
-        <script src="tutorial-startup.js"></script>
+        <script src="src/core/game-config.js"></script>
+        <script src="src/fields/special-field-registry.js"></script>
+        <script src="src/core/game-state.js"></script>
+        <script src="src/effects/particle-effects.js"></script>
+        <script src="src/effects/game-effects.js"></script>
+        <script src="src/effects/field-animations.js"></script>
+        <script src="src/effects/audio-and-stats.js"></script>
+        <script src="src/ai/ai-engine.js"></script>
+        <script src="src/core/board-manager.js"></script>
+        <script src="src/fields/comeback-system.js"></script>
+        <script src="src/core/tournament-and-blitz-timer.js"></script>
+        <script src="src/ui/ui-controller.js"></script>
+        <script src="src/ui/menu-controller.js"></script>
+        <script src="src/fields/special-field-actions.js"></script>
+        <script src="src/fields/shield-controller.js"></script>
+        <script src="src/fields/swap-controller.js"></script>
+        <script src="src/fields/corner-extra-turn.js"></script>
+        <script src="src/fields/special-field-dispatcher.js"></script>
+        <script src="src/core/turn-controller.js"></script>
+        <script src="src/ui/input-controller.js"></script>
+        <script src="src/core/score-controller.js"></script>
+        <script src="src/core/round-controller.js"></script>
+        <script src="src/core/game-controller.js"></script>
+        <script src="src/ui/tutorial-startup.js"></script>
     </body>
 </html>

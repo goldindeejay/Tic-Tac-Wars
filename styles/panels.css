@@ -1,0 +1,129 @@
+.mute-button {
+    position: fixed;
+    top: 18px;
+    right: 22px;
+    z-index: 1001;
+    background-color: var(--color-surface);
+    color: var(--color-text-bright);
+    border: 1px solid rgba(255, 153, 0, 0.45);
+    border-radius: 50%;
+    width: 46px;
+    height: 46px;
+    font-size: 1.3rem;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    transition:
+        transform 0.2s ease,
+        background-color 0.2s ease;
+}
+.mute-button:hover {
+    background-color: var(--color-surface-hover);
+    transform: scale(1.08);
+}
+.lifetime-stats {
+    text-align: center;
+    margin-top: 8px;
+    font-size: 0.92rem;
+    color: var(--color-text-muted);
+}
+
+.move-log-panel {
+    max-width: var(--board-width);
+    margin: 14px auto 0 auto;
+    background-color: rgba(15, 52, 96, 0.55);
+    border: 1px solid rgba(255, 153, 0, 0.25);
+    border-radius: var(--radius-card);
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    color: #d8e2dc;
+}
+.move-log-list {
+    max-height: 92px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.move-log-entry {
+    padding: 3px 6px;
+    border-radius: 4px;
+    background-color: rgba(26, 26, 46, 0.6);
+    line-height: 1.3;
+}
+
+#reset-lifetime-stats-btn {
+    margin-left: 8px;
+    padding: 2px 8px;
+    font-size: 0.78rem;
+    border-radius: var(--radius-small);
+    border: 1px solid var(--color-accent);
+    background: var(--color-surface);
+    color: var(--color-text-bright);
+    cursor: pointer;
+}
+
+#match-history-banner {
+    text-align: center;
+    margin-top: 6px;
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+}
+
+#audio-control-bar {
+    position: fixed;
+    top: 16px;
+    right: 18px;
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(15, 52, 96, 0.92);
+    padding: 6px 12px;
+    border-radius: 24px;
+    border: 1px solid rgba(255, 153, 0, 0.45);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+#audio-control-bar button {
+    background: none;
+    border: none;
+    font-size: 1.2rem;
+    cursor: pointer;
+    color: var(--color-text-bright);
+}
+
+#audio-control-bar input {
+    width: 65px;
+    accent-color: var(--color-accent);
+    cursor: pointer;
+}
+
+#audio-control-bar select {
+    background: var(--color-panel);
+    color: var(--color-text-bright);
+    border: 1px solid var(--color-primary);
+    border-radius: var(--radius-small);
+    padding: 2px 6px;
+    font-size: 0.78rem;
+    cursor: pointer;
+}
+
+.move-log-title {
+    font-weight: bold;
+    color: var(--color-accent);
+    margin-bottom: 6px;
+    font-size: 0.88rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#export-log-btn {
+    padding: 2px 8px;
+    font-size: 0.75rem;
+    border-radius: var(--radius-small);
+    border: 1px solid var(--color-accent);
+    background: var(--color-surface);
+    color: var(--color-text-bright);
+    cursor: pointer;
+}

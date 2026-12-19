@@ -1,0 +1,334 @@
+/* Symbole der Spezialfelder */
+.cell.special-field,
+.cell.corner-field,
+.cell.bomb-field,
+.cell.shield-field,
+.cell.swap-field,
+.cell.wild-field,
+.cell.cross-field,
+.cell.diagonal-field,
+.cell.shift-field,
+.cell.mirror-field {
+    position: relative;
+}
+
+.field-symbol {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.7;
+    z-index: 1;
+}
+
+.cell.bomb-field::before {
+    content: '💣';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+.cell.shield-field::before {
+    content: '🛡️';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+.cell.swap-field::before {
+    content: '🔄';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+.cell.wild-field::before {
+    content: '🃏';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+.cell.cross-field::before {
+    content: '➕';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+.cell.diagonal-field::before {
+    content: '✖️';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+.cell.shift-field::before {
+    content: '⏩';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.7;
+}
+.cell.shift-active {
+    background-color: var(--color-shift);
+    animation: cross 0.5s;
+}
+.shift-indicator {
+    border-left: 5px solid var(--color-shift);
+}
+
+.cell.corner-field::before {
+    content: '⭐';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.7;
+}
+
+/* Aktivierte Spezialfelder */
+.cell.bomb-active {
+    background-color: var(--color-danger);
+    animation: explode 0.5s;
+}
+
+@keyframes explode {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.2);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.cell.comeback-highlight {
+    box-shadow: inset 0 0 14px #ffd700;
+}
+
+.cell.shield-active {
+    background-color: #1d3557;
+    border: 2px solid #00ffff;
+    box-shadow: inset 0 0 12px rgba(0, 255, 255, 0.55);
+    animation: shield 0.5s;
+}
+
+.cell.shield-active.shield-spent {
+    border-style: dashed;
+    box-shadow: none;
+}
+
+@keyframes shield {
+    0% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(67, 97, 238, 0.7);
+    }
+    50% {
+        transform: scale(1.1);
+        box-shadow: 0 0 0 10px rgba(67, 97, 238, 0.7);
+    }
+    100% {
+        transform: scale(1);
+        box-shadow: 0 0 0 0 rgba(67, 97, 238, 0.7);
+    }
+}
+
+.cell.swap-active {
+    background-color: var(--color-swap);
+    animation: swap 0.5s;
+}
+
+@keyframes swap {
+    0% {
+        transform: rotate(0deg);
+    }
+    100% {
+        transform: rotate(360deg);
+    }
+}
+
+.cell.wild-active {
+    background-color: var(--color-success);
+    animation: wild 0.5s;
+}
+
+@keyframes wild {
+    0% {
+        filter: hue-rotate(0deg);
+    }
+    100% {
+        filter: hue-rotate(360deg);
+    }
+}
+
+.cell.cross-active {
+    background-color: var(--color-cross);
+    animation: cross 0.5s;
+}
+
+@keyframes cross {
+    0% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.1);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.cell.diagonal-active {
+    background-color: var(--color-diagonal);
+    animation: diagonal 0.5s;
+}
+
+@keyframes diagonal {
+    0% {
+        transform: scale(1) rotate(0deg);
+    }
+    50% {
+        transform: scale(1.1) rotate(45deg);
+    }
+    100% {
+        transform: scale(1) rotate(0deg);
+    }
+}
+
+.cell.swap-target {
+    border: 2px dashed var(--color-swap);
+    animation: pulse-border 1s infinite;
+}
+
+@keyframes pulse-border {
+    0% {
+        border-color: rgba(156, 39, 176, 0.5);
+    }
+    50% {
+        border-color: rgba(156, 39, 176, 1);
+    }
+    100% {
+        border-color: rgba(156, 39, 176, 0.5);
+    }
+}
+
+.cell.mirror-field::before {
+    content: '🪞';
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    font-size: 1rem;
+    opacity: 0.75;
+}
+.cell.mirror-active {
+    background-color: var(--color-mirror);
+    animation: cross 0.5s;
+}
+
+/* Spezialeffekt-Indikatoren */
+.special-effect-indicator {
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 193, 7, 0.45);
+    background-color: rgba(15, 23, 42, 0.94);
+    color: white;
+    padding: 10px 20px;
+    border-radius: var(--radius-control);
+    font-size: 1.2rem;
+    animation: fade-in 0.5s;
+}
+
+@keyframes fade-in {
+    from {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-20px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+    }
+}
+
+.bomb-indicator {
+    border-left: 5px solid var(--color-danger);
+}
+
+.shield-indicator {
+    border-left: 5px solid var(--color-primary);
+}
+
+.swap-indicator {
+    border-left: 5px solid var(--color-swap);
+}
+
+.wild-indicator {
+    border-left: 5px solid var(--color-success);
+}
+
+.cross-indicator {
+    border-left: 5px solid var(--color-cross);
+}
+
+.diagonal-indicator {
+    border-left: 5px solid var(--color-diagonal);
+}
+
+/* Extra-Zug Indikator */
+.extra-move-indicator {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background-color: var(--color-accent);
+    color: var(--color-panel);
+    padding: 10px 15px;
+    border-radius: var(--radius-control);
+    font-weight: bold;
+    animation: bounce 1s infinite;
+}
+
+@keyframes bounce {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+.mirror-indicator {
+    border-left: 5px solid var(--color-mirror);
+}
+
+#cancel-swap-btn {
+    display: block;
+    margin: 8px auto 12px;
+    min-height: var(--touch-target);
+    padding: 8px 16px;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: #ad2835;
+    color: var(--color-text-bright);
+    font-weight: bold;
+    cursor: pointer;
+}
