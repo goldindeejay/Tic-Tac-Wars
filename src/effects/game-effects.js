@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* global loadParticlesIfAvailable, triggerParticleEffect, TicTacConfig */
 /* exported
     createConfettiEffect,
@@ -178,7 +179,7 @@ function showExtraMoveBanner(gameContainer) {
     if (existing) existing.remove();
     const indicator = document.createElement('div');
     indicator.className = 'extra-move-indicator';
-    indicator.textContent = 'Extrazug verfügbar!';
+    indicator.textContent = TicTacLanguage.text('Extrazug verfügbar!');
     gameContainer.appendChild(indicator);
     setTimeout(() => {
         if (indicator.parentNode) indicator.remove();

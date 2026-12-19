@@ -1,10 +1,19 @@
 # Tic-Tac-Wars
 
+**English** · [Deutsch](README.de.md) · [GitHub Actions](https://github.com/goldindeejay/Tic-Tac-Wars/actions/workflows/tests.yml)
+
 A browser-based strategy game inspired by Tic-Tac-Toe, built with HTML, CSS and JavaScript. The project includes configurable boards, optional special fields, an adaptive opponent and local multiplayer.
 
 ## Run locally
 
-Open `index.html` in a modern browser, or serve this directory using `python3 -m http.server 8000` and visit `http://localhost:8000`. No build step is required. The optional particle effects use tsParticles from a CDN; an Internet connection is needed for those effects.
+Open `index.html` in a modern browser, or serve this directory using `python3 -m http.server 8000` and visit `http://localhost:8000`. No build step is required. The optional particle effects use tsParticles from a CDN and need an Internet connection.
+
+## Language, help and sound
+
+- Choose **English** or **Deutsch** at the top of the main menu. Switching languages reloads the page. The browser remembers the choice when storage is available. The default is German. With the server running, open [English](http://localhost:8000/?lang=en) or [German](http://localhost:8000/?lang=de) to choose before the tutorial.
+- The tutorial opens with **Next** focused on desktop. On phones the tutorial and legend open at the top. Press Escape to close either dialog.
+- Open **Legend** under the board to replay a successful example of any of the nine tile types. The demo uses its own board. With reduced motion enabled it shows the result immediately.
+- Press **♫** in the audio controls for an original eight-bar Web Audio loop. Music starts off, follows the volume and mute controls and stops while the tab is hidden.
 
 ## Features
 
@@ -12,7 +21,10 @@ Open `index.html` in a modern browser, or serve this directory using `python3 -m
 - Local two-player mode and four computer difficulty settings.
 - Alpha-beta search with fork detection, probability-weighted special fields and iterative deepening on larger boards.
 - Adaptive move scoring based on previous outcomes, stored locally in the browser.
-- Optional special fields, comeback mechanics, tournament settings, timer, logs and audio.
+- Corners grant one extra move without chaining. Choose from bombs, shields, swaps, wild cards, crosses, diagonals, shifts and mirrors. A 3×3 board fits up to five of those types alongside the corners.
+- Optional comeback tiles, single games, best-of-three and best-of-five series.
+- Blitz gives human players ten seconds per turn, including swap selection. The clock keeps running while help is open. At timeout the game chooses a random legal move or swap target.
+- Exportable move history and local statistics from player one’s perspective. Statistics and adaptive AI memory have separate reset controls.
 
 The AI evaluates the possible outcomes of each candidate move on a copy of the board. It weighs random effects by their probabilities and accounts for shields and corner turns. Subsequent plies use ordinary placements. On larger boards the search targets 10 ms and keeps the last completed depth. Classic 3×3 is solved without a timer. See the [strategy and limits](documentation.md#zugwahl-der-ki).
 
@@ -22,7 +34,7 @@ Use Tab to enter or leave the board, the arrow keys to select a cell, and Enter 
 
 ## Configuration
 
-Edit `src/core/game-config.js` and reload the page to change gameplay timings (milliseconds), probabilities (0 to 1), AI parameters, comeback rules, field density and UI limits. Load it before the other local scripts. The menu, tutorial, legend and field tooltips read their chance labels from the same configuration.
+Edit `src/core/game-config.js` and reload the page to change gameplay timings (milliseconds), probabilities (0 to 1), AI parameters, comeback rules, field density and UI limits. The English catalog and language selector load first so that the field registry can format labels during startup. The menu, tutorial, legend and field tooltips read their chance labels from the same configuration.
 
 Edit [styles/variables.css](styles/variables.css) to adjust shared colors, sizes, shadows and transition timing. The board uses `--color-x` and `--color-o` for player symbols.
 
@@ -51,7 +63,7 @@ The Node suite includes 120 reproducible matches. Run `npm run test:random` for 
 
 `npm run test:browser` defaults to Chromium. Pass `-- firefox` or `-- webkit` to select one engine. On Linux, `npx playwright install --with-deps chromium firefox webkit` also installs the required system libraries and may require administrator privileges.
 
-The browser tests start their own local server and cover desktop and mobile layouts, keyboard and touch input, special fields, timers and tournaments. They also open `index.html` directly and play six complete Chaos matches across all board sizes in local two-player and adaptive AI modes. A test-only Web Worker compares the same 7×7 decision on the main thread and in a worker.
+The browser tests start their own local server and cover desktop and mobile layouts, keyboard and touch input, language changes, music controls, legend demos, special fields, timers and tournaments. They also open `index.html` directly and play six complete Chaos matches across all board sizes in local two-player and adaptive AI modes. A test-only Web Worker compares the same 7×7 decision on the main thread and in a worker.
 
 Use `npm run lint` for ESLint alone. Run `npm run format:check` to check formatting or `npm run format` to apply Prettier to source scripts, CSS, tests, the ESLint configuration and HTML.
 
@@ -68,8 +80,8 @@ Use `npm run lint` for ESLint alone. Run `npm run format:check` to check formatt
 | `src/core/` | Configuration, match state, board, turns, scores and timers |
 | `src/ai/` | Move search, special-field previews and adaptive memory |
 | `src/fields/` | Special fields, counters and comeback mechanics |
-| `src/ui/` | Menu, input, dialogs and startup |
-| `src/effects/` | Animation, particles, audio and local statistics |
+| `src/ui/` | Languages, menu, input, dialogs and startup |
+| `src/effects/` | Animation, particles, music, sound effects and local statistics |
 | `styles/` | Shared variables, component styles, animations and responsive rules |
 | `tests/` | Node suites, simulated DOM, coverage, benchmarks and Playwright entry point |
 | `tests/browser/` | Full matches, mobile layouts, animations and special-field settings |

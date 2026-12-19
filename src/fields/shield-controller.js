@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* global TicTacConfig */
 /* exported TicTacShieldController */
 
@@ -12,18 +13,18 @@ const TicTacShieldController = (() => {
             counterAvailable: true
         });
         cell.classList.add('shield-active');
-        cell.title = 'Geschützt bis zum Rundenende. Konter bereit.';
+        cell.title = TicTacLanguage.text('Geschützt bis zum Rundenende. Konter bereit.');
         context.refreshCellLabels();
         context.animations.pulse(cell, 'shield', context.scheduleRoundTask);
 
         const rect = cell.getBoundingClientRect();
         context.particles.shield(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
-        ui.statusText.textContent = 'Feld bis zum Rundenende geschützt. Ein Konter ist bereit.';
+        ui.statusText.textContent = TicTacLanguage.text('Feld bis zum Rundenende geschützt. Ein Konter ist bereit.');
         ui.statusText.classList.add('updated');
         context.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), timings.statusPulseDelay);
 
-        showSpecialEffectIndicator('shield', 'Schild aktiviert!', timings.longIndicatorDelay);
+        showSpecialEffectIndicator('shield', TicTacLanguage.text('Schild aktiviert!'), timings.longIndicatorDelay);
         context.playSound('shield');
 
         context.scheduleRoundTask(() => advanceToNextTurn(), timings.animationDelay);
@@ -48,15 +49,17 @@ const TicTacShieldController = (() => {
                 shieldBounds.top + shieldBounds.height / 2
             );
             shieldCell.classList.add('shield-spent');
-            shieldCell.title = 'Geschützt bis zum Rundenende. Konter verbraucht.';
+            shieldCell.title = TicTacLanguage.text('Geschützt bis zum Rundenende. Konter verbraucht.');
             context.animations.pulse(shieldCell, 'shield', scheduleRoundTask);
         }
 
         context.playSound('shield');
-        ui.statusText.textContent = '🛡️ Schild-Konter! Gegnerischer Spezialeffekt wurde neutralisiert!';
+        ui.statusText.textContent = TicTacLanguage.text(
+            '🛡️ Schild-Konter! Gegnerischer Spezialeffekt wurde neutralisiert!'
+        );
         ui.statusText.classList.add('updated');
         scheduleRoundTask(() => ui.statusText.classList.remove('updated'), timings.statusPulseDelay);
-        showSpecialEffectIndicator('shield', 'Schild-Konter: Effekt neutralisiert!');
+        showSpecialEffectIndicator('shield', TicTacLanguage.text('Schild-Konter: Effekt neutralisiert!'));
 
         scheduleRoundTask(() => {
             removeSpecialEffectIndicator();

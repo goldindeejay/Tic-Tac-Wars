@@ -1,4 +1,22 @@
 /* Responsive Design */
+@media (max-width: 1000px), (pointer: coarse) {
+    #audio-control-bar {
+        position: static;
+        width: fit-content;
+        max-width: 100%;
+        margin: 12px auto 0;
+    }
+
+    #audio-control-bar :is(button, input, select) {
+        min-height: var(--touch-target);
+    }
+    #audio-control-bar button,
+    #audio-control-bar #music-toggle {
+        min-height: var(--touch-target);
+        min-width: var(--touch-target);
+    }
+}
+
 @media (max-width: 768px) {
     .game-title {
         font-size: 2rem;
@@ -42,20 +60,6 @@
 
     .game-title div {
         margin-inline: 3px;
-    }
-
-    #audio-control-bar {
-        position: static;
-        width: fit-content;
-        max-width: 100%;
-        margin: 12px auto 0;
-    }
-
-    #audio-control-bar :is(button, input, select) {
-        min-height: var(--touch-target);
-    }
-    #audio-control-bar button {
-        min-width: var(--touch-target);
     }
 
     .game-container {
@@ -160,6 +164,7 @@
         border: 2px solid var(--color-highlight);
         clip-path: none;
     }
+    .tutorial-step.active,
     .cell.symbol-placed,
     .cell.swap-target,
     .extra-move-indicator,

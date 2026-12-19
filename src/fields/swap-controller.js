@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* global TicTacConfig */
 /* exported TicTacSwapController */
 
@@ -24,8 +25,10 @@ const TicTacSwapController = (() => {
         if (!targets.length) {
             if (computer || !gameState.round.board.some((symbol, i) => i !== source && symbol))
                 return advanceToNextTurn();
-            ui.statusText.textContent = 'Tauschfeld aktiviert, aber kein ungeschütztes Gegnerfeld verfügbar!';
-            context.showSpecialEffectIndicator('swap', 'Kein Gegnerfeld zum Tauschen frei!');
+            ui.statusText.textContent = TicTacLanguage.text(
+                'Tauschfeld aktiviert, aber kein ungeschütztes Gegnerfeld verfügbar!'
+            );
+            context.showSpecialEffectIndicator('swap', TicTacLanguage.text('Kein Gegnerfeld zum Tauschen frei!'));
             return scheduleRoundTask(() => finishSwap(context), timings.effectIndicatorDelay);
         }
         if (computer) {
@@ -34,8 +37,8 @@ const TicTacSwapController = (() => {
         }
         for (const index of targets) ui.cellContainer.children[index].classList.add('swap-target');
         animateCell(context, source);
-        showStatus(context, 'Tauschfeld aktiviert! Wähle ein markiertes Gegnerfeld zum Tauschen.');
-        context.showSpecialEffectIndicator('swap', 'Wähle ein Gegnerfeld zum Tauschen!');
+        showStatus(context, TicTacLanguage.text('Tauschfeld aktiviert! Wähle ein markiertes Gegnerfeld zum Tauschen.'));
+        context.showSpecialEffectIndicator('swap', TicTacLanguage.text('Wähle ein Gegnerfeld zum Tauschen!'));
         context.playSound('special');
         const button = createCancelButton(ui);
         context.refreshCellLabels();
@@ -59,7 +62,7 @@ const TicTacSwapController = (() => {
     function createCancelButton(ui) {
         const button = document.createElement('button');
         button.id = 'cancel-swap-btn';
-        button.textContent = '❌ Tausch abbrechen';
+        button.textContent = TicTacLanguage.text('❌ Tausch abbrechen');
         button.type = 'button';
         const anchor = ui.gameContainer.querySelector('.game-board') || ui.statusText;
         anchor.insertAdjacentElement('afterend', button);
@@ -100,9 +103,10 @@ const TicTacSwapController = (() => {
             cell.classList.toggle('o-symbol', board[index] === 'O');
             animateCell(context, index);
         }
-        showStatus(context, 'Symbole getauscht!');
-        const position = (index) => `Z${Math.floor(index / boardSize) + 1}/S${(index % boardSize) + 1}`;
-        showSpecialEffectIndicator('swap', `Tausch: (${position(source)} ↔ ${position(target)})`);
+        showStatus(context, TicTacLanguage.text('Symbole getauscht!'));
+        const position = (index) =>
+            TicTacLanguage.text`Z${Math.floor(index / boardSize) + 1}/S${(index % boardSize) + 1}`;
+        showSpecialEffectIndicator('swap', TicTacLanguage.text`Tausch: (${position(source)} ↔ ${position(target)})`);
         scheduleRoundTask(() => {
             for (const index of [source, target]) ui.cellContainer.children[index].classList.remove('swap-active');
             finishSwap(context);

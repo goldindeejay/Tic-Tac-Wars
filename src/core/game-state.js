@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* global TicTacFieldRegistry */
 /* exported TicTacGameState */
 
@@ -95,8 +96,10 @@ const TicTacGameState = (() => {
             computerSymbol: playerSymbol === 'X' ? 'O' : 'X',
             playMode,
             difficulty,
-            player1Name: options.player1Name || (playMode === 'human' ? 'Spieler 1' : 'Spieler'),
-            player2Name: options.player2Name || (playMode === 'human' ? 'Spieler 2' : 'Computer'),
+            player1Name:
+                options.player1Name ||
+                (playMode === 'human' ? TicTacLanguage.text('Spieler 1') : TicTacLanguage.text('Spieler')),
+            player2Name: options.player2Name || (playMode === 'human' ? TicTacLanguage.text('Spieler 2') : 'Computer'),
             specialFieldsEnabled,
             enabledTypes: Object.freeze(enabledTypes),
             comebackEnabled: specialFieldsEnabled && Boolean(options.comebackEnabled),

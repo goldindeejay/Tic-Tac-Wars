@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* exported TicTacConfig */
 
 // Zeitangaben in Millisekunden, Wahrscheinlichkeiten als Werte zwischen 0 und 1.
@@ -10,6 +11,7 @@ const TicTacConfig = Object.freeze({
         fieldPulse: 560,
         trailFade: 240,
         demoPlacement: 120,
+        demoReveal: 700,
         computerMoveDelay: 400,
         animationDelay: 300,
         explosionDelay: 500,
@@ -89,6 +91,6 @@ const TicTacConfig = Object.freeze({
         if (!Number.isFinite(probability) || probability < 0 || probability > 1) {
             throw new RangeError(`Invalid probability for ${key}: ${probability}`);
         }
-        return probability.toLocaleString('de-DE', { style: 'percent', maximumFractionDigits: 2 });
+        return probability.toLocaleString(TicTacLanguage.locale, { style: 'percent', maximumFractionDigits: 2 });
     }
 });

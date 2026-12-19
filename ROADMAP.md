@@ -8,7 +8,16 @@
 - [x] **Phase 4 – Testautomatisierung** – 120 reproduzierbare [Zufallspartien](documentation.md#zufallspartien-reproduzieren), Abdeckung aller Spielskripte im LCOV-Bericht, Playwright-Tests in Chromium, Firefox und WebKit, Laufzeitmessungen für Brett und KI sowie GitHub Actions mit Browser-Matrix und Berichten.
 - [x] **Phase 5 – KI und strategische Spieltiefe** – [Zugwahl](documentation.md#zugwahl-der-ki) mit individueller Feldbewertung, Doppelbedrohungen, erweiterten Heuristiken und zeitbasierter Suchtiefe. [Web Worker](documentation.md#web-worker-vergleich) in drei Browsern evaluiert.
 
+## Nächste Prüfungen
+
+- [ ] Pausenregel für Blitz, Tauschzielwahl und Computerzüge bei geöffneter Hilfe festlegen und mit virtueller Uhr testen.
+- [ ] Dynamische Meldungen aller Feldtypen auch auf Englisch in vollständigen Partien prüfen.
+- [ ] Den Spielstart vom Partikel-CDN entkoppeln. Bei einer offenen Anfrage bleibt das sichtbare Menü derzeit ohne Funktion.
+- [ ] KI-Gedächtnis und Statistik beim Laden auf ihr Datenformat prüfen. Ein als Array gespeichertes Gedächtnis verliert neue Züge beim Speichern.
+
 ## Erledigt ✅
+
+- [x] Deutsche und englische Oberfläche und README, mobiler Dialogfokus, Beispiele für alle neun Felder und zuschaltbare Musik. Tests gleichen die statischen Texte und die Platzhalter ab.
 
 - [x] **Modularisierung** – Eigene Module für Spielzustand, Runden, Züge, Wertung, Tausch, Schild und Eckfelder. Die [Modulübersicht](documentation.md#modulare-projektstruktur) beschreibt die Zuständigkeiten.
 - [x] **Qualitätsprüfung** – Automatische Prüfung der Skriptreihenfolge, Regressionstests und Browser-Tests für Desktop- und Mobilansichten.

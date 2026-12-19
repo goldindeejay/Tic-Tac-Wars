@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* exported TicTacInputController */
 
 const TicTacInputController = (() => {
@@ -73,7 +74,7 @@ const TicTacInputController = (() => {
             transition(round, phase.RESOLVING);
             const computer = expectedPhase === phase.COMPUTER;
             const remaining = timer.pauseTurnTimer();
-            if (timedOut) addMoveLog('⚡ Zeit abgelaufen! Zufallszug ausgeführt.');
+            if (timedOut) addMoveLog(TicTacLanguage.text('⚡ Zeit abgelaufen! Zufallszug ausgeführt.'));
             placeSymbol(index, round.currentPlayer, computer);
             if (computer) dispatch(index);
             else scheduleRoundTask(() => dispatch(index, timedOut ? 0 : remaining), timings.animationDelay);
@@ -92,7 +93,7 @@ const TicTacInputController = (() => {
             round.swap = selection;
             const timeout = () => {
                 if (gameState.round.swap !== selection) return;
-                addMoveLog('⚡ Zeit abgelaufen! Tauschziel automatisch gewählt.');
+                addMoveLog(TicTacLanguage.text('⚡ Zeit abgelaufen! Tauschziel automatisch gewählt.'));
                 selectSwapTarget(targets[Math.floor(Math.random() * targets.length)]);
             };
             if (remaining !== null) {
@@ -107,8 +108,10 @@ const TicTacInputController = (() => {
         function selectSwapTarget(index) {
             if (!gameState.round.swap.targets.includes(index)) {
                 ui.statusText.textContent = board.getShield(gameState, index)
-                    ? 'Dieses Feld ist durch ein Schild geschützt und kann nicht getauscht werden!'
-                    : 'Bitte wähle ein markiertes Gegnerfeld zum Tauschen (oder klicke auf „Tausch abbrechen“)!';
+                    ? TicTacLanguage.text('Dieses Feld ist durch ein Schild geschützt und kann nicht getauscht werden!')
+                    : TicTacLanguage.text(
+                          'Bitte wähle ein markiertes Gegnerfeld zum Tauschen (oder klicke auf „Tausch abbrechen“)!'
+                      );
                 return;
             }
             resolveSwap(index);

@@ -35,21 +35,25 @@ module.exports = function ({
     shiftState.round.specialFields.bomb.push(1);
     shiftState.round.activeSpecialEffects.shields.push({ cellIndex: 2, owner: 'O', counterAvailable: false });
     vm.runInContext('globalThis.originalRandom = Math.random; Math.random = () => 0.1;', scriptContext);
-    TicTacSpecialFieldActions.activateShiftField(
-        {
-            scheduleRoundTask: browserWindow.setTimeout,
-            ...feedback,
-            getShield: (index) => boardManager.getShield(shiftState, index),
-            gameState: shiftState,
-            ui: mockUi,
-            consumeSpecialField: (i) => boardManager.consumeSpecialField(shiftState, mockUi, i),
-            isSpecialFieldType: (i, t) => boardManager.isSpecialFieldType(shiftState, i, t),
-            showSpecialEffectIndicator() {},
-            removeSpecialEffectIndicator() {},
-            advanceToNextTurn() {}
+    let shiftNotice;
+    const shiftContext = {
+        scheduleRoundTask: browserWindow.setTimeout,
+        ...feedback,
+        getShield: (index) => boardManager.getShield(shiftState, index),
+        gameState: shiftState,
+        ui: mockUi,
+        consumeSpecialField: (i) => boardManager.consumeSpecialField(shiftState, mockUi, i),
+        isSpecialFieldType: (i, t) => boardManager.isSpecialFieldType(shiftState, i, t),
+        showSpecialEffectIndicator(type, text) {
+            shiftNotice = text;
         },
-        0
-    );
+        removeSpecialEffectIndicator() {},
+        advanceToNextTurn() {}
+    };
+    TicTacSpecialFieldActions.activateShiftField(shiftContext, 0);
+    assert(shiftNotice === 'Shift: Reihe 1 verschoben!', 'Shift meldet die verschobene Reihe');
+    TicTacSpecialFieldActions.activateShiftField(shiftContext, 1);
+    assert(shiftNotice === 'Shift: Reihe 1 blockiert!', 'Ein blockierter Shift meldet keine Verschiebung im Log');
     vm.runInContext('Math.random = originalRandom;', scriptContext);
     assert(
         shiftState.round.board.at(0) === '' &&

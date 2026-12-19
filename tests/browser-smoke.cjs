@@ -238,6 +238,7 @@ async function testBrowser(name) {
         await require('./browser/worker-probe.cjs')(page);
         assert.deepEqual(errors, [], 'Uncaught JavaScript errors');
         console.log('PASS: no uncaught JavaScript errors during smoke tests');
+        await require('./browser/preferences.cjs')(browser, page.url());
         await require('./browser/full-matches.cjs')(browser);
         await require('./browser/mobile-smoke.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
         await require('./browser/field-animations.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');

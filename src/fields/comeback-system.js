@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* global TicTacConfig */
 /* exported TicTacComeback */
 
@@ -79,7 +80,7 @@ const TicTacComeback = (() => {
             gameState.round.lastTriggeredIndex = chosenIndex;
             showSpecialEffectIndicator(
                 type,
-                `Comeback-Hilfe: ${type === 'cross' ? 'Kreuzfeld (➕)' : 'Diagonalfeld (✖️)'} gespawnt!`,
+                TicTacLanguage.text`Comeback-Hilfe: ${type === 'cross' ? TicTacLanguage.text('Kreuzfeld (➕)') : TicTacLanguage.text('Diagonalfeld (✖️)')} gespawnt!`,
                 timings.comebackStartIndicator
             );
         }
@@ -122,7 +123,7 @@ const TicTacComeback = (() => {
                     gameState.round.comeback.emergencySpawned = true;
                     showSpecialEffectIndicator(
                         'bomb',
-                        'Comeback-Notbremse: Bombenfeld (💣) erschienen!',
+                        TicTacLanguage.text('Comeback-Notbremse: Bombenfeld (💣) erschienen!'),
                         timings.comebackIndicator
                     );
                     return;
@@ -145,7 +146,7 @@ const TicTacComeback = (() => {
                     gameState.round.comeback.midMatchSpawned = true;
                     showSpecialEffectIndicator(
                         type,
-                        `Gleichstands-Twist: ${type === 'shield' ? 'Schildfeld (🛡️)' : 'Übernahme-Joker (🃏)'} erschienen!`,
+                        TicTacLanguage.text`Gleichstands-Twist: ${type === 'shield' ? TicTacLanguage.text('Schildfeld (🛡️)') : TicTacLanguage.text('Übernahme-Joker (🃏)')} erschienen!`,
                         timings.comebackIndicator
                     );
                 }

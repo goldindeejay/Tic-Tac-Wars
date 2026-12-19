@@ -127,3 +127,15 @@
     color: var(--color-text-bright);
     cursor: pointer;
 }
+
+#audio-control-bar #music-toggle {
+    border: 1px solid var(--color-primary);
+    border-radius: 50%;
+    min-width: 32px;
+    min-height: 32px;
+    font-weight: bold;
+}
+#audio-control-bar #music-toggle[aria-pressed='true'] {
+    color: var(--color-page);
+    background-color: var(--color-highlight);
+}

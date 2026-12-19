@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* global TicTacConfig */
 /* exported TicTacTurnController */
 
@@ -20,10 +21,10 @@ const TicTacTurnController = (() => {
 
     function describeTurn(gameState) {
         const { settings, round } = gameState;
-        if (isComputerTurn(gameState)) return 'Computer denkt nach...';
-        if (settings.playMode === 'computer') return `Dein Zug (${settings.playerSymbol})`;
+        if (isComputerTurn(gameState)) return TicTacLanguage.text('Computer denkt nach...');
+        if (settings.playMode === 'computer') return TicTacLanguage.text`Dein Zug (${settings.playerSymbol})`;
         const playerName = round.currentPlayer === 'X' ? settings.player1Name : settings.player2Name;
-        return `${playerName} ist am Zug (${round.currentPlayer})`;
+        return TicTacLanguage.text`${playerName} ist am Zug (${round.currentPlayer})`;
     }
 
     return { start, advance, isComputerTurn, describeTurn };

@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* exported TicTacMenuController */
 
 const TicTacMenuController = (() => {
@@ -36,7 +37,11 @@ const TicTacMenuController = (() => {
             ui.menuButton.addEventListener('click', returnToMainMenu);
             updateMemoryCount();
             document.getElementById('ai-memory-reset')?.addEventListener('click', () => {
-                if (confirm('Möchtest du alle gelernten KI-Stellungen wirklich unwiderruflich löschen?')) {
+                if (
+                    confirm(
+                        TicTacLanguage.text('Möchtest du alle gelernten KI-Stellungen wirklich unwiderruflich löschen?')
+                    )
+                ) {
                     ai.clearMemory();
                     updateMemoryCount();
                 }
@@ -51,10 +56,10 @@ const TicTacMenuController = (() => {
             const boardSize = Number(selected(ui.boardSizeButtons)?.id.split('-')[1]);
             if (!playMode || !playerSymbol || !boardSize || (playMode === 'computer' && !difficulty)) {
                 ui.errorText.style.display = 'block';
-                if (!playMode) ui.errorText.textContent = 'Bitte wähle einen Spielmodus aus.';
-                else if (!boardSize) ui.errorText.textContent = 'Bitte wähle eine Brettgröße aus.';
-                else if (!playerSymbol) ui.errorText.textContent = 'Bitte wähle ein Symbol aus.';
-                else ui.errorText.textContent = 'Bitte wähle eine Schwierigkeitsstufe aus.';
+                if (!playMode) ui.errorText.textContent = TicTacLanguage.text('Bitte wähle einen Spielmodus aus.');
+                else if (!boardSize) ui.errorText.textContent = TicTacLanguage.text('Bitte wähle eine Brettgröße aus.');
+                else if (!playerSymbol) ui.errorText.textContent = TicTacLanguage.text('Bitte wähle ein Symbol aus.');
+                else ui.errorText.textContent = TicTacLanguage.text('Bitte wähle eine Schwierigkeitsstufe aus.');
                 return;
             }
             ui.errorText.style.display = 'none';

@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* global createConfettiEffect, TicTacConfig */
 /* exported TicTacTournamentTimer */
 
@@ -9,7 +10,8 @@ const TicTacTournamentTimer = (() => {
     let deadlineMs = null;
     const { turnDuration, timerRefresh } = TicTacConfig.timings;
     const { timerWarningFraction, timerCriticalFraction } = TicTacConfig.ui;
-    const blitzLabel = () => `⚡ Blitz (${turnDuration / 1000}s): ${blitzEnabled ? 'AN' : 'AUS'}`;
+    const blitzLabel = () =>
+        `⚡ Blitz (${turnDuration / 1000}s): ${blitzEnabled ? TicTacLanguage.text('AN') : TicTacLanguage.text('AUS')}`;
 
     function injectMenuOptions(onReset) {
         const difficultySection = document.querySelector('.difficulty-container');
@@ -27,6 +29,7 @@ const TicTacTournamentTimer = (() => {
                 <button type="button" class="difficulty-button" id="blitz-mode-btn">${blitzLabel()}</button>
             </div>
         `;
+        TicTacLanguage.translateMarkup(tournamentSection);
         difficultySection.insertAdjacentElement('afterend', tournamentSection);
 
         tournamentSection.querySelectorAll('.series-btn').forEach((btn) => {
@@ -105,7 +108,7 @@ const TicTacTournamentTimer = (() => {
             const champion =
                 playerOneWins >= seriesTarget ? gameState.settings.player1Name : gameState.settings.player2Name;
             if (statusElement)
-                statusElement.textContent = `🏆 TURNIERSIEGER: ${champion} (${playerOneWins} : ${playerTwoWins})!`;
+                statusElement.textContent = TicTacLanguage.text`🏆 TURNIERSIEGER: ${champion} (${playerOneWins} : ${playerTwoWins})!`;
             if (typeof createConfettiEffect === 'function') createConfettiEffect();
             gameState.scores.player = 0;
             gameState.scores.computer = 0;

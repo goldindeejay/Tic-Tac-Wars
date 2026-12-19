@@ -5,6 +5,14 @@
 
 ---
 
+## Sprache, Hilfe und Musik
+
+Die Oberfläche startet standardmäßig auf Deutsch. Der Menüschalter lädt das Spiel mit `?lang=en` oder `?lang=de` neu. Die URL hat Vorrang vor der lokalen Einstellung `tictacwars_language`. Ohne Browserspeicher bleibt der URL-Parameter nutzbar. Die Übersetzung verarbeitet nur statische Vorlagen und vorgegebene Meldungen. Spielernamen werden nach der Übersetzung eingesetzt.
+
+Auf kleinen Bildschirmen bis 768 CSS-Pixel Breite oder bei grobem Zeiger beginnt der Fokus auf der Tutorialüberschrift. Das automatische Tutorial springt beim Schließen dort nicht zum Menüknopf. Manuell geöffnete Dialoge geben den Fokus zurück. Die Legende startet oben. Die Beispiele für alle neun Felder verwenden ein eigenes 5×5-Brett und zeigen den erfolgreichen Verlauf. Schließen und erneutes Abspielen beenden ausstehende Animationen. Die Blitz-Uhr läuft bei geöffneter Hilfe weiter.
+
+Der Knopf ♫ startet eine im Browser erzeugte Melodie mit Bass, Akkorden und Schlagzeug bei 124 BPM. Der Lautstärkeregler und die Stummschaltung gelten für Musik und Effekte. Bei ausgeblendetem Tab endet die Wiedergabe. Bei der Rückkehr startet sie erneut, wenn Musik eingeschaltet ist. Beim Laden der Seite ist die Musik aus.
+
 ## Spielmodi & Schwierigkeitsgrade
 - **Gegen Computer**: Einzelspieler gegen eine 4-stufige KI:
   - **Leicht**: Zufällige Züge.
@@ -142,6 +150,9 @@ Für einen neuen Feldtyp definiert `src/fields/special-field-registry.js` den Ty
 | Datei | Aufgabe |
 | --- | --- |
 | `index.html` | Enthält die Oberfläche und legt die Ladereihenfolge der Skripte und Stylesheets fest. |
+| `src/ui/english.js` | Enthält die englischen Übersetzungen mit nummerierten Platzhaltern. |
+| `src/ui/language.js` | Liest die Sprache vor der Spielkonfiguration und übersetzt Vorlagen, Statusmeldungen und Bedienhilfen. |
+| `src/effects/music.js` | Plant die acht Takte der Musik über die Web Audio API. |
 | `src/ui/menu-controller.js` | Verarbeitet die Spielauswahl und das Zurücksetzen des KI-Gedächtnisses. |
 | `src/ui/ui-controller.js` | Verwaltet die Spezialfeldoptionen, die Punkteanzeige, den Spielverlauf und die Dialoge für Tutorial und Legende. |
 | `src/ui/tutorial-startup.js` | Öffnet das Tutorial nach dem Laden der Seite. |

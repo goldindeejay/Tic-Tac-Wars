@@ -1,3 +1,4 @@
+/* global TicTacLanguage */
 /* global
     TicTacFieldAnimations,
     createConfettiEffect,
@@ -199,7 +200,7 @@ const TicTacWars = (() => {
         const player = isComputerMove ? `🤖 Computer (${symbol})` : `👤 ${symbol}`;
         const row = Math.floor(index / gameState.settings.boardSize) + 1;
         const column = (index % gameState.settings.boardSize) + 1;
-        addMoveLog(`${player} → Zeile ${row}, Spalte ${column}`);
+        addMoveLog(TicTacLanguage.text`${player} → Zeile ${row}, Spalte ${column}`);
         const bounds = cell.getBoundingClientRect();
         const colors = isComputerMove
             ? gameState.settings.difficulty === 'hard'
@@ -246,7 +247,7 @@ const TicTacWars = (() => {
         const cellIndex = gameState.round.lastTriggeredIndex;
         const positionLabel =
             Number.isInteger(cellIndex) && cellIndex >= 0
-                ? ` (Zeile ${Math.floor(cellIndex / gameState.settings.boardSize) + 1}, Spalte ${(cellIndex % gameState.settings.boardSize) + 1} | Index ${cellIndex})`
+                ? TicTacLanguage.text` (Zeile ${Math.floor(cellIndex / gameState.settings.boardSize) + 1}, Spalte ${(cellIndex % gameState.settings.boardSize) + 1} | Index ${cellIndex})`
                 : '';
         addMoveLog(`✨ ${text}${positionLabel}`);
     }

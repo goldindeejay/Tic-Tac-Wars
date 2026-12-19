@@ -23,9 +23,16 @@ module.exports = async function testMobile(browser, url) {
             const el = (selector) => page.locator(selector);
             const tap = (selector) => el(selector).tap();
             const cells = el('#cell-container .cell');
+            assert.equal(await page.evaluate(() => document.activeElement.id), 'tutorial-title');
+            assert.equal(await el('.tutorial-content').evaluate((panel) => panel.scrollTop), 0);
             await tap('.tutorial-next');
             assert.match(await el('#tutorial-progress').innerText(), /Schritt 2 /);
             await tap('.tutorial-close');
+            assert.equal(
+                await page.evaluate(() => document.scrollingElement.scrollTop),
+                0,
+                'Initial tutorial leaves menu at the top'
+            );
             await tap('#human');
             await el('#player1Name').fill('Ada');
             await el('#player2Name').fill('Ben');
@@ -76,7 +83,13 @@ module.exports = async function testMobile(browser, url) {
             const toolbar = await el('#audio-control-bar').boundingBox();
             const game = await el('.game-container').boundingBox();
             assert.ok(toolbar.y >= game.y + game.height, 'Audio controls do not overlay the game or header');
-            assert.ok(await el('#audio-control-bar button').evaluate((b) => b.getBoundingClientRect().width >= 44));
+            assert.ok(
+                await el('#audio-control-bar button').evaluateAll((buttons) =>
+                    buttons.every(
+                        (b) => b.getBoundingClientRect().width >= 44 && b.getBoundingClientRect().height >= 44
+                    )
+                )
+            );
             // Touch just inside the edge where it meets the adjacent cell.
             await cells.nth(6).tap({ position: { x: 2, y: 22 } });
             assert.equal(await cells.nth(6).textContent(), 'X');

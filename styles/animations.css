@@ -344,3 +344,28 @@
     min-height: 2.8em;
     margin-top: 6px;
 }
+
+#demo-type {
+    font: inherit;
+    border: 1px solid #83a0c9;
+    background: var(--color-panel);
+    border-radius: var(--radius-small);
+    color: var(--color-text-bright);
+    padding: 6px;
+    min-height: var(--touch-target);
+}
+.ricochet-demo-result {
+    margin-bottom: 14px;
+    color: var(--color-highlight);
+}
+.ricochet-demo-tile.demo-changed {
+    border-color: var(--color-highlight);
+    color: var(--color-highlight);
+    background-color: #514528;
+}
+.ricochet-demo-tile.demo-shield {
+    border: 2px solid #9de7ff;
+}
+.ricochet-demo-tile.demo-spent {
+    border-style: dashed;
+}

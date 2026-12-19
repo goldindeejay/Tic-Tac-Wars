@@ -31,6 +31,13 @@
 
             <!-- Spielmodus-Auswahl -->
             <div class="mode-container">
+                <label class="language-switch"
+                    ><span>Sprache</span>
+                    <select id="language">
+                        <option value="de" lang="de">Deutsch</option>
+                        <option value="en" lang="en">English</option>
+                    </select>
+                </label>
                 <div class="mode-section">
                     <div class="mode-title">Spielmodus</div>
                     <div class="mode-buttons">
@@ -356,7 +363,7 @@
             <!-- Tutorial und Hilfe-Bereich -->
             <dialog class="tutorial-container" aria-labelledby="tutorial-title">
                 <div class="tutorial-content">
-                    <h2 id="tutorial-title">Willkommen bei Tic-Tac-Wars!</h2>
+                    <h2 id="tutorial-title" tabindex="-1">Willkommen bei Tic-Tac-Wars!</h2>
                     <p>Dieses Tutorial erklärt dir die Grundlagen und Besonderheiten des Spiels.</p>
                     <p id="tutorial-progress" role="status"></p>
 
@@ -479,7 +486,7 @@
                     <div class="tutorial-navigation">
                         <button type="button" class="tutorial-prev">Zurück</button>
                         <div class="tutorial-dots" role="group" aria-label="Tutorialschritte"></div>
-                        <button type="button" class="tutorial-next" autofocus>Weiter</button>
+                        <button type="button" class="tutorial-next">Weiter</button>
                         <button type="button" class="tutorial-close">Schließen</button>
                     </div>
                 </div>
@@ -555,17 +562,22 @@
                         </div>
                     </div>
                     <section id="ricochet-demo" class="ricochet-demo" aria-labelledby="ricochet-demo-title">
-                        <h3 id="ricochet-demo-title">Ricochet: der Rand-Abpraller</h3>
+                        <h3 id="ricochet-demo-title">Beispiele für alle Felder</h3>
+                        <div class="ricochet-demo-controls">
+                            <select id="demo-type" aria-labelledby="ricochet-demo-title"></select>
+                            <button type="button" id="play-demo">Beispiel abspielen</button>
+                        </div>
+                        <div class="ricochet-demo-stage"><div class="ricochet-demo-grid" aria-hidden="true"></div></div>
+                        <p class="ricochet-demo-result" role="status"></p>
+                        <h3>Ricochet: der Rand-Abpraller</h3>
                         <p>
                             Kreuz und Diagonale können am Rand abprallen. Das Symbol landet zwei Felder vom Start
                             entfernt, wenn das Ziel frei und kein Spezialfeld ist.
                         </p>
-                        <div class="ricochet-demo-stage"><div class="ricochet-demo-grid" aria-hidden="true"></div></div>
                         <div class="ricochet-demo-controls">
                             <button type="button" data-ricochet-demo="cross">Kreuz zeigen</button>
                             <button type="button" data-ricochet-demo="diagonal">Diagonal zeigen</button>
                         </div>
-                        <p class="ricochet-demo-result" role="status"></p>
                     </section>
                     <button class="legend-close">Schließen</button>
                 </div>
@@ -574,6 +586,8 @@
         </div>
 
         <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.9.3/tsparticles.bundle.min.js"></script>
+        <script src="src/ui/english.js"></script>
+        <script src="src/ui/language.js"></script>
         <script src="src/core/game-config.js"></script>
         <script src="src/fields/special-field-registry.js"></script>
         <script src="src/core/game-state.js"></script>
@@ -581,6 +595,7 @@
         <script src="src/effects/game-effects.js"></script>
         <script src="src/core/board-geometry.js"></script>
         <script src="src/effects/field-animations.js"></script>
+        <script src="src/effects/music.js"></script>
         <script src="src/effects/audio-and-stats.js"></script>
         <script src="src/ai/field-preview.js"></script>
         <script src="src/ai/move-search.js"></script>

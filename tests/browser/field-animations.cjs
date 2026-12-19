@@ -155,6 +155,32 @@ module.exports = async function testFieldAnimations(browser, url) {
             await step(420);
             assert.equal(await demo.locator('.demo-rebound').count(), 2);
             assert.match(await demo.locator('.ricochet-demo-result').innerText(), /Zwei schräge Abpraller/);
+            const snapshot = await cells.allTextContents();
+            assert.equal(await demo.locator('#demo-type option').count(), 9);
+            const tiles = demo.locator('.ricochet-demo-tile');
+            for (const [field, expected] of Object.entries({
+                bomb: { 6: '', 12: 'X', 19: 'X' },
+                shield: { 7: 'O', 12: 'X' },
+                swap: { 6: 'O', 18: 'X' },
+                wild: { 6: 'X', 18: 'X' },
+                shift: { 10: '', 12: '', 13: 'O', 14: 'X' },
+                mirror: { 6: 'X', 18: 'X' },
+                corner: { 0: 'X', 12: 'X' }
+            })) {
+                await demo.locator('#demo-type').selectOption(field);
+                if (motion === 'no-preference') await step(750);
+                for (const [index, symbol] of Object.entries(expected))
+                    assert.equal(await tiles.nth(Number(index)).textContent(), symbol, field);
+                if (field === 'shield') assert.equal(await demo.locator('.demo-spent').count(), 1);
+                if (motion === 'reduce') assert.equal(await demo.locator('[class*="fx-"]').count(), 0);
+            }
+            assert.deepEqual(await cells.allTextContents(), snapshot);
+            await tap('#play-demo');
+            await tap('.legend-close');
+            await step(900);
+            assert.equal(await tiles.nth(12).textContent(), '');
+            await tap('.help-button');
+            assert.equal(await el('.legend-panel').evaluate((panel) => panel.scrollTop), 0);
             await tap('.legend-close');
             assert.equal(await demo.locator('.ricochet-trail').count(), 0);
             assert.ok(await el('.help-button').evaluate((e) => e === document.activeElement));

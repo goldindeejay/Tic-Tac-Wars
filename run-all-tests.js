@@ -16,6 +16,8 @@ function assert(condition, message) {
 
 const { html, scriptNames, scripts } = require('./tests/game-scripts.cjs');
 const expectedScriptOrder = [
+    'src/ui/english.js',
+    'src/ui/language.js',
     'src/core/game-config.js',
     'src/fields/special-field-registry.js',
     'src/core/game-state.js',
@@ -23,6 +25,7 @@ const expectedScriptOrder = [
     'src/effects/game-effects.js',
     'src/core/board-geometry.js',
     'src/effects/field-animations.js',
+    'src/effects/music.js',
     'src/effects/audio-and-stats.js',
     'src/ai/field-preview.js',
     'src/ai/move-search.js',

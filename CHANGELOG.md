@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Added an English interface alongside German, a saved menu preference and a German README.
+- Fixed the Shift log entry for a blocked row.
+- Fixed initial tutorial focus on phones and reset the legend scroll position on every open.
+- Added replayable demos for all nine tile types with reduced-motion support.
+- Added original opt-in music with shared volume and mute controls. Invalid saved volume settings now fall back to the default.
+
 - Added probability-weighted first-move previews for all nine field types and shared geometry for play and search.
 - Added fork detection and time-budgeted alpha-beta search. Expanded the classic 3×3 reference test to both sides to move.
 - Added a test-only Web Worker comparison and depth and node counts to benchmarks.
