@@ -16,7 +16,6 @@ module.exports = async function testSpecialMenu(browser, url) {
         page.setDefaultTimeout(7500);
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
         try {
             await page.goto(url);
             const el = (selector) => page.locator(selector);

@@ -3,6 +3,47 @@
 /* exported TicTacUIController */
 
 const TicTacUIController = (() => {
+    function getElements() {
+        return {
+            // Spielmodus-Elemente
+            modeContainer: document.querySelector('.mode-container'),
+            gameContainer: document.querySelector('.game-container'),
+            cellContainer: document.getElementById('cell-container'),
+            statusText: document.querySelector('.status-text'),
+            scoresText: document.getElementById('scores-text'),
+
+            // Buttons
+            modeButtons: document.querySelectorAll('.mode-button'),
+            difficultyButtons: document.querySelectorAll('.difficulty-button'),
+            boardSizeButtons: document.querySelectorAll('.board-size-button'),
+            symbolButtons: document.querySelectorAll('.symbol-button'),
+            startButton: document.querySelector('.play-button'),
+            restartButton: document.querySelector('.restart-button'),
+            menuButton: document.querySelector('.menu-button'),
+            helpButton: document.querySelector('.help-button'),
+            tutorialButtons: document.querySelectorAll('.tutorial-button'),
+
+            // Spezielle Felder Toggles
+            specialFieldsToggle: document.getElementById('special-fields-toggle'),
+            // Spieler-Namen Eingabefelder
+            player1Input: document.getElementById('player1Name'),
+            player2Input: document.getElementById('player2Name'),
+            playerNamesContainer: document.getElementById('playerNamesContainer'),
+
+            // Fehlertext
+            errorText: document.getElementById('error-text'),
+
+            // Tutorial und Legende
+            tutorialContainer: document.querySelector('.tutorial-container'),
+            legendContainer: document.querySelector('.legend-container'),
+            tutorialSteps: document.querySelectorAll('.tutorial-step'),
+            tutorialPrev: document.querySelector('.tutorial-prev'),
+            tutorialNext: document.querySelector('.tutorial-next'),
+            tutorialClose: document.querySelector('.tutorial-close'),
+            tutorialDots: document.querySelector('.tutorial-dots'),
+            legendClose: document.querySelector('.legend-close')
+        };
+    }
     const types = TicTacFieldRegistry.selectable.map((field) => field.type);
     const fieldPresets = {
         classic: { fields: [], comeback: false },
@@ -21,7 +62,7 @@ const TicTacUIController = (() => {
             master.indeterminate = enabled.length > 0 && enabled.length < total;
         }
         const summary = document.getElementById('special-fields-summary');
-        const text = enabled.length + TicTacLanguage.text(' von ') + total + TicTacLanguage.text(' Feldtypen aktiv');
+        const text = enabled.length + TicTacLanguage.text('of') + total + TicTacLanguage.text('enabledCount');
         if (summary && summary.textContent !== text) summary.textContent = text;
         panel?.querySelectorAll('[data-preset]').forEach((button) => {
             const preset = fieldPresets[button.dataset.preset];
@@ -77,8 +118,6 @@ const TicTacUIController = (() => {
         syncSpecialFieldOptions(ui);
     }
 
-    let tutorialOpener = null;
-
     function getCurrentTutorialStep(ui) {
         const activeStep = ui.tutorialContainer.querySelector('.tutorial-step.active');
         return activeStep ? Number(activeStep.dataset.step) : 1;
@@ -96,51 +135,57 @@ const TicTacUIController = (() => {
         const prevHadFocus = document.activeElement === ui.tutorialPrev;
         ui.tutorialPrev.style.display = step === 1 ? 'none' : 'inline-block';
         ui.tutorialNext.textContent =
-            step === ui.tutorialSteps.length ? TicTacLanguage.text('Fertig') : TicTacLanguage.text('Weiter');
+            step === ui.tutorialSteps.length ? TicTacLanguage.text('done') : TicTacLanguage.text('next');
         if (step === 1 && prevHadFocus) ui.tutorialNext.focus();
 
         const progress = document.getElementById('tutorial-progress');
         if (progress) {
             const title = ui.tutorialSteps[step - 1]?.querySelector('h3')?.textContent;
             progress.textContent =
-                TicTacLanguage.text('Schritt ') +
+                TicTacLanguage.text('step') +
                 step +
-                TicTacLanguage.text(' von ') +
+                TicTacLanguage.text('of') +
                 ui.tutorialSteps.length +
                 (title ? ': ' + title : '');
         }
     }
 
-    function openTutorial(ui, opener) {
-        if (ui.tutorialContainer.open) return;
-        const mobile = window.matchMedia?.('(max-width: 768px), (pointer: coarse)')?.matches;
-        tutorialOpener = opener ?? (mobile ? null : ui.tutorialButtons[0]);
-        const target = mobile ? document.getElementById('tutorial-title') : ui.tutorialNext;
-        target.autofocus = true;
-        showTutorialStep(ui, 1);
-        ui.tutorialContainer.showModal();
-        target.autofocus = false;
-        target.focus({ preventScroll: true });
-        const content = ui.tutorialContainer.querySelector('.tutorial-content');
-        if (content) content.scrollTop = 0;
-    }
+    function initTutorialAndLegend(ui, setPaused) {
+        let tutorialOpener = null;
+        const syncPause = () => setPaused(Boolean(ui.tutorialContainer.open || ui.legendContainer.open));
+        for (const dialog of [ui.tutorialContainer, ui.legendContainer]) dialog.addEventListener('close', syncPause);
+        function openTutorial(opener) {
+            if (ui.tutorialContainer.open) return;
+            const mobile = window.matchMedia?.('(max-width: 768px), (pointer: coarse)')?.matches;
+            tutorialOpener = opener ?? (mobile ? null : ui.tutorialButtons[0]);
+            const target = mobile ? document.getElementById('tutorial-title') : ui.tutorialNext;
+            target.autofocus = true;
+            showTutorialStep(ui, 1);
+            ui.tutorialContainer.showModal();
+            syncPause();
+            target.autofocus = false;
+            target.focus({ preventScroll: true });
+            const content = ui.tutorialContainer.querySelector('.tutorial-content');
+            if (content) content.scrollTop = 0;
+        }
 
-    function closeTutorial(ui) {
-        if (!ui.tutorialContainer.open) return;
-        const opener = tutorialOpener;
-        tutorialOpener = null;
-        ui.tutorialContainer.close();
-        opener?.focus({ preventScroll: true });
-    }
+        function closeTutorial() {
+            if (!ui.tutorialContainer.open) return;
+            const opener = tutorialOpener;
+            tutorialOpener = null;
+            ui.tutorialContainer.close();
+            syncPause();
+            opener?.focus({ preventScroll: true });
+        }
 
-    function openLegend(ui) {
-        if (ui.legendContainer.open) return;
-        ui.legendContainer.showModal();
-        const panel = ui.legendContainer.querySelector('.legend-panel');
-        if (panel) panel.scrollTop = 0;
-    }
+        function openLegend() {
+            if (ui.legendContainer.open) return;
+            ui.legendContainer.showModal();
+            syncPause();
+            const panel = ui.legendContainer.querySelector('.legend-panel');
+            if (panel) panel.scrollTop = 0;
+        }
 
-    function initTutorialAndLegend(ui) {
         document.querySelectorAll('[data-probability]').forEach((label) => {
             label.textContent = TicTacConfig.chanceLabel(label.dataset.probability);
         });
@@ -150,7 +195,7 @@ const TicTacUIController = (() => {
             dot.className = 'tutorial-dot';
             dot.dataset.step = i + 1;
             const title = ui.tutorialSteps[i].querySelector('h3')?.textContent;
-            dot.setAttribute('aria-label', TicTacLanguage.text('Schritt ') + (i + 1) + (title ? ': ' + title : ''));
+            dot.setAttribute('aria-label', TicTacLanguage.text('step') + (i + 1) + (title ? ': ' + title : ''));
             dot.addEventListener('click', () => showTutorialStep(ui, i + 1));
             ui.tutorialDots.appendChild(dot);
         }
@@ -161,25 +206,26 @@ const TicTacUIController = (() => {
         ui.tutorialNext.addEventListener('click', () => {
             const currentStep = getCurrentTutorialStep(ui);
             if (currentStep < ui.tutorialSteps.length) showTutorialStep(ui, currentStep + 1);
-            else closeTutorial(ui);
+            else closeTutorial();
         });
-        ui.tutorialClose.addEventListener('click', () => closeTutorial(ui));
+        ui.tutorialClose.addEventListener('click', () => closeTutorial());
         const resetDemo = TicTacFieldAnimations.initializeLegendDemo(document.getElementById('ricochet-demo'));
         const closeLegend = () => {
             resetDemo();
             ui.legendContainer.close();
+            syncPause();
             ui.helpButton.focus({ preventScroll: true });
         };
         ui.legendClose.addEventListener('click', closeLegend);
-        ui.helpButton.addEventListener('click', () => openLegend(ui));
+        ui.helpButton.addEventListener('click', () => openLegend());
         ui.legendContainer.addEventListener('cancel', (event) => {
             event.preventDefault();
             closeLegend();
         });
-        ui.tutorialButtons.forEach((btn) => btn.addEventListener('click', () => openTutorial(ui, btn)));
+        ui.tutorialButtons.forEach((btn) => btn.addEventListener('click', () => openTutorial(btn)));
         ui.tutorialContainer.addEventListener('cancel', (e) => {
             e.preventDefault();
-            closeTutorial(ui);
+            closeTutorial();
         });
         document.addEventListener('keydown', (e) => {
             if (ui.tutorialContainer.open) {
@@ -201,13 +247,28 @@ const TicTacUIController = (() => {
                 }
             }
         });
+        return { openTutorial, openLegend };
     }
 
     function updateScoresDisplay(gameState, ui) {
         if (gameState.settings.playMode === 'computer') {
-            ui.scoresText.textContent = TicTacLanguage.text`${gameState.settings.player1Name}: ${gameState.scores.player} | ${gameState.settings.player2Name}: ${gameState.scores.computer} | Unentschieden: ${gameState.scores.ties}`;
+            ui.scoresText.textContent = TicTacLanguage.text(
+                'symbolsScore',
+                gameState.settings.player1Name,
+                gameState.scores.player,
+                gameState.settings.player2Name,
+                gameState.scores.computer,
+                gameState.scores.ties
+            );
         } else {
-            ui.scoresText.textContent = TicTacLanguage.text`${gameState.settings.player1Name} (X): ${gameState.scores.player} | ${gameState.settings.player2Name} (O): ${gameState.scores.computer} | Unentschieden: ${gameState.scores.ties}`;
+            ui.scoresText.textContent = TicTacLanguage.text(
+                'scores',
+                gameState.settings.player1Name,
+                gameState.scores.player,
+                gameState.settings.player2Name,
+                gameState.scores.computer,
+                gameState.scores.ties
+            );
         }
         ui.scoresText.style.display = 'block';
     }
@@ -217,19 +278,22 @@ const TicTacUIController = (() => {
     function exportMoveLog(gameState) {
         const lines = [
             '=== TIC-TAC-WARS DEBUG-LOG ===',
-            TicTacLanguage.text`Zeitpunkt: ${new Date().toLocaleString(TicTacLanguage.locale)}`,
+            TicTacLanguage.text('logTime', new Date().toLocaleString(TicTacLanguage.locale)),
             gameState
-                ? TicTacLanguage.text`Modus: ${gameState.settings.playMode} | Schwierigkeit: ${gameState.settings.difficulty} | Brett: ${gameState.settings.boardSize}x${gameState.settings.boardSize} (Sieg: ${gameState.settings.requiredToWin})`
+                ? TicTacLanguage.text(
+                      'logSettings',
+                      gameState.settings.playMode,
+                      gameState.settings.difficulty,
+                      gameState.settings.boardSize,
+                      gameState.settings.boardSize,
+                      gameState.settings.requiredToWin
+                  )
                 : '',
-            gameState
-                ? TicTacLanguage.text`Aktiver Spieler: ${gameState.round.currentPlayer} | Phase: ${gameState.round.phase}`
-                : '',
-            gameState
-                ? TicTacLanguage.text`Aktive Effekte: ${JSON.stringify(gameState.round.activeSpecialEffects)}`
-                : '',
-            gameState ? TicTacLanguage.text`Spezialfelder: ${JSON.stringify(gameState.round.specialFields)}` : '',
-            gameState ? TicTacLanguage.text`Brett: ${JSON.stringify(gameState.round.board)}` : '',
-            TicTacLanguage.text('--- Ereignisprotokoll (chronologisch) ---'),
+            gameState ? TicTacLanguage.text('logPlayer', gameState.round.currentPlayer, gameState.round.phase) : '',
+            gameState ? TicTacLanguage.text('logEffects', JSON.stringify(gameState.round.activeSpecialEffects)) : '',
+            gameState ? TicTacLanguage.text('logFields', JSON.stringify(gameState.round.specialFields)) : '',
+            gameState ? TicTacLanguage.text('logBoard', JSON.stringify(gameState.round.board)) : '',
+            TicTacLanguage.text('logEvents'),
             ...fullLogHistory
         ]
             .filter(Boolean)
@@ -259,7 +323,7 @@ const TicTacUIController = (() => {
             panel.id = 'move-log-panel';
             panel.className = 'move-log-panel';
             panel.innerHTML =
-                '<div class="move-log-title"><span>📜 Spielverlauf</span><button type="button" id="export-log-btn">📥 Log exportieren</button></div><div id="move-log-list" class="move-log-list"></div>';
+                '<div class="move-log-title"><span data-i18n="moves">📜 Spielverlauf</span><button type="button" id="export-log-btn" data-i18n="export">📥 Log exportieren</button></div><div id="move-log-list" class="move-log-list"></div>';
             TicTacLanguage.translateMarkup(panel);
             ui.gameContainer.appendChild(panel);
             const exportButton = document.getElementById('export-log-btn');
@@ -281,12 +345,12 @@ const TicTacUIController = (() => {
     }
 
     return {
+        getElements,
         initSpecialFieldOptions,
         resetSpecialFieldOptions,
         readSpecialFieldOptions,
         initTutorialAndLegend,
-        openTutorial,
-        openLegend,
+
         updateScoresDisplay,
         addMoveLog,
         clearMoveLog

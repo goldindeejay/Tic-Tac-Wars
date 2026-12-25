@@ -4,16 +4,26 @@
 
 A browser-based strategy game inspired by Tic-Tac-Toe, built with HTML, CSS and JavaScript. The project includes configurable boards, optional special fields, an adaptive opponent and local multiplayer.
 
+[**Play now**](https://goldindeejay.github.io/Tic-Tac-Wars/?lang=en) · [Watch a round](docs/gameplay.webm) · [Offline ZIP v1.1.0](https://github.com/goldindeejay/Tic-Tac-Wars/releases/download/v1.1.0/tic-tac-wars-v1.1.0.zip)
+
+[![A 5×5 game with special tiles](docs/screenshots/desktop.png)](https://goldindeejay.github.io/Tic-Tac-Wars/?lang=en)
+
+[Phone layout](docs/screenshots/mobile.png) · [Legend](docs/screenshots/legend.png)
+
+## Install and play offline
+
+Open the online game once and let the browser cache its files. The game works offline while site data is retained. Use **Install** when offered or the browser’s install menu. On iPhone, use Add to Home Screen in the Share menu. Full screen is available in supported browsers. To play directly from a download, extract the entire ZIP.
+
 ## Run locally
 
-Open `index.html` in a modern browser, or serve this directory using `python3 -m http.server 8000` and visit `http://localhost:8000`. No build step is required. The optional particle effects use tsParticles from a CDN and need an Internet connection.
+Open `index.html` in a modern browser, or serve this directory using `python3 -m http.server 8000` and visit `http://localhost:8000`. No build step is required. Particle effects run locally. Keep the src, styles and assets folders next to index.html.
 
 ## Language, help and sound
 
-- Choose **English** or **Deutsch** at the top of the main menu. Switching languages reloads the page. The browser remembers the choice when storage is available. The default is German. With the server running, open [English](http://localhost:8000/?lang=en) or [German](http://localhost:8000/?lang=de) to choose before the tutorial.
+- Choose **English**, **Deutsch**, **Türkçe** or **Español** at the top of the main menu. Switching languages reloads the page. The browser remembers the choice when storage is available. The default is German. With the server running, open [English](http://localhost:8000/?lang=en) or [German](http://localhost:8000/?lang=de) to choose before the tutorial.
 - The tutorial opens with **Next** focused on desktop. On phones the tutorial and legend open at the top. Press Escape to close either dialog.
 - Open **Legend** under the board to replay a successful example of any of the nine tile types. The demo uses its own board. With reduced motion enabled it shows the result immediately.
-- Press **♫** in the audio controls for an original eight-bar Web Audio loop. Music starts off, follows the volume and mute controls and stops while the tab is hidden.
+- Select **Arcade**, **Neon** or **Lagoon** and press **♫**. Enable **Remember options when starting a game** to save game settings locally. Player names are excluded. Music starts off, follows the volume and mute controls and stops while the tab is hidden.
 
 ## Features
 
@@ -23,10 +33,10 @@ Open `index.html` in a modern browser, or serve this directory using `python3 -m
 - Adaptive move scoring based on previous outcomes, stored locally in the browser.
 - Corners grant one extra move without chaining. Choose from bombs, shields, swaps, wild cards, crosses, diagonals, shifts and mirrors. A 3×3 board fits up to five of those types alongside the corners.
 - Optional comeback tiles, single games, best-of-three and best-of-five series.
-- Blitz gives human players ten seconds per turn, including swap selection. The clock keeps running while help is open. At timeout the game chooses a random legal move or swap target.
+- Blitz gives human players ten seconds per turn, including swap selection. Opening the tutorial or legend pauses the clock, computer moves and pending gameplay effects. Closing help resumes the remaining time. At timeout the game chooses a random legal move or swap target.
 - Exportable move history and local statistics from player one’s perspective. Statistics and adaptive AI memory have separate reset controls.
 
-The AI evaluates the possible outcomes of each candidate move on a copy of the board. It weighs random effects by their probabilities and accounts for shields and corner turns. Subsequent plies use ordinary placements. On larger boards the search targets 10 ms and keeps the last completed depth. Classic 3×3 is solved without a timer. See the [strategy and limits](documentation.md#zugwahl-der-ki).
+The AI evaluates the possible outcomes of each candidate move on a copy of the board. It weighs random effects by their probabilities and accounts for shields and corner turns. When the search reaches depth two, it also simulates special tiles on the reply. Players choose swap targets strategically. Further plies use ordinary placements. Adaptive play transfers bounded experience by tile type to unseen positions. On larger boards the search targets 10 ms and keeps the last completed depth. Classic 3×3 is solved without a timer. See the [strategy and limits](documentation.md#zugwahl-der-ki).
 
 ## Keyboard controls
 
@@ -34,7 +44,7 @@ Use Tab to enter or leave the board, the arrow keys to select a cell, and Enter 
 
 ## Configuration
 
-Edit `src/core/game-config.js` and reload the page to change gameplay timings (milliseconds), probabilities (0 to 1), AI parameters, comeback rules, field density and UI limits. The English catalog and language selector load first so that the field registry can format labels during startup. The menu, tutorial, legend and field tooltips read their chance labels from the same configuration.
+Edit `src/core/game-config.js` and reload the page to change gameplay timings (milliseconds), probabilities (0 to 1), AI parameters, comeback rules, field density and UI limits. The four-language catalog and language selector load first so that the field registry can format labels during startup. The menu, tutorial, legend and field tooltips read their chance labels from the same configuration.
 
 Edit [styles/variables.css](styles/variables.css) to adjust shared colors, sizes, shadows and transition timing. The board uses `--color-x` and `--color-o` for player symbols.
 
@@ -95,3 +105,9 @@ Keep local scripts in dependency order in `index.html` and update `expectedScrip
 ## Development
 
 Team project with AI-assisted development. The game is an ongoing learning and portfolio project.
+
+## Additional checks
+
+- `npm run balance` plays 48 AI matches with sides reversed and writes `benchmarks/balance.json`.
+- `npm run screenshots` updates the Chromium reference images. Review the images before accepting changes.
+- `npm run package` refreshes the offline file list and creates the ZIP in `dist/`. Requires `zip` and `unzip`. Run after changing game files or assets before `npm run check`.

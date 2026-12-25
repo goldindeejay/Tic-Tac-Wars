@@ -1,19 +1,23 @@
 {
   "name": "tic-tac-wars",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Browser-based strategy game inspired by Tic-Tac-Toe with tactical special fields and adaptive AI.",
   "scripts": {
     "test": "node run-all-tests.js",
     "test:browser": "node tests/browser-smoke.cjs",
-    "format": "prettier --write \"src/**/*.js\" \"styles/**/*.css\" \"tests/**/*.{js,cjs}\" run-all-tests.js eslint.config.cjs index.html",
-    "format:check": "prettier --check \"src/**/*.js\" \"styles/**/*.css\" \"tests/**/*.{js,cjs}\" run-all-tests.js eslint.config.cjs index.html",
-    "lint": "eslint --max-warnings=0 src tests run-all-tests.js eslint.config.cjs",
-    "check": "npm run format:check && npm run lint && npm test",
+    "format": "prettier --write \"src/**/*.js\" \"styles/**/*.css\" \"tests/**/*.{js,cjs}\" run-all-tests.js eslint.config.cjs index.html \"scripts/*.cjs\" sw.js",
+    "format:check": "prettier --check \"src/**/*.js\" \"styles/**/*.css\" \"tests/**/*.{js,cjs}\" run-all-tests.js eslint.config.cjs index.html \"scripts/*.cjs\" sw.js",
+    "lint": "eslint --max-warnings=0 src tests run-all-tests.js eslint.config.cjs scripts sw.js",
+    "check": "npm run format:check && npm run lint && npm test && npm run check:offline",
     "test:random": "node tests/random-matches.test.cjs",
     "test:browser:all": "node tests/browser-smoke.cjs all",
     "test:coverage": "node tests/coverage.cjs",
-    "benchmark": "node tests/benchmark.cjs"
+    "benchmark": "node tests/benchmark.cjs",
+    "screenshots": "node tests/browser/visual.cjs --update",
+    "balance": "node tests/balance.cjs",
+    "package": "node scripts/package.cjs",
+    "check:offline": "node scripts/package.cjs --check"
   },
   "engines": {
     "node": "^22.13.0 || >=24"

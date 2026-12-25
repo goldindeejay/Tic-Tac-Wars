@@ -7,10 +7,17 @@ const { chromium, firefox, webkit } = require('playwright');
 const engines = { chromium, firefox, webkit };
 
 const root = path.resolve(__dirname, '..');
-const mime = { '.html': 'text/html', '.js': 'application/javascript', '.css': 'text/css' };
+const mime = {
+    '.png': 'image/png',
+    '.webmanifest': 'application/manifest+json',
+    '.mp3': 'audio/mpeg',
+    '.html': 'text/html',
+    '.js': 'application/javascript',
+    '.css': 'text/css'
+};
 const server = http.createServer(async (req, res) => {
     try {
-        const name = new URL(req.url, 'http://localhost').pathname;
+        const name = new URL(req.url, 'http://localhost').pathname.replace(/^\/Tic-Tac-Wars\//, '/');
         const file = path.resolve(root, '.' + (name === '/' ? '/index.html' : name));
         if (!file.startsWith(root + path.sep)) {
             res.writeHead(403).end();
@@ -29,12 +36,15 @@ async function testBrowser(name) {
     let browser;
     try {
         browser = await engines[name].launch({ headless: true });
+        if (name === 'chromium')
+            await require('./browser/offline.cjs')(
+                browser,
+                'http://127.0.0.1:' + server.address().port + '/Tic-Tac-Wars/'
+            );
         const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
         page.setDefaultTimeout(10000);
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        // Verify the game is playable even when the optional effects CDN is unavailable.
-        await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
         await page.goto('http://127.0.0.1:' + server.address().port + '/');
         assert.equal(await page.title(), 'Tic-Tac-Wars');
         const unloadedStyles = await page
@@ -240,6 +250,7 @@ async function testBrowser(name) {
         console.log('PASS: no uncaught JavaScript errors during smoke tests');
         await require('./browser/preferences.cjs')(browser, page.url());
         await require('./browser/full-matches.cjs')(browser);
+        if (name === 'chromium') await require('./browser/visual.cjs')(browser);
         await require('./browser/mobile-smoke.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
         await require('./browser/field-animations.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');
         await require('./browser/special-menu.cjs')(browser, 'http://127.0.0.1:' + server.address().port + '/');

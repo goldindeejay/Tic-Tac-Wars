@@ -1,15 +1,17 @@
-/* global TicTacEnglish */
+/* global TicTacTranslations */
 /* exported TicTacLanguage */
 
 const TicTacLanguage = (() => {
     const storageKey = 'tictacwars_language';
     const selector = typeof document !== 'undefined' && document.getElementById('language');
+    const locales = Object.freeze({ de: 'de-DE', en: 'en-US', tr: 'tr-TR', es: 'es-ES' });
     function readLanguage() {
         if (!selector) return 'de';
         const requested = new URL(location.href).searchParams.get('lang');
-        if (requested === 'en' || requested === 'de') return requested;
+        if (Object.hasOwn(locales, requested)) return requested;
         try {
-            return localStorage.getItem(storageKey) === 'en' ? 'en' : 'de';
+            const stored = localStorage.getItem(storageKey);
+            return Object.hasOwn(locales, stored) ? stored : 'de';
         } catch {
             return 'de';
         }
@@ -17,29 +19,28 @@ const TicTacLanguage = (() => {
 
     const language = readLanguage();
     // Platzhalter vor dem Einsetzen übersetzen. Namen und Protokolldaten bleiben unverändert.
-    function text(message, ...values) {
-        const key =
-            typeof message === 'string'
-                ? message
-                : message.reduce((key, part, index) => key + '{' + (index - 1) + '}' + part);
-        const template = language === 'en' && Object.hasOwn(TicTacEnglish, key) ? TicTacEnglish[key] : key;
-        return values.length ? template.replace(/\{(\d+)\}/g, (_, index) => values[index]) : template;
+    function text(key, ...values) {
+        const template = TicTacTranslations[key]?.[language];
+        if (typeof template !== 'string') throw new Error('Unknown translation: ' + key);
+        return template.replace(/\{(\d+)\}/g, (_, index) => values[index]);
     }
 
-    // Nur statische Vorlagen einmalig beim Aufbau übersetzen, keine Nutzereingaben.
+    // Nur direkte Textknoten ersetzen. Verschachtelte Schalter, Symbole und Prozentwerte bleiben erhalten.
     function translateMarkup(root) {
-        if (language === 'de') return;
-        const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-        while (walker.nextNode()) {
-            const node = walker.currentNode;
-            const source = node.data.trim();
-            if (source) node.data = node.data.replace(source, () => text(source.replace(/\s+/g, ' ')));
+        for (const element of root.querySelectorAll('[data-i18n]')) {
+            const keys = element.dataset.i18n.split(' ');
+            const nodes = Array.from(element.childNodes).filter(
+                (node) => node.nodeType === 3 && /\p{L}{2}/u.test(node.data)
+            );
+            if (nodes.length !== keys.length) throw new Error('Invalid translation slots: ' + keys.join(', '));
+            nodes.forEach((node, i) => {
+                node.data = node.data.replace(node.data.trim(), () => text(keys[i]));
+            });
         }
-        for (const element of root.querySelectorAll('[title],[aria-label],[placeholder]')) {
-            for (const attribute of ['title', 'aria-label', 'placeholder']) {
-                if (element.hasAttribute(attribute))
-                    element.setAttribute(attribute, text(element.getAttribute(attribute)));
-            }
+        for (const attr of ['title', 'aria-label', 'placeholder']) {
+            const name = 'data-i18n-' + attr;
+            for (const element of root.querySelectorAll('[' + name + ']'))
+                element.setAttribute(attr, text(element.getAttribute(name)));
         }
     }
     if (selector) {
@@ -57,5 +58,5 @@ const TicTacLanguage = (() => {
             location.replace(url.href);
         });
     }
-    return Object.freeze({ text, translateMarkup, locale: language === 'en' ? 'en-US' : 'de-DE' });
+    return Object.freeze({ text, translateMarkup, locale: locales[language] });
 })();

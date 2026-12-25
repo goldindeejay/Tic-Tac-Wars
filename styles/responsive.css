@@ -1,5 +1,5 @@
 /* Responsive Design */
-@media (max-width: 1000px), (pointer: coarse) {
+@media (max-width: 1180px), (pointer: coarse) {
     #audio-control-bar {
         position: static;
         width: fit-content;

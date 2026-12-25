@@ -40,6 +40,22 @@ for (const size of [3, 5, 7]) {
     // Ein separater Suchlauf liefert Kontext zur gemessenen Zugzeit.
     const { depth, nodes, interrupted } = search.analyze(state);
     results.push({ ...timing, depth, nodes, interrupted });
+    const special = createMatch({
+        boardSize: size,
+        difficulty: 'hard',
+        specialFieldsEnabled: true,
+        enabledTypes: ['shield', 'mirror', 'swap']
+    });
+    special.round.board[Math.floor(size ** 2 / 2)] = 'X';
+    Object.assign(special.round.specialFields, { shield: [1], mirror: [size], swap: [size + 2] });
+    const measurement = measure('chooseWithFields', size, 1, () => ai.chooseMove(special));
+    const specialSearch = search.analyze(special);
+    results.push({
+        ...measurement,
+        depth: specialSearch.depth,
+        nodes: specialSearch.nodes,
+        interrupted: specialSearch.interrupted
+    });
     assert.equal(JSON.stringify(state), original, 'Messung darf den Spielzustand nicht verändern');
 }
 

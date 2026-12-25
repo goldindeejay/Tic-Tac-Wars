@@ -9,11 +9,11 @@ module.exports = [
         languageOptions: { sourceType: 'script', globals: globals.browser }
     },
     {
-        files: ['tests/**/*.cjs', 'run-all-tests.js', 'eslint.config.cjs'],
+        files: ['tests/**/*.cjs', 'scripts/*.cjs', 'run-all-tests.js', 'eslint.config.cjs'],
         languageOptions: { sourceType: 'commonjs', globals: globals.node }
     },
     {
-        files: ['tests/browser/search-worker.js'],
+        files: ['tests/browser/search-worker.js', 'sw.js'],
         languageOptions: { sourceType: 'script', globals: globals.worker }
     },
     {

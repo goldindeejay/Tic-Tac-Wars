@@ -10,7 +10,6 @@ module.exports = async function testFieldAnimations(browser, url) {
         });
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
         page.setDefaultTimeout(7500);
         try {
             await page.clock.install();

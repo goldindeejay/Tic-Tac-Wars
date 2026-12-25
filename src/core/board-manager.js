@@ -123,21 +123,19 @@ const TicTacBoardManager = (() => {
         const size = gameState.settings.boardSize;
         Array.from(ui.cellContainer.children).forEach((cell, index) => {
             const parts = [
-                TicTacLanguage.text('Zeile ') + (Math.floor(index / size) + 1),
-                TicTacLanguage.text('Spalte ') + ((index % size) + 1),
-                gameState.round.board[index] || TicTacLanguage.text('leer')
+                TicTacLanguage.text('row') + (Math.floor(index / size) + 1),
+                TicTacLanguage.text('column') + ((index % size) + 1),
+                gameState.round.board[index] || TicTacLanguage.text('empty')
             ];
             const field = TicTacFieldRegistry.findAt(gameState.round.specialFields, index);
             if (field) parts.push(field.label);
             const shield = getShield(gameState, index);
             if (shield)
                 parts.push(
-                    TicTacLanguage.text('geschützt'),
-                    shield.counterAvailable
-                        ? TicTacLanguage.text('Konter bereit')
-                        : TicTacLanguage.text('Konter verbraucht')
+                    TicTacLanguage.text('protected'),
+                    shield.counterAvailable ? TicTacLanguage.text('ready') : TicTacLanguage.text('spent')
                 );
-            if (cell.classList.contains('swap-target')) parts.push(TicTacLanguage.text('Tauschziel'));
+            if (cell.classList.contains('swap-target')) parts.push(TicTacLanguage.text('target'));
             cell.setAttribute('aria-label', parts.join(', '));
         });
     }

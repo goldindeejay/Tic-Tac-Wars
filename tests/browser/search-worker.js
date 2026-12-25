@@ -2,7 +2,7 @@
 
 // Nur für den Vergleich im Testserver. Im Worker gibt es weder DOM noch lokalen KI-Speicher.
 importScripts(
-    '../../src/ui/english.js',
+    '../../src/ui/translations.js',
     '../../src/ui/language.js',
     '../../src/core/game-config.js',
     '../../src/fields/special-field-registry.js',

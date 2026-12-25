@@ -18,22 +18,16 @@ const TicTacScoreController = (() => {
             const learnedMoveCount = ai.learnFromOutcome(aiOutcome);
             if (!learnedMoveCount) return;
             const memorySize = ai.getMemorySize();
-            if (aiOutcome === 'tie')
-                addMoveLog(TicTacLanguage.text`🧠 KI lernt aus ${learnedMoveCount} Zügen (Muster: ${memorySize})`);
+            if (aiOutcome === 'tie') addMoveLog(TicTacLanguage.text('learnDraw', learnedMoveCount, memorySize));
             else if (aiOutcome === 'ai_loss')
-                addMoveLog(
-                    TicTacLanguage.text`🧠 KI merkt sich Niederlage (${learnedMoveCount} Züge angepasst, Speicher: ${memorySize})`
-                );
-            else
-                addMoveLog(
-                    TicTacLanguage.text`🧠 KI verstärkt Siegstrategie (${learnedMoveCount} Züge gespeichert: ${memorySize})`
-                );
+                addMoveLog(TicTacLanguage.text('learnLoss', learnedMoveCount, memorySize));
+            else addMoveLog(TicTacLanguage.text('learnWin', learnedMoveCount, memorySize));
         }
 
         function finalize(winner, { gameState, ui, addMoveLog, scheduleRoundTask, updateScoresDisplay }) {
             if (winner === 'Tie') {
-                ui.statusText.textContent = TicTacLanguage.text('Unentschieden!');
-                addMoveLog(TicTacLanguage.text('🤝 Rundenende: Unentschieden!'));
+                ui.statusText.textContent = TicTacLanguage.text('tied');
+                addMoveLog(TicTacLanguage.text('roundDraw'));
                 ui.statusText.classList.add('updated');
                 scheduleRoundTask(() => ui.statusText.classList.remove('updated'), timings.statusPulseDelay);
                 gameState.scores.ties++;
@@ -49,8 +43,8 @@ const TicTacScoreController = (() => {
                 const playerOneWon =
                     winner === (gameState.settings.playMode === 'computer' ? gameState.settings.playerSymbol : 'X');
                 const name = playerOneWon ? gameState.settings.player1Name : gameState.settings.player2Name;
-                ui.statusText.textContent = TicTacLanguage.text`${name} gewinnt!`;
-                addMoveLog(TicTacLanguage.text`🏆 Rundenende: ${name} gewinnt!`);
+                ui.statusText.textContent = TicTacLanguage.text('winner', name);
+                addMoveLog(TicTacLanguage.text('roundWin', name));
                 gameState.scores[playerOneWon ? 'player' : 'computer']++;
                 recordRoundStats(gameState, playerOneWon ? results.playerOneWin : results.playerTwoWin, addMoveLog);
             }

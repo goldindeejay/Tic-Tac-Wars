@@ -4,15 +4,25 @@
 
 Spiele Tic-Tac-Toe zu zweit an einem Gerät oder gegen den Computer. Im klassischen Modus zählt jede Linie. Mit Spezialfeldern kannst du gegnerische Symbole übernehmen, eine Reihe verschieben oder einen Angriff abwehren.
 
+[**Jetzt spielen**](https://goldindeejay.github.io/Tic-Tac-Wars/?lang=de) · [Spielszene ansehen](docs/gameplay.webm) · [Offline-Paket v1.1.0](https://github.com/goldindeejay/Tic-Tac-Wars/releases/download/v1.1.0/tic-tac-wars-v1.1.0.zip)
+
+[![Tic-Tac-Wars mit Spezialfeldern auf dem 5×5-Brett](docs/screenshots/desktop.png)](https://goldindeejay.github.io/Tic-Tac-Wars/?lang=de)
+
+[Smartphone-Ansicht](docs/screenshots/mobile.png) · [Legende](docs/screenshots/legend.png)
+
+## Als App spielen
+
+Öffne das Spiel einmal online und warte, bis die App-Dateien geladen sind. Danach funktioniert es auch ohne Netz, solange der Browser die Website-Daten behält. Verwende **Installieren** oder die Installationsfunktion deines Browsers. Auf dem iPhone findest du die Option zum Hinzufügen zum Home-Bildschirm im Teilen-Menü. Vollbild erscheint auf unterstützten Geräten. Zum Spielen per Doppelklick entpacke das gesamte ZIP.
+
 ## Losspielen
 
-Öffne `index.html` in einem aktuellen Browser. Lass die Ordner `src/` und `styles/` neben der Datei liegen. Du brauchst keinen Build-Schritt. Nur die optionalen Partikeleffekte laden tsParticles aus einem CDN.
+Öffne `index.html` in einem aktuellen Browser. Lass die Ordner `src/` und `styles/` neben der Datei liegen. Du brauchst keinen Build-Schritt. Auch Partikeleffekte laufen lokal. Der Ordner `assets/` enthält die Musik.
 
 Alternativ kannst du im Projektordner `python3 -m http.server 8000` starten und [das Spiel auf localhost öffnen](http://localhost:8000/). Mit [Deutsch](http://localhost:8000/?lang=de) oder [English](http://localhost:8000/?lang=en) wählst du die Sprache schon vor dem Tutorial.
 
-- **Sprache** lässt sich oben im Hauptmenü ändern. Der Wechsel lädt die Seite neu. Die Auswahl bleibt bei verfügbarem Browserspeicher erhalten. Ohne Vorgabe startet das Spiel auf Deutsch.
+- Unter **Sprache** stehen Deutsch, Englisch, Türkisch und Spanisch zur Wahl. Der Wechsel lädt die Seite neu. Die Auswahl bleibt bei verfügbarem Browserspeicher erhalten. Ohne Vorgabe startet das Spiel auf Deutsch.
 - **Tutorial und Legende** öffnen sich auf dem Smartphone am Anfang. Am Desktop ist im Tutorial „Weiter“ vorausgewählt. Mit Escape schließt du die Hilfe.
-- **Musik** startest und stoppst du über ♫ bei den Audioreglern. Das Spiel erzeugt die Melodie im Browser. Sie ist beim Start aus, folgt dem Lautstärkeregler und verstummt bei stummgeschaltetem Ton oder einem ausgeblendeten Tab.
+- **Musik** startest und stoppst du über ♫ bei den Audioreglern. Zur Auswahl stehen **Arcade**, **Neon** und **Lagoon**. Mit **Spieloptionen beim Start merken** speicherst du deine Spieloptionen lokal ohne Spielernamen. Sie ist beim Start aus, folgt dem Lautstärkeregler und verstummt bei stummgeschaltetem Ton oder einem ausgeblendeten Tab.
 - **Tastatur** funktioniert mit Tab zum Betreten und Verlassen des Bretts, Pfeiltasten zur Auswahl und Eingabe oder Leertaste zum Setzen oder Tauschen.
 
 ## Spielregeln
@@ -22,12 +32,12 @@ Vervollständige eine Zeile, Spalte oder Diagonale. Auf 3×3 brauchst du drei, a
 - Mit **Spezialfeldern** sind die vier Ecken aktiv. Sie gewähren einen Extrazug, der sich nicht verketten lässt. Dazu kannst du Bombe, Schild, Tausch, Joker, Kreuz, Diagonale, Shift und Spiegel auswählen. Auf 3×3 passen neben den Ecken höchstens fünf Typen aufs Brett.
 - In der **Legende** kannst du alle neun Feldtypen auf einem separaten Brett ausprobieren. Die Beispiele zeigen erfolgreiche Effekte. Bei reduzierter Bewegung erscheint das Ergebnis sofort.
 - **Comeback** kann bei Rückstand oder Gleichstand weitere Spezialfelder erzeugen. Das Spiel unterstützt Einzelrunden, Best of 3 und Best of 5.
-- **Blitz** gibt Menschen zehn Sekunden pro Zug. Bei Zeitablauf wählt das Spiel ein zufälliges freies Feld oder ein gültiges Tauschziel. Die Uhr läuft auch bei geöffneter Hilfe weiter.
+- **Blitz** gibt Menschen zehn Sekunden pro Zug. Bei Zeitablauf wählt das Spiel ein zufälliges freies Feld oder ein gültiges Tauschziel. Tutorial und Legende pausieren die Uhr, Computerzüge und ausstehende Spielaktionen. Nach dem Schließen bleibt die Restzeit erhalten.
 - Der **Spielverlauf** lässt sich als Textdatei exportieren. Die Gesamtbilanz zählt aus Sicht von Spieler 1. Statistik und KI-Gedächtnis lassen sich getrennt zurücksetzen.
 
 ## Computergegner
 
-Leicht spielt zufällig, Mittel kombiniert Zufall und Taktik. Schwer sucht mit Alpha-Beta-Verfahren, erkennt Doppelbedrohungen und gewichtet mögliche Spezialeffekte im ersten Zug. Die weiteren Züge simulieren normale Platzierungen. Auf den großen Brettern strebt die Suche 10 ms an und verwendet die letzte vollständig berechnete Tiefe. Für klassisches 3×3 gibt es kein Zeitlimit. Die lernende KI berücksichtigt zusätzlich lokal gespeicherte Ergebnisse. [Details zur Zugwahl](documentation.md#zugwahl-der-ki)
+Leicht spielt zufällig, Mittel kombiniert Zufall und Taktik. Schwer sucht mit Alpha-Beta-Verfahren, erkennt Doppelbedrohungen und gewichtet mögliche Spezialeffekte im ersten Zug. Ab Tiefe zwei berücksichtigt die KI auch Spezialeffekte im Antwortzug. Sie wählt Tauschziele strategisch und simuliert danach normale Platzierungen. Die lernende KI überträgt Erfahrungen je Feldtyp auf unbekannte Stellungen. Auf den großen Brettern strebt die Suche 10 ms an und verwendet die letzte vollständig berechnete Tiefe. Für klassisches 3×3 gibt es kein Zeitlimit. Die lernende KI berücksichtigt zusätzlich lokal gespeicherte Ergebnisse. [Details zur Zugwahl](documentation.md#zugwahl-der-ki)
 
 ## Entwicklung und Tests
 
@@ -70,3 +80,9 @@ Der [Spielcontroller](src/core/game-controller.js) verbindet die Module. Die [Sp
 [Spielregeln und Architektur](documentation.md) · [Roadmap](ROADMAP.md) · [Änderungsprotokoll](CHANGELOG.md)
 
 Tic-Tac-Wars ist ein Lern- und Portfolioprojekt, das im Team mit KI-Unterstützung entwickelt wird.
+
+## Weitere Prüfungen
+
+- `npm run balance` spielt 48 KI-Partien mit getauschten Seiten. [Auswertung und Grenzen](documentation.md#ki-vergleich)
+- `npm run screenshots` erneuert die Referenzbilder in Chromium. Prüfe die Ergebnisse vor der Übernahme.
+- `npm run package` aktualisiert das Offline-Verzeichnis der Dateien und erzeugt das ZIP in `dist/`. Benötigt `zip` und `unzip`. Nach Änderungen an Spiel oder Assets vor `npm run check` ausführen.

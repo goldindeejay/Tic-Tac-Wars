@@ -1,10 +1,10 @@
+/* global AudioContext */
 const assert = require('node:assert/strict');
 
 module.exports = async function testPreferences(browser, url) {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
-    await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
     page.setDefaultTimeout(7500);
     const el = (selector) => page.locator(selector);
     try {
@@ -49,6 +49,22 @@ module.exports = async function testPreferences(browser, url) {
         assert.ok((await notes()) > muted);
         await music.click();
         assert.equal(await music.getAttribute('aria-pressed'), 'false');
+        if (browser.browserType().name() === 'chromium') {
+            for (const title of ['lagoon', 'neon']) {
+                const seconds = await page.evaluate(async (track) => {
+                    const context = new AudioContext();
+                    try {
+                        const response = await fetch('assets/audio/' + track + '.mp3');
+                        return (await context.decodeAudioData(await response.arrayBuffer())).duration;
+                    } finally {
+                        await context.close();
+                    }
+                }, title);
+                assert.ok(Math.abs(seconds - 24) < 0.2);
+            }
+        }
+        await el('#music-track').selectOption('neon');
+        await el('#remember-settings').check();
         await el('#human').click();
         await el('#player1Name').fill('Spieler {1}');
         await el('.play-button').click();
@@ -60,8 +76,29 @@ module.exports = async function testPreferences(browser, url) {
         await el('.help-button').click();
         await el('#demo-type').selectOption('swap');
         assert.match(await el('.ricochet-demo-result').textContent(), /trade places/);
+        assert.doesNotMatch(await page.evaluate(() => localStorage.getItem('tictacwars_match_v1')), /Spieler/);
+        await page.reload();
+        await el('.tutorial-close').click();
+        assert.equal(await el('#human').getAttribute('aria-pressed'), 'true');
+        assert.equal(await el('#player1Name').inputValue(), '');
+        assert.ok(await el('#remember-settings').isChecked());
+        await el('#remember-settings').uncheck();
+        assert.equal(await page.evaluate(() => localStorage.getItem('tictacwars_match_v1')), null);
+        for (const [language, title, turn, move] of [
+            ['tr', 'Tic-Tac-Wars’a hoş geldin!', /Sıra Oyuncu 1/, /Satır 1, sütun 1/],
+            ['es', '¡Te damos la bienvenida a Tic-Tac-Wars!', /Turno de Jugador 1/, /Fila 1, columna 1/]
+        ]) {
+            await page.goto(url + '?lang=' + language);
+            assert.equal(await el('#tutorial-title').textContent(), title);
+            await el('.tutorial-close').click();
+            await el('#human').click();
+            await el('.play-button').click();
+            assert.match(await el('.status-text').textContent(), turn);
+            await el('.cell').first().click();
+            assert.match(await el('#move-log-list').textContent(), move);
+        }
         assert.deepEqual(errors, []);
-        console.log('PASS: English menu, tutorial, live game, log, legend and opt-in music');
+        console.log('PASS: four languages, tutorial, live game, log, legend and opt-in music');
     } finally {
         await page.close();
     }

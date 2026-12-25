@@ -1,3 +1,4 @@
+/* global TicTacWars */
 const assert = require('node:assert/strict');
 
 module.exports = async function testMobile(browser, url) {
@@ -11,7 +12,6 @@ module.exports = async function testMobile(browser, url) {
         });
         const errors = [];
         page.on('pageerror', (error) => errors.push(error.message));
-        await page.route('https://cdn.jsdelivr.net/**', (route) => route.abort());
         page.setDefaultTimeout(7500);
         try {
             await page.clock.install();
@@ -132,6 +132,10 @@ module.exports = async function testMobile(browser, url) {
         };
 
         await openSwap();
+        await page.evaluate(() => TicTacWars.showLegend());
+        await step(12000);
+        assert.equal(await cells.nth(first).textContent(), 'X');
+        await tap('.legend-close');
         await step(3000);
         assert.equal(await cells.nth(first).textContent(), 'O');
         assert.equal(await cells.nth(swap).textContent(), 'X');

@@ -4,22 +4,75 @@
 const TicTacAI = (() => {
     const AI_MEMORY_KEY = 'tictacwars_ai_memory_v2';
     const aiConfig = TicTacConfig.ai;
-    let memory = {};
-    let roundMoveKeys = [];
-
-    try {
-        const saved = JSON.parse(localStorage.getItem(AI_MEMORY_KEY));
-        if (saved && typeof saved === 'object') memory = saved;
-    } catch {
-        // Bei ungültigen oder gesperrten Speicherdaten beginnt die KI mit leerem Gedächtnis.
+    const FIELD_MEMORY_KEY = 'tictacwars_field_memory_v1';
+    const swapPlans = new WeakMap();
+    let fieldMemory = loadFieldMemory();
+    function loadFieldMemory() {
+        const result = {};
+        try {
+            const saved = JSON.parse(localStorage.getItem(FIELD_MEMORY_KEY));
+            for (const { type } of TicTacFieldRegistry.all) {
+                const value = saved?.[type];
+                if (Number.isFinite(value) && Math.abs(value) <= aiConfig.fieldMemoryLimit) result[type] = value;
+            }
+        } catch {
+            /* Neue Sitzung ohne gespeicherte Feldbewertungen. */
+        }
+        return result;
     }
+    const fieldType = (state, index) => TicTacFieldRegistry.findAt(state.round.specialFields, index)?.type;
+    let memory = loadMemory();
+    let roundMoves = [];
 
+    // Das v2-Format enthält pro Position einen JSON-Schlüssel und einen begrenzten Lernwert.
+    function validMoveKey(key) {
+        try {
+            const data = JSON.parse(key);
+            if (!Array.isArray(data) || data.length !== 8) return false;
+            const [size, win, symbol, board, fields, effects, comeback, index] = data;
+            return (
+                [3, 5, 7].includes(size) &&
+                win === size &&
+                ['X', 'O'].includes(symbol) &&
+                Array.isArray(board) &&
+                board.length === size ** 2 &&
+                board.every((mark) => ['', 'X', 'O'].includes(mark)) &&
+                Number.isInteger(index) &&
+                board[index] === '' &&
+                [fields, effects, comeback].every(
+                    (value) => value && typeof value === 'object' && !Array.isArray(value)
+                )
+            );
+        } catch {
+            return false;
+        }
+    }
+    function loadMemory() {
+        try {
+            const saved = JSON.parse(localStorage.getItem(AI_MEMORY_KEY));
+            if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+                return Object.fromEntries(
+                    Object.entries(saved)
+                        .filter(([key, score]) => Number.isFinite(score) && validMoveKey(key))
+                        .slice(-aiConfig.memoryLimit)
+                        .map(([key, score]) => [
+                            key,
+                            Math.max(aiConfig.minMemoryScore, Math.min(aiConfig.maxMemoryScore, score))
+                        ])
+                );
+            }
+        } catch {
+            // Der Browser kann den Zugriff auf localStorage sperren.
+        }
+        return {};
+    }
     function saveMemory() {
         try {
             const keys = Object.keys(memory);
             if (keys.length > aiConfig.memoryLimit)
                 keys.slice(0, keys.length - aiConfig.memoryLimit).forEach((k) => delete memory[k]);
             localStorage.setItem(AI_MEMORY_KEY, JSON.stringify(memory));
+            localStorage.setItem(FIELD_MEMORY_KEY, JSON.stringify(fieldMemory));
         } catch {
             // Bei gesperrtem oder vollem Speicher bleibt das Gelernte in dieser Sitzung erhalten.
         }
@@ -58,25 +111,32 @@ const TicTacAI = (() => {
 
     function getLearnedBonus(gameState, index) {
         const learnedScore = memory[createMoveMemoryKey(gameState, index)];
-        if (!Number.isFinite(learnedScore)) return 0;
+        if (!Number.isFinite(learnedScore)) return fieldMemory[fieldType(gameState, index)] ?? 0;
         return Math.max(aiConfig.minMemoryScore, Math.min(aiConfig.maxMemoryScore, learnedScore));
     }
 
     function recordMove(gameState, index) {
-        if (index >= 0) roundMoveKeys.push(createMoveMemoryKey(gameState, index));
+        if (index >= 0)
+            roundMoves.push({ key: createMoveMemoryKey(gameState, index), type: fieldType(gameState, index) });
     }
 
     function learnFromOutcome(outcome) {
-        if (roundMoveKeys.length === 0) return 0;
+        if (roundMoves.length === 0) return 0;
         const delta =
             outcome === 'ai_win'
                 ? aiConfig.adaptiveWinDelta
                 : outcome === 'ai_loss'
                   ? aiConfig.adaptiveLossDelta
                   : aiConfig.adaptiveTieDelta;
-        const count = roundMoveKeys.length;
-        roundMoveKeys.forEach((key, step) => {
+        const count = roundMoves.length;
+        roundMoves.forEach(({ key, type }, step) => {
             const weight = (step + 1) / count;
+            // Leicht gewichtete Erfahrung fließt auch bei unbekannten Stellungen ein.
+            if (type) {
+                const old = fieldMemory[type] ?? 0;
+                const updated = old + aiConfig.fieldLearningRate * (weight * delta - old);
+                fieldMemory[type] = Math.max(-aiConfig.fieldMemoryLimit, Math.min(aiConfig.fieldMemoryLimit, updated));
+            }
             const previousScore = typeof memory[key] === 'number' ? memory[key] : 0;
             memory[key] = Math.max(
                 aiConfig.minMemoryScore,
@@ -86,20 +146,22 @@ const TicTacAI = (() => {
                 )
             );
         });
-        roundMoveKeys = [];
+        roundMoves = [];
         saveMemory();
         return count;
     }
 
     function clearRoundMoves() {
-        roundMoveKeys = [];
+        roundMoves = [];
     }
 
     function clearMemory() {
         memory = {};
-        roundMoveKeys = [];
+        fieldMemory = {};
+        roundMoves = [];
         try {
             localStorage.removeItem(AI_MEMORY_KEY);
+            localStorage.removeItem(FIELD_MEMORY_KEY);
         } catch {
             // Das Gedächtnis dieser Sitzung ist auch bei gesperrtem Speicher geleert.
         }
@@ -116,7 +178,9 @@ const TicTacAI = (() => {
             gameState.settings.difficulty === 'adaptive'
                 ? gameState.round.board.map((symbol, index) => (symbol ? 0 : getLearnedBonus(gameState, index)))
                 : [];
-        return TicTacMoveSearch.analyze(gameState, learned).index;
+        const plan = TicTacMoveSearch.analyze(gameState, learned);
+        if (plan.target !== undefined) swapPlans.set(gameState.round, plan);
+        return plan.index;
     }
 
     /**
@@ -125,6 +189,7 @@ const TicTacAI = (() => {
      * @returns {number} Freier Feldindex oder -1 bei vollem Brett.
      */
     function chooseMove(gameState) {
+        swapPlans.delete(gameState.round);
         const difficulty = gameState.settings.difficulty;
         const random =
             difficulty === 'easy' ||
@@ -136,6 +201,11 @@ const TicTacAI = (() => {
 
     return {
         chooseMove,
+        chooseSwapTarget(state, source, targets) {
+            const plan = swapPlans.get(state.round);
+            if (plan?.index === source && targets.includes(plan.target)) return plan.target;
+            return TicTacMoveSearch.chooseSwapTarget(state, source, targets);
+        },
         chooseRandomMove,
         findBestMove,
         learnFromOutcome,

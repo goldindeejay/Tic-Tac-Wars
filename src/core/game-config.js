@@ -56,6 +56,8 @@ const TicTacConfig = Object.freeze({
     }),
     ai: Object.freeze({
         memoryLimit: 2500,
+        fieldMemoryLimit: 1,
+        fieldLearningRate: 0.15,
         adaptiveWinDelta: 1,
         adaptiveLossDelta: -1.2,
         adaptiveTieDelta: 0.2,

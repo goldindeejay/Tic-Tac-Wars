@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
+
+- Paused pending gameplay actions during help, validated stored profiles and removed the external particle dependency.
+- Added Turkish and Spanish, selectable music tracks, opt-in game preferences and higher contrast board markers.
+- Added special tile reply search, strategic swap targeting, transferable adaptive values and automated AI comparisons.
+- Added installable offline play, full screen, versioned ZIP releases, coverage thresholds and visual browser checks.
+
 
 - Added an English interface alongside German, a saved menu preference and a German README.
 - Fixed the Shift log entry for a blocked row.

@@ -7,12 +7,14 @@ const TicTacRoundController = (() => {
         state,
         registry,
         timer,
+        clock,
         turns,
         board,
         view,
         ai,
         scores,
         animations,
+        particles,
         removeVictoryLine,
         removeSpecialEffectBanner,
         buildBoardCells,
@@ -28,11 +30,11 @@ const TicTacRoundController = (() => {
         /**
          * @param {() => void} callback Entfällt nach Neustart oder Menüwechsel.
          * @param {number} delay Wartezeit in Millisekunden.
-         * @returns {number} Timer-ID des Browsers.
+         * @returns {Object} Abbruch und Restzeit der geplanten Aktion.
          */
         function scheduleRoundTask(callback, delay) {
             const round = gameState.round;
-            return setTimeout(() => {
+            return clock.schedule(() => {
                 if (gameState.round === round) callback();
             }, delay);
         }
@@ -64,6 +66,8 @@ const TicTacRoundController = (() => {
         function replaceRound(settings) {
             gameState.round = state.createRound(settings);
             timer.stopTurnTimer();
+            clock.clear();
+            particles.clear();
             ai.clearRoundMoves();
             clearBoardCells();
             document.querySelector('.extra-move-indicator')?.remove();

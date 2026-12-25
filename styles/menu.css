@@ -319,3 +319,19 @@
     min-height: var(--touch-target);
     font: inherit;
 }
+
+.remember-settings {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.6rem;
+    cursor: pointer;
+    min-height: var(--touch-target);
+    font-size: 0.95rem;
+    color: var(--color-text-bright);
+}
+#remember-settings {
+    width: 1.2rem;
+    height: 1.2rem;
+    accent-color: var(--color-accent);
+}

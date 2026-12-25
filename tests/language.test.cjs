@@ -1,16 +1,20 @@
 module.exports = function ({ assert, vm, scriptContext, html }) {
-    const english = vm.runInContext('TicTacEnglish', scriptContext);
+    const translations = vm.runInContext('TicTacTranslations', scriptContext);
     const placeholders = (value) => (value.match(/\{\d+\}/g) ?? []).sort().join();
-    const mismatches = Object.keys(english).filter((key) => placeholders(key) !== placeholders(english[key]));
-    assert(!mismatches.length, 'Platzhalter stimmen in Deutsch und Englisch überein ' + mismatches.join(', '));
-
-    const common = new Set(['Tic-Tac-Wars', 'Deutsch', 'English', 'Tutorial', '3x3', '5x5', '7x7']);
-    const markup = html.replace(/<!--[\s\S]*?-->/g, '');
-    const labels = [...markup.matchAll(/>([^<>]+)<|(?:aria-label|placeholder|title)="([^"]+)"/g)].map((match) =>
-        (match[1] ?? match[2]).trim().replace(/\s+/g, ' ')
+    const languages = [...html.matchAll(/<option value="(\w+)" lang=/g)].map((match) => match[1]);
+    assert(languages.join() === 'de,en,tr,es', 'Vier Sprachen im Menü');
+    for (const lang of languages) {
+        const missing = Object.entries(translations).filter(
+            ([, messages]) => !messages[lang] || placeholders(messages[lang]) !== placeholders(messages.de)
+        );
+        assert(
+            !missing.length,
+            lang + ' – vollständige Übersetzung und Platzhalter ' + missing.map(([key]) => key).join()
+        );
+    }
+    const keys = [...html.matchAll(/data-i18n[\w-]*="([^"]+)"/g)].flatMap((match) => match[1].split(' '));
+    assert(
+        keys.length > 100 && keys.every((key) => Object.hasOwn(translations, key)),
+        'Statische Schlüssel im Katalog'
     );
-    const missing = labels.filter(
-        (label) => /\p{L}{2}/u.test(label) && !common.has(label) && !Object.hasOwn(english, label)
-    );
-    assert(!missing.length, 'Übersetzungen für statische Texte fehlen ' + missing.join(', '));
 };

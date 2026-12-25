@@ -51,7 +51,7 @@ function hasLine(board, size, symbol) {
 function playMatch(options) {
     const random = seededRandom(options.seed);
     const { size, mode } = options;
-    const { cellContainer, statusElement, document, symbolButtons, flush } = prepareMatch(options, random);
+    const { TicTacWars, cellContainer, statusElement, document, symbolButtons, flush } = prepareMatch(options, random);
     const cells = cellContainer.children;
     const board = () => cells.map((cell) => cell.textContent);
     const scores = () => document.getElementById('scores-text').textContent;
@@ -64,8 +64,11 @@ function playMatch(options) {
         const targets = cells.filter((cell) => cell.classList.contains('swap-target'));
         const choices = targets.length ? targets : cells.filter((cell) => !cell.textContent);
         check.ok(choices.length, 'Kein legaler Zug vor Rundenende');
+        TicTacWars.validateState();
         click(choices[Math.floor(random() * choices.length)]);
+        TicTacWars.validateState();
         flush();
+        TicTacWars.validateState();
     }
     const firstSymbol =
         mode === 'human' ? 'X' : symbolButtons.find((button) => button.classList.contains('active')).textContent;
@@ -120,6 +123,8 @@ function simulate(seedStart, seeds) {
 
 module.exports = ({ assert }) => assert(simulate(41, 10) === 120, 'Alle Zufallspartien abgeschlossen');
 
+module.exports.prepareMatch = prepareMatch;
+module.exports.seededRandom = seededRandom;
 if (require.main === module) {
     const seed = Number(process.argv[2] ?? 41);
     check.ok(

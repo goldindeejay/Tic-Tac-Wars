@@ -1,8 +1,8 @@
 const vm = require('node:vm');
 
-module.exports = function createGame(scripts) {
+module.exports = function createGame(scripts, saved = {}) {
     const byId = new Map(),
-        storage = new Map();
+        storage = new Map(Object.entries(saved));
 
     function createElementStub(tag = 'div', id = '') {
         const el = {
@@ -357,13 +357,7 @@ module.exports = function createGame(scripts) {
         clearInterval() {},
         URL: { createObjectURL: () => 'blob:x', revokeObjectURL() {} },
         Blob: class {},
-        confirm: () => true,
-        loadParticlesIfAvailable() {},
-        triggerParticleEffect() {},
-        triggerExplosionEffect() {},
-        triggerShieldEffect() {},
-        triggerSwapEffect() {},
-        triggerWildEffect() {}
+        confirm: () => true
     };
     browserWindow.window = browserWindow;
     const scriptContext = vm.createContext(browserWindow);

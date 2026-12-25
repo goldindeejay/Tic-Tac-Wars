@@ -11,9 +11,9 @@
     --color-accent: #ff9900;
     --color-highlight: #ffe08a;
     --color-focus: #ffd166;
-    --color-success: #4caf50;
+    --color-success: #62d887;
     --color-danger: #e63946;
-    --color-primary: #4361ee;
+    --color-primary: #354fc5;
     --color-victory: #ffea00;
     --color-swap: #9c27b0;
     --color-cross: #ff9800;
@@ -21,8 +21,8 @@
     --color-shift: #00b4d8;
     --color-mirror: #a855f7;
 
-    --color-x: var(--color-danger);
-    --color-o: var(--color-primary);
+    --color-x: #ff8287;
+    --color-o: #89cdff;
     --board-width: 500px;
     --touch-target: 44px;
     --radius-small: 6px;

@@ -7,11 +7,7 @@
     showSpecialEffectBanner,
     removeSpecialEffectBanner,
     removeVictoryLine,
-    triggerParticleEffect,
-    triggerExplosionEffect,
-    triggerShieldEffect,
-    triggerSwapEffect,
-    triggerWildEffect,
+    TicTacParticles,
     TicTacAudioStats,
     TicTacMenuController,
     TicTacUIController,
@@ -23,6 +19,7 @@
     TicTacScoreController,
     TicTacTurnController,
     TicTacRoundController,
+    createRoundClock,
     TicTacAI,
     TicTacShieldController,
     resolveCornerMove,
@@ -41,74 +38,30 @@ const TicTacWars = (() => {
     const turns = TicTacTurnController;
     const ai = TicTacAI;
     const timer = TicTacTournamentTimer;
+    const clock = createRoundClock();
+    const turnTimer = timer.createTurnTimer(clock);
     const view = TicTacUIController;
     const registry = TicTacFieldRegistry;
     const audio = TicTacAudioStats;
     const animations = TicTacFieldAnimations;
-    const particles = {
-        burst: triggerParticleEffect,
-        explosion: triggerExplosionEffect,
-        shield: triggerShieldEffect,
-        swap: triggerSwapEffect,
-        wild: triggerWildEffect
-    };
+    const particles = TicTacParticles;
     const timings = TicTacConfig.timings;
 
-    // UI-Elemente in einem Objekt organisieren
-    const ui = {
-        // Spielmodus-Elemente
-        modeContainer: document.querySelector('.mode-container'),
-        gameContainer: document.querySelector('.game-container'),
-        cellContainer: document.getElementById('cell-container'),
-        statusText: document.querySelector('.status-text'),
-        scoresText: document.getElementById('scores-text'),
+    const ui = view.getElements();
 
-        // Buttons
-        modeButtons: document.querySelectorAll('.mode-button'),
-        difficultyButtons: document.querySelectorAll('.difficulty-button'),
-        boardSizeButtons: document.querySelectorAll('.board-size-button'),
-        symbolButtons: document.querySelectorAll('.symbol-button'),
-        startButton: document.querySelector('.play-button'),
-        restartButton: document.querySelector('.restart-button'),
-        menuButton: document.querySelector('.menu-button'),
-        helpButton: document.querySelector('.help-button'),
-        tutorialButtons: document.querySelectorAll('.tutorial-button'),
-
-        // Spezielle Felder Toggles
-        specialFieldsToggle: document.getElementById('special-fields-toggle'),
-        // Spieler-Namen Eingabefelder
-        player1Input: document.getElementById('player1Name'),
-        player2Input: document.getElementById('player2Name'),
-        playerNamesContainer: document.getElementById('playerNamesContainer'),
-
-        // Fehlertext
-        errorText: document.getElementById('error-text'),
-
-        // Tutorial und Legende
-        tutorialContainer: document.querySelector('.tutorial-container'),
-        legendContainer: document.querySelector('.legend-container'),
-        tutorialSteps: document.querySelectorAll('.tutorial-step'),
-        tutorialPrev: document.querySelector('.tutorial-prev'),
-        tutorialNext: document.querySelector('.tutorial-next'),
-        tutorialClose: document.querySelector('.tutorial-close'),
-        tutorialDots: document.querySelector('.tutorial-dots'),
-        legendClose: document.querySelector('.legend-close')
-    };
-
-    let initialized = false;
+    let dialogs;
     function init() {
-        if (initialized) return;
-        initialized = true;
+        if (dialogs) return;
         menu.bindMenuEvents();
         input.bind();
-        view.initTutorialAndLegend(ui);
+        dialogs = view.initTutorialAndLegend(ui, clock.setPaused);
     }
 
     function showTutorial() {
-        view.openTutorial(ui);
+        dialogs.openTutorial();
     }
     function showLegend() {
-        view.openLegend(ui);
+        dialogs.openLegend();
     }
     function addMoveLog(message) {
         view.addMoveLog(ui, message, gameState);
@@ -200,7 +153,7 @@ const TicTacWars = (() => {
         const player = isComputerMove ? `🤖 Computer (${symbol})` : `👤 ${symbol}`;
         const row = Math.floor(index / gameState.settings.boardSize) + 1;
         const column = (index % gameState.settings.boardSize) + 1;
-        addMoveLog(TicTacLanguage.text`${player} → Zeile ${row}, Spalte ${column}`);
+        addMoveLog(TicTacLanguage.text('move', player, row, column));
         const bounds = cell.getBoundingClientRect();
         const colors = isComputerMove
             ? gameState.settings.difficulty === 'hard'
@@ -247,7 +200,12 @@ const TicTacWars = (() => {
         const cellIndex = gameState.round.lastTriggeredIndex;
         const positionLabel =
             Number.isInteger(cellIndex) && cellIndex >= 0
-                ? TicTacLanguage.text` (Zeile ${Math.floor(cellIndex / gameState.settings.boardSize) + 1}, Spalte ${(cellIndex % gameState.settings.boardSize) + 1} | Index ${cellIndex})`
+                ? TicTacLanguage.text(
+                      'position',
+                      Math.floor(cellIndex / gameState.settings.boardSize) + 1,
+                      (cellIndex % gameState.settings.boardSize) + 1,
+                      cellIndex
+                  )
                 : '';
         addMoveLog(`✨ ${text}${positionLabel}`);
     }
@@ -282,13 +240,15 @@ const TicTacWars = (() => {
         ui,
         state,
         registry,
-        timer,
+        timer: turnTimer,
+        clock,
         turns,
         board,
         view,
         ai,
         scores: TicTacScoreController.create({ ai, audio, timer, timings, highlightWinnerCells, createConfettiEffect }),
         animations,
+        particles,
         removeVictoryLine,
         removeSpecialEffectBanner,
         buildBoardCells,
@@ -322,8 +282,8 @@ const TicTacWars = (() => {
         particles,
         playSound: audio.playSound,
         getShield: (index) => board.getShield(gameState, index),
-        isComputerTurn: () => turns.isComputerTurn(gameState),
-        beginSwapSelection: (...args) => input.beginSwapSelection(...args)
+        chooseSwapTarget: ai.chooseSwapTarget,
+        isComputerTurn: () => turns.isComputerTurn(gameState)
     };
     const { dispatch } = TicTacSpecialFieldDispatcher.create(fieldContext, handlers, registry);
     const input = TicTacInputController.create({
@@ -331,7 +291,7 @@ const TicTacWars = (() => {
         ui,
         state,
         board,
-        timer,
+        timer: turnTimer,
         turns,
         ai,
         timings,
@@ -353,6 +313,8 @@ const TicTacWars = (() => {
         resetScores,
         returnToMainMenu,
         showTutorial,
-        showLegend
+        showLegend,
+        snapshot: () => JSON.parse(JSON.stringify(gameState)),
+        validateState: () => state.validate(gameState, turnTimer.isActive())
     };
 })();

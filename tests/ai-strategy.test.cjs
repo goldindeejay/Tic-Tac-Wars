@@ -126,6 +126,35 @@ module.exports = function ({
     const blast = fields.preview(counter, 12).branches[0].board;
     assert(blast[6] === 'X' && !blast[11], 'Verbrauchter Konter schützt sein Feld weiterhin');
 
+    const shieldReply = position(5, [11], [], { shield: [12], bomb: [7] });
+    const guard = fields.preview(shieldReply, 12);
+    const next = fields.nextState(shieldReply, guard, guard.branches[0].board);
+    const reply = fields.preview(next, 7);
+    const continued = fields.nextState(next, reply, reply.branches[0].board);
+    assert(
+        next.settings.computerSymbol === 'X' &&
+            reply.branches.length === 1 &&
+            continued.round.board[11] === 'O' &&
+            !continued.round.activeSpecialEffects.shields[0].counterAvailable &&
+            next.round.activeSpecialEffects.shields[0].counterAvailable &&
+            !continued.round.specialFields.bomb.length &&
+            !continued.round.specialFields.shield.length,
+        'Zweiter Halbzug berücksichtigt und verbraucht Schildkonter nur auf der Kopie'
+    );
+    const chain = position(5, [], [], { corner: [0, 4] });
+    const firstCorner = fields.preview(chain, 0);
+    const sameSide = fields.nextState(chain, firstCorner, firstCorner.branches[0].board);
+    assert(
+        sameSide.settings.computerSymbol === 'O' && !fields.preview(sameSide, 4).extraTurn,
+        'Kein verketteter Extrazug in der Vorschau'
+    );
+    const swapWin = position(3, [0, 1], [2, 7], { swap: [5] });
+    const planned = search.analyze(swapWin, [], () => 0);
+    const swapBoard = position(3, [0, 1, 5], [2, 7]);
+    assert(
+        planned.index === 5 && planned.target === 2 && search.chooseSwapTarget(swapBoard, 5, [7, 2]) === 2,
+        'Tausch vervollständigt gezielt die Gewinnreihe'
+    );
     const trap = position(5, [0, 1, 2, 3, 5, 10, 15], [9], { swap: [4] });
     assert(ai.chooseMove(trap) === 20, 'Sicherer Sieg vor scheinbarer Gewinnlinie auf einem Tauschfeld');
     const directional = position(5, [10, 11, 14], [], { cross: [12] });

@@ -369,3 +369,21 @@
 .ricochet-demo-tile.demo-spent {
     border-style: dashed;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+    .ricochet-demo-tile.demo-spent,
+    .cell.shield-spent {
+        animation: counter-flash 460ms ease-out;
+    }
+    @keyframes counter-flash {
+        from {
+            box-shadow: inset 0 0 24px #80f5ff;
+        }
+        to {
+            box-shadow: inset 0 0 0 transparent;
+        }
+    }
+    #music-toggle[aria-pressed='true'] {
+        transition: background-color 0.2s ease-out;
+    }
+}

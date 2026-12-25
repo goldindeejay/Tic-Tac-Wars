@@ -16,7 +16,7 @@ function assert(condition, message) {
 
 const { html, scriptNames, scripts } = require('./tests/game-scripts.cjs');
 const expectedScriptOrder = [
-    'src/ui/english.js',
+    'src/ui/translations.js',
     'src/ui/language.js',
     'src/core/game-config.js',
     'src/fields/special-field-registry.js',
@@ -43,8 +43,10 @@ const expectedScriptOrder = [
     'src/core/turn-controller.js',
     'src/ui/input-controller.js',
     'src/core/score-controller.js',
+    'src/core/round-clock.js',
     'src/core/round-controller.js',
     'src/core/game-controller.js',
+    'src/ui/app-controls.js',
     'src/ui/tutorial-startup.js'
 ];
 for (const name of expectedScriptOrder) assert(scriptNames.includes(name), 'Datei: ' + name);

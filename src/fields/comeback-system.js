@@ -80,7 +80,10 @@ const TicTacComeback = (() => {
             gameState.round.lastTriggeredIndex = chosenIndex;
             showSpecialEffectIndicator(
                 type,
-                TicTacLanguage.text`Comeback-Hilfe: ${type === 'cross' ? TicTacLanguage.text('Kreuzfeld (➕)') : TicTacLanguage.text('Diagonalfeld (✖️)')} gespawnt!`,
+                TicTacLanguage.text(
+                    'comebackSpawn',
+                    type === 'cross' ? TicTacLanguage.text('crossIcon') : TicTacLanguage.text('diagonalIcon')
+                ),
                 timings.comebackStartIndicator
             );
         }
@@ -121,11 +124,7 @@ const TicTacComeback = (() => {
                 if (spawnDynamicSpecialField(context, 'bomb', targetIndex)) {
                     gameState.round.lastTriggeredIndex = targetIndex;
                     gameState.round.comeback.emergencySpawned = true;
-                    showSpecialEffectIndicator(
-                        'bomb',
-                        TicTacLanguage.text('Comeback-Notbremse: Bombenfeld (💣) erschienen!'),
-                        timings.comebackIndicator
-                    );
+                    showSpecialEffectIndicator('bomb', TicTacLanguage.text('comebackBomb'), timings.comebackIndicator);
                     return;
                 }
             }
@@ -146,7 +145,10 @@ const TicTacComeback = (() => {
                     gameState.round.comeback.midMatchSpawned = true;
                     showSpecialEffectIndicator(
                         type,
-                        TicTacLanguage.text`Gleichstands-Twist: ${type === 'shield' ? TicTacLanguage.text('Schildfeld (🛡️)') : TicTacLanguage.text('Übernahme-Joker (🃏)')} erschienen!`,
+                        TicTacLanguage.text(
+                            'tieTwist',
+                            type === 'shield' ? TicTacLanguage.text('shieldIcon') : TicTacLanguage.text('wildIcon')
+                        ),
                         timings.comebackIndicator
                     );
                 }

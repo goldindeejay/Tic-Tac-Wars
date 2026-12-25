@@ -18,54 +18,52 @@ const TicTacFieldRegistry = (() => {
     const chance = (key) => TicTacConfig.chanceLabel(key);
     const definitions = {
         corner: {
-            label: TicTacLanguage.text('Eckfeld'),
-            tooltip: TicTacLanguage.text('⭐ Eckfeld: Gewährt genau einen Extrazug.'),
+            label: TicTacLanguage.text('corner'),
+            tooltip: TicTacLanguage.text('tipCorner'),
             counterable: false,
             activate: (handlers, context, index) => handlers.resolveCornerMove(context, index)
         },
         bomb: {
-            label: TicTacLanguage.text('Bombenfeld'),
-            tooltip: TicTacLanguage.text`💣 Bombenfeld: Zerstört 3x3-Umgebung (${chance('bombTrigger')} Zündchance).`,
+            label: TicTacLanguage.text('bomb'),
+            tooltip: TicTacLanguage.text('tipBomb', chance('bombTrigger')),
             activate: ({ actions }, context, index) => actions.activateBombField(context, index)
         },
         shield: {
-            label: TicTacLanguage.text('Schildfeld'),
-            tooltip: TicTacLanguage.text(
-                '🛡️ Schildfeld: Schützt das Feld & neutralisiert den nächsten gegnerischen Effekt.'
-            ),
+            label: TicTacLanguage.text('shield'),
+            tooltip: TicTacLanguage.text('tipShield'),
             counterable: false,
             activate: ({ shield }, context, index) => shield.activateShieldField(context, index)
         },
         swap: {
-            label: TicTacLanguage.text('Tauschfeld'),
-            tooltip: TicTacLanguage.text('🔄 Tauschfeld: Tauscht zwei belegte Felder miteinander.'),
+            label: TicTacLanguage.text('swap'),
+            tooltip: TicTacLanguage.text('tipSwap'),
             activate: ({ swap }, context, index, remaining) => swap.startSwap(context, index, remaining)
         },
         wild: {
-            label: TicTacLanguage.text('Jokerfeld'),
-            tooltip: TicTacLanguage.text`🃏 Übernahme-Joker: Bekehrt mit ${chance('wildTrigger')} Chance ein Gegnerfeld.`,
+            label: TicTacLanguage.text('wild'),
+            tooltip: TicTacLanguage.text('tipWild', chance('wildTrigger')),
             activate: ({ actions }, context, index) => actions.activateWildField(context, index)
         },
         cross: {
-            label: TicTacLanguage.text('Kreuzfeld'),
-            tooltip: TicTacLanguage.text`➕ Kreuzfeld: Besetzt mit ${chance('directionalTrigger')} Chance direkte Nachbarn. Abpraller am Rand möglich.`,
+            label: TicTacLanguage.text('cross'),
+            tooltip: TicTacLanguage.text('tipCross', chance('directionalTrigger')),
             activate: ({ actions }, context, index) =>
                 actions.activateCrossField(context, index, context.gameState.round.board[index])
         },
         diagonal: {
-            label: TicTacLanguage.text('Diagonalfeld'),
-            tooltip: TicTacLanguage.text`✖️ Diagonalfeld: Besetzt mit ${chance('directionalTrigger')} Chance diagonale Nachbarn. Abpraller am Rand möglich.`,
+            label: TicTacLanguage.text('diagonal'),
+            tooltip: TicTacLanguage.text('tipDiagonal', chance('directionalTrigger')),
             activate: ({ actions }, context, index) =>
                 actions.activateDiagonalField(context, index, context.gameState.round.board[index])
         },
         shift: {
-            label: TicTacLanguage.text('Shift-Feld'),
-            tooltip: TicTacLanguage.text`⏩ Shift-Feld: Schiebt mit ${chance('shiftTrigger')} Chance die Reihe nach rechts zusammen.`,
+            label: TicTacLanguage.text('shift'),
+            tooltip: TicTacLanguage.text('tipShift', chance('shiftTrigger')),
             activate: ({ actions }, context, index) => actions.activateShiftField(context, index)
         },
         mirror: {
-            label: TicTacLanguage.text('Spiegelfeld'),
-            tooltip: TicTacLanguage.text`🪞 Spiegelfeld: Kopiert dein Symbol mit ${chance('mirrorTrigger')} Chance auf das punktgespiegelte freie Feld.`,
+            label: TicTacLanguage.text('mirror'),
+            tooltip: TicTacLanguage.text('tipMirror', chance('mirrorTrigger')),
             activate: ({ actions }, context, index) =>
                 actions.activateMirrorField(context, index, context.gameState.round.board[index])
         }

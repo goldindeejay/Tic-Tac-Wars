@@ -72,17 +72,13 @@ const TicTacFieldAnimations = (() => {
 
     // Die Beispiele spielen einen erfolgreichen Zweig auf einem separaten Brett durch.
     const examples = {
-        bomb: [
-            12,
-            { 6: 'O', 7: 'X', 13: 'O', 16: 'O', 19: 'X' },
-            'Die Bombe räumt die Nachbarfelder. Das X in der Mitte bleibt.'
-        ],
-        shield: [12, {}, 'Der Schild wehrt den Angriff von O ab. Der gestrichelte Rand zeigt den verbrauchten Konter.'],
-        swap: [6, { 18: 'O' }, 'X tauscht mit O. Beide Symbole wechseln den Platz.'],
-        wild: [6, { 18: 'O' }, 'Der Joker verwandelt das gegnerische O in ein X.'],
-        shift: [12, { 10: 'O' }, 'O und X rücken in derselben Reihenfolge nach rechts.'],
-        mirror: [6, {}, 'Das X wird auf die gegenüberliegende Seite kopiert.'],
-        corner: [0, {}, 'X besetzt die Ecke und darf sofort ein zweites X setzen.']
+        bomb: [12, { 6: 'O', 7: 'X', 13: 'O', 16: 'O', 19: 'X' }, 'demoBomb'],
+        shield: [12, {}, 'demoShield'],
+        swap: [6, { 18: 'O' }, 'demoSwap'],
+        wild: [6, { 18: 'O' }, 'demoWild'],
+        shift: [12, { 10: 'O' }, 'demoShift'],
+        mirror: [6, {}, 'demoMirror'],
+        corner: [0, {}, 'demoCorner']
     };
 
     function showExample(type, grid, result, schedule) {
@@ -156,7 +152,7 @@ const TicTacFieldAnimations = (() => {
             selector.value = 'cross';
             grid.children[source].textContent = '➕';
             grid.children[source].classList.add('demo-source');
-            result.textContent = TicTacLanguage.text('Der Zug beginnt am linken Rand.');
+            result.textContent = TicTacLanguage.text('bounceStart');
         };
         resetDemo();
         function playDemo(type) {
@@ -166,7 +162,7 @@ const TicTacFieldAnimations = (() => {
             const panel = root.closest('.legend-panel');
             if (panel) panel.scrollTop += root.getBoundingClientRect().top - panel.getBoundingClientRect().top;
             if (examples[type]) return showExample(type, grid, result, schedule);
-            result.textContent = TicTacLanguage.text('Der Zug beginnt am linken Rand.');
+            result.textContent = TicTacLanguage.text('bounceStart');
             grid.children[source].classList.add('demo-source');
             grid.children[source].textContent = type === 'cross' ? '➕' : '✖️';
             const targets = plan(type, size, source, (index) => ![0, 4, 20, 24].includes(index));
@@ -186,13 +182,7 @@ const TicTacFieldAnimations = (() => {
             }
             const explain = () => {
                 result.textContent =
-                    type === 'cross'
-                        ? TicTacLanguage.text(
-                              'Ein Abpraller landet zwei Felder rechts vom Start. Er ist gelb markiert.'
-                          )
-                        : TicTacLanguage.text(
-                              'Zwei schräge Abpraller landen rechts oberhalb und unterhalb vom Start. Sie sind gelb markiert.'
-                          );
+                    type === 'cross' ? TicTacLanguage.text('crossBounce') : TicTacLanguage.text('diagonalBounce');
             };
             if (motion) schedule(explain, flightTime);
             else explain();

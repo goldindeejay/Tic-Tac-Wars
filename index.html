@@ -3,6 +3,10 @@
     <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="theme-color" content="#16213e" />
+        <link rel="manifest" href="manifest.webmanifest" />
+        <link rel="icon" href="assets/icon-192.png" />
+        <link rel="apple-touch-icon" href="assets/icon-192.png" />
         <title>Tic-Tac-Wars</title>
         <link rel="stylesheet" href="styles/variables.css" />
         <link rel="stylesheet" href="styles/base.css" />
@@ -29,39 +33,50 @@
                 <div class="letter-s">S</div>
             </h1>
 
+            <div class="app-controls">
+                <button type="button" id="fullscreen" hidden aria-pressed="false" data-i18n="fullscreen">
+                    Vollbild
+                </button>
+                <button type="button" id="install-app" hidden data-i18n="installApp">Installieren</button>
+                <span id="app-message" role="status"></span>
+            </div>
             <!-- Spielmodus-Auswahl -->
             <div class="mode-container">
                 <label class="language-switch"
-                    ><span>Sprache</span>
+                    ><span data-i18n="language">Sprache</span>
                     <select id="language">
                         <option value="de" lang="de">Deutsch</option>
                         <option value="en" lang="en">English</option>
+                        <option value="tr" lang="tr">Türkçe</option>
+                        <option value="es" lang="es">Español</option>
                     </select>
                 </label>
                 <div class="mode-section">
-                    <div class="mode-title">Spielmodus</div>
+                    <div data-i18n="gameMode" class="mode-title">Spielmodus</div>
                     <div class="mode-buttons">
-                        <button id="computer" class="mode-button active">Gegen Computer</button>
-                        <button id="human" class="mode-button">Mensch vs. Mensch</button>
+                        <button data-i18n="computerMode" id="computer" class="mode-button active">
+                            Gegen Computer
+                        </button>
+                        <button data-i18n="humanMode" id="human" class="mode-button">Mensch vs. Mensch</button>
                     </div>
                 </div>
 
                 <div class="mode-section difficulty-container">
-                    <div class="mode-title">Schwierigkeitsgrad</div>
+                    <div data-i18n="difficulty" class="mode-title">Schwierigkeitsgrad</div>
                     <div class="difficulty-buttons">
-                        <button id="easy" class="difficulty-button">Leicht</button>
-                        <button id="middle" class="difficulty-button active">Mittel</button>
-                        <button id="hard" class="difficulty-button">Schwer</button>
-                        <button id="adaptive" class="difficulty-button">Lernende KI 🧠</button>
+                        <button data-i18n="easy" id="easy" class="difficulty-button">Leicht</button>
+                        <button data-i18n="middle" id="middle" class="difficulty-button active">Mittel</button>
+                        <button data-i18n="hard" id="hard" class="difficulty-button">Schwer</button>
+                        <button data-i18n="adaptive" id="adaptive" class="difficulty-button">Lernende KI 🧠</button>
                     </div>
-                    <div id="ai-memory-bar">
+                    <div data-i18n="memory learnedPositions" id="ai-memory-bar">
                         🧠 KI-Gedächtnis: <span id="ai-memory-count">0</span> gelernte Stellungen
-                        <button id="ai-memory-reset" type="button">Zurücksetzen</button>
+                        <button data-i18n="reset" id="ai-memory-reset" type="button">Zurücksetzen</button>
                     </div>
                 </div>
 
                 <div class="mode-section">
-                    <div class="mode-title">Spielfeldgröße</div>
+                    <div data-i18n="boardSize" class="mode-title">Spielfeldgröße</div>
                     <div class="board-size-buttons">
                         <button id="size-3" class="board-size-button active">3x3</button>
                         <button id="size-5" class="board-size-button">5x5</button>
@@ -70,7 +85,7 @@
                 </div>
 
                 <div class="mode-section symbol-container">
-                    <div class="mode-title">Dein Symbol</div>
+                    <div data-i18n="symbol" class="mode-title">Dein Symbol</div>
                     <div class="symbol-buttons">
                         <button class="symbol-button active">X</button>
                         <button class="symbol-button">O</button>
@@ -78,30 +93,40 @@
                 </div>
 
                 <section class="mode-section special-fields-container" aria-labelledby="special-fields-title">
-                    <h2 class="special-fields-title" id="special-fields-title">Spezialfelder</h2>
+                    <h2 data-i18n="fields" class="special-fields-title" id="special-fields-title">Spezialfelder</h2>
                     <label class="special-field-option">
                         <span class="switch">
-                            <input type="checkbox" id="special-fields-toggle" aria-controls="special-field-options" />
+                            <input
+                                autocomplete="off"
+                                type="checkbox"
+                                id="special-fields-toggle"
+                                aria-controls="special-field-options"
+                            />
                             <span class="slider round" aria-hidden="true"></span>
                         </span>
-                        <span class="toggle-label">Spezialfelder im Spiel verwenden</span>
+                        <span data-i18n="fieldsToggle" class="toggle-label">Spezialfelder im Spiel verwenden</span>
                     </label>
                     <div class="special-fields-options" id="special-field-options" hidden>
                         <div class="special-field-toolbar">
                             <label class="special-field-option">
                                 <span class="switch">
-                                    <input type="checkbox" id="master-special-toggle" />
+                                    <input autocomplete="off" type="checkbox" id="master-special-toggle" />
                                     <span class="slider round" aria-hidden="true"></span>
                                 </span>
-                                <span class="toggle-label">Alle acht Feldtypen</span>
+                                <span data-i18n="allFields" class="toggle-label">Alle acht Feldtypen</span>
                             </label>
-                            <p id="special-fields-summary" role="status">0 von 8 Feldtypen aktiv</p>
+                            <p data-i18n="initialSummary" id="special-fields-summary" role="status">
+                                0 von 8 Feldtypen aktiv
+                            </p>
                             <div
+                                data-i18n-aria-label="presets"
                                 class="special-field-presets"
                                 role="group"
                                 aria-label="Voreinstellungen für Spezialfelder"
                             >
                                 <button
+                                    data-i18n-title="classicHint"
+                                    data-i18n="classic"
                                     type="button"
                                     class="preset-btn"
                                     data-preset="classic"
@@ -111,6 +136,8 @@
                                     Nur Eckfelder
                                 </button>
                                 <button
+                                    data-i18n-title="tacticHint"
+                                    data-i18n="tactic"
                                     type="button"
                                     class="preset-btn"
                                     data-preset="tactic"
@@ -120,6 +147,8 @@
                                     Taktik-Mix
                                 </button>
                                 <button
+                                    data-i18n-title="chaosHint"
+                                    data-i18n="chaos"
                                     type="button"
                                     class="preset-btn"
                                     data-preset="chaos"
@@ -129,7 +158,7 @@
                                     Alles + Comeback
                                 </button>
                             </div>
-                            <p class="special-field-note">
+                            <p data-i18n="fieldRules" class="special-field-note">
                                 Die Eckfelder sind automatisch dabei. Auf 3×3 werden bei mehr als fünf gewählten Typen
                                 pro Runde fünf ausgelost. Comeback ist eine eigene Spielregel.
                             </p>
@@ -139,6 +168,7 @@
                                 <label class="special-field-option">
                                     <span class="switch">
                                         <input
+                                            autocomplete="off"
                                             type="checkbox"
                                             id="bomb-fields-toggle"
                                             aria-describedby="bomb-fields-toggle-description"
@@ -147,10 +177,14 @@
                                     </span>
                                     <span class="toggle-label"
                                         ><span class="special-field-icon" aria-hidden="true">💣</span
-                                        ><span class="special-field-name">Bombenfelder</span></span
+                                        ><span data-i18n="bombs" class="special-field-name">Bombenfelder</span></span
                                     >
                                 </label>
-                                <p class="special-field-description" id="bomb-fields-toggle-description">
+                                <p
+                                    data-i18n="bombPrefix bombDescription"
+                                    class="special-field-description"
+                                    id="bomb-fields-toggle-description"
+                                >
                                     Entfernt mit <span data-probability="bombTrigger"></span> Chance benachbarte,
                                     ungeschützte Symbole im 3×3-Umfeld.
                                 </p>
@@ -159,6 +193,7 @@
                                 <label class="special-field-option">
                                     <span class="switch">
                                         <input
+                                            autocomplete="off"
                                             type="checkbox"
                                             id="shield-fields-toggle"
                                             aria-describedby="shield-fields-toggle-description"
@@ -167,10 +202,14 @@
                                     </span>
                                     <span class="toggle-label"
                                         ><span class="special-field-icon" aria-hidden="true">🛡️</span
-                                        ><span class="special-field-name">Schildfelder</span></span
+                                        ><span data-i18n="shields" class="special-field-name">Schildfelder</span></span
                                     >
                                 </label>
-                                <p class="special-field-description" id="shield-fields-toggle-description">
+                                <p
+                                    data-i18n="shieldDescription"
+                                    class="special-field-description"
+                                    id="shield-fields-toggle-description"
+                                >
                                     Schützt das Feld bis zum Rundenende und wehrt einmal einen gegnerischen Effekt ab.
                                 </p>
                             </div>
@@ -178,6 +217,7 @@
                                 <label class="special-field-option">
                                     <span class="switch">
                                         <input
+                                            autocomplete="off"
                                             type="checkbox"
                                             id="swap-fields-toggle"
                                             aria-describedby="swap-fields-toggle-description"
@@ -186,10 +226,14 @@
                                     </span>
                                     <span class="toggle-label"
                                         ><span class="special-field-icon" aria-hidden="true">🔄</span
-                                        ><span class="special-field-name">Tauschfelder</span></span
+                                        ><span data-i18n="swaps" class="special-field-name">Tauschfelder</span></span
                                     >
                                 </label>
-                                <p class="special-field-description" id="swap-fields-toggle-description">
+                                <p
+                                    data-i18n="swapDescription"
+                                    class="special-field-description"
+                                    id="swap-fields-toggle-description"
+                                >
                                     Tauscht dein Symbol mit einem ungeschützten gegnerischen Symbol deiner Wahl.
                                 </p>
                             </div>
@@ -197,6 +241,7 @@
                                 <label class="special-field-option">
                                     <span class="switch">
                                         <input
+                                            autocomplete="off"
                                             type="checkbox"
                                             id="wild-fields-toggle"
                                             aria-describedby="wild-fields-toggle-description"
@@ -205,10 +250,14 @@
                                     </span>
                                     <span class="toggle-label"
                                         ><span class="special-field-icon" aria-hidden="true">🃏</span
-                                        ><span class="special-field-name">Jokerfelder</span></span
+                                        ><span data-i18n="wildCards" class="special-field-name">Jokerfelder</span></span
                                     >
                                 </label>
-                                <p class="special-field-description" id="wild-fields-toggle-description">
+                                <p
+                                    data-i18n="wildPrefix wildDescription"
+                                    class="special-field-description"
+                                    id="wild-fields-toggle-description"
+                                >
                                     Wandelt mit <span data-probability="wildTrigger"></span> Chance ein ungeschütztes
                                     gegnerisches Symbol in deins um.
                                 </p>
@@ -217,6 +266,7 @@
                                 <label class="special-field-option">
                                     <span class="switch">
                                         <input
+                                            autocomplete="off"
                                             type="checkbox"
                                             id="cross-fields-toggle"
                                             aria-describedby="cross-fields-toggle-description"
@@ -225,10 +275,14 @@
                                     </span>
                                     <span class="toggle-label"
                                         ><span class="special-field-icon" aria-hidden="true">➕</span
-                                        ><span class="special-field-name">Kreuzfelder</span></span
+                                        ><span data-i18n="crosses" class="special-field-name">Kreuzfelder</span></span
                                     >
                                 </label>
-                                <p class="special-field-description" id="cross-fields-toggle-description">
+                                <p
+                                    data-i18n="directionPrefix crossDescription"
+                                    class="special-field-description"
+                                    id="cross-fields-toggle-description"
+                                >
                                     Besetzt mit <span data-probability="directionalTrigger"></span> Chance freie
                                     Nachbarfelder in Kreuzform. Am Rand kann der Effekt abprallen.
                                 </p>
@@ -237,6 +291,7 @@
                                 <label class="special-field-option">
                                     <span class="switch">
                                         <input
+                                            autocomplete="off"
                                             type="checkbox"
                                             id="diagonal-fields-toggle"
                                             aria-describedby="diagonal-fields-toggle-description"
@@ -245,10 +300,16 @@
                                     </span>
                                     <span class="toggle-label"
                                         ><span class="special-field-icon" aria-hidden="true">✖️</span
-                                        ><span class="special-field-name">Diagonalfelder</span></span
+                                        ><span data-i18n="diagonals" class="special-field-name"
+                                            >Diagonalfelder</span
+                                        ></span
                                     >
                                 </label>
-                                <p class="special-field-description" id="diagonal-fields-toggle-description">
+                                <p
+                                    data-i18n="directionPrefix diagonalDescription"
+                                    class="special-field-description"
+                                    id="diagonal-fields-toggle-description"
+                                >
                                     Besetzt mit <span data-probability="directionalTrigger"></span> Chance freie
                                     diagonale Nachbarfelder. Am Rand kann der Effekt abprallen.
                                 </p>
@@ -257,6 +318,7 @@
                                 <label class="special-field-option">
                                     <span class="switch">
                                         <input
+                                            autocomplete="off"
                                             type="checkbox"
                                             id="shift-fields-toggle"
                                             aria-describedby="shift-fields-toggle-description"
@@ -265,10 +327,14 @@
                                     </span>
                                     <span class="toggle-label"
                                         ><span class="special-field-icon" aria-hidden="true">⏩</span
-                                        ><span class="special-field-name">Shift-Felder</span></span
+                                        ><span data-i18n="shifts" class="special-field-name">Shift-Felder</span></span
                                     >
                                 </label>
-                                <p class="special-field-description" id="shift-fields-toggle-description">
+                                <p
+                                    data-i18n="shiftPrefix shiftDescription"
+                                    class="special-field-description"
+                                    id="shift-fields-toggle-description"
+                                >
                                     Schiebt mit <span data-probability="shiftTrigger"></span> Chance die ungeschützten
                                     Symbole der Reihe nach rechts.
                                 </p>
@@ -277,6 +343,7 @@
                                 <label class="special-field-option">
                                     <span class="switch">
                                         <input
+                                            autocomplete="off"
                                             type="checkbox"
                                             id="mirror-fields-toggle"
                                             aria-describedby="mirror-fields-toggle-description"
@@ -285,21 +352,26 @@
                                     </span>
                                     <span class="toggle-label"
                                         ><span class="special-field-icon" aria-hidden="true">🪞</span
-                                        ><span class="special-field-name">Spiegelfelder</span></span
+                                        ><span data-i18n="mirrors" class="special-field-name">Spiegelfelder</span></span
                                     >
                                 </label>
-                                <p class="special-field-description" id="mirror-fields-toggle-description">
+                                <p
+                                    data-i18n="mirrorPrefix mirrorDescription"
+                                    class="special-field-description"
+                                    id="mirror-fields-toggle-description"
+                                >
                                     Kopiert dein Symbol mit <span data-probability="mirrorTrigger"></span> Chance auf
                                     das freie, gegenüberliegende Spiegelfeld.
                                 </p>
                             </div>
                         </div>
                         <div class="special-field-optional">
-                            <h3>Optionale Spielregel</h3>
+                            <h3 data-i18n="optionalRule">Optionale Spielregel</h3>
                             <div class="special-field-card">
                                 <label class="special-field-option">
                                     <span class="switch">
                                         <input
+                                            autocomplete="off"
                                             type="checkbox"
                                             id="comeback-mechanism-toggle"
                                             aria-describedby="comeback-mechanism-toggle-description"
@@ -308,10 +380,16 @@
                                     </span>
                                     <span class="toggle-label"
                                         ><span class="special-field-icon" aria-hidden="true">⚡</span
-                                        ><span class="special-field-name">Comeback-Mechanismus</span></span
+                                        ><span data-i18n="comeback" class="special-field-name"
+                                            >Comeback-Mechanismus</span
+                                        ></span
                                     >
                                 </label>
-                                <p class="special-field-description" id="comeback-mechanism-toggle-description">
+                                <p
+                                    data-i18n="comebackDescription"
+                                    class="special-field-description"
+                                    id="comeback-mechanism-toggle-description"
+                                >
                                     Fügt unter bestimmten Spielständen zusätzliche Spezialfelder hinzu.
                                 </p>
                             </div>
@@ -321,24 +399,43 @@
 
                 <div id="playerNamesContainer">
                     <div class="mode-section">
-                        <div class="mode-title">Spielernamen</div>
-                        <input type="text" id="player1Name" placeholder="Spieler 1" class="player-name-input" />
-                        <input type="text" id="player2Name" placeholder="Spieler 2" class="player-name-input" />
+                        <div data-i18n="playerNames" class="mode-title">Spielernamen</div>
+                        <input
+                            autocomplete="off"
+                            data-i18n-placeholder="playerOne"
+                            type="text"
+                            id="player1Name"
+                            placeholder="Spieler 1"
+                            class="player-name-input"
+                        />
+                        <input
+                            autocomplete="off"
+                            data-i18n-placeholder="playerTwo"
+                            type="text"
+                            id="player2Name"
+                            placeholder="Spieler 2"
+                            class="player-name-input"
+                        />
                     </div>
                 </div>
 
                 <div id="error-text"></div>
 
-                <button class="play-button">Starte das Spiel</button>
-                <button class="tutorial-button">Tutorial</button>
+                <label class="remember-settings"
+                    ><input autocomplete="off" type="checkbox" id="remember-settings" />
+                    <span data-i18n="rememberSettings">Spieloptionen beim Start merken</span></label
+                >
+                <button data-i18n="play" class="play-button">Starte das Spiel</button>
+                <button data-i18n="tutorial" class="tutorial-button">Tutorial</button>
             </div>
 
             <!-- Spielbereich -->
             <div class="game-container">
-                <div class="status-text" role="status">Dein Zug (X)</div>
+                <div data-i18n="initialTurn" class="status-text" role="status">Dein Zug (X)</div>
 
                 <div class="game-board">
                     <div
+                        data-i18n-aria-label="board"
                         id="cell-container"
                         role="group"
                         aria-label="Spielfeld"
@@ -346,15 +443,15 @@
                     ></div>
                 </div>
 
-                <p id="board-keyboard-help" class="board-keyboard-help">
+                <p data-i18n="keyboard" id="board-keyboard-help" class="board-keyboard-help">
                     Tastatur: Pfeiltasten zum Auswählen, Enter oder Leertaste zum Setzen.
                 </p>
 
                 <div class="game-controls">
-                    <button class="restart-button">Neues Spiel</button>
-                    <button class="menu-button">Zurück zum Menü</button>
-                    <button class="help-button">Legende</button>
-                    <button class="tutorial-button">Tutorial</button>
+                    <button data-i18n="restart" class="restart-button">Neues Spiel</button>
+                    <button data-i18n="menu" class="menu-button">Zurück zum Menü</button>
+                    <button data-i18n="legend" class="help-button">Legende</button>
+                    <button data-i18n="tutorial" class="tutorial-button">Tutorial</button>
                 </div>
 
                 <div id="scores-text"></div>
@@ -363,41 +460,41 @@
             <!-- Tutorial und Hilfe-Bereich -->
             <dialog class="tutorial-container" aria-labelledby="tutorial-title">
                 <div class="tutorial-content">
-                    <h2 id="tutorial-title" tabindex="-1">Willkommen bei Tic-Tac-Wars!</h2>
-                    <p>Dieses Tutorial erklärt dir die Grundlagen und Besonderheiten des Spiels.</p>
+                    <h2 data-i18n="welcome" id="tutorial-title" tabindex="-1">Willkommen bei Tic-Tac-Wars!</h2>
+                    <p data-i18n="intro">Dieses Tutorial erklärt dir die Grundlagen und Besonderheiten des Spiels.</p>
                     <p id="tutorial-progress" role="status"></p>
 
                     <div class="tutorial-step" data-step="1">
-                        <h3>Grundregeln</h3>
-                        <p>
+                        <h3 data-i18n="rules">Grundregeln</h3>
+                        <p data-i18n="rulesText">
                             Tic-Tac-Wars ist eine erweiterte Version des klassischen Tic-Tac-Toe. Ziel ist es, eine
                             Reihe deiner Symbole zu bilden.
                         </p>
-                        <p>
+                        <p data-i18n="lines">
                             Bei 3x3-Feldern benötigst du 3 in einer Reihe, bei 5x5-Feldern 5 in einer Reihe und bei
                             7x7-Feldern 7 in einer Reihe.
                         </p>
                     </div>
 
                     <div class="tutorial-step" data-step="2">
-                        <h3>Spielbeginn</h3>
-                        <p>
+                        <h3 data-i18n="firstMove">Spielbeginn</h3>
+                        <p data-i18n="firstMovePrefix firstMoveSuffix">
                             Zu Beginn jedes Spiels wird per Zufall (<span data-probability="startingPlayerHuman"></span
                             >) bestimmt, welcher Spieler oder ob der Computer den ersten Zug macht.
                         </p>
                     </div>
 
                     <div class="tutorial-step" data-step="3">
-                        <h3>Spezielle Felder</h3>
-                        <p>
+                        <h3 data-i18n="tutorialFields">Spezielle Felder</h3>
+                        <p data-i18n="tutorialFieldsText">
                             Tic-Tac-Wars bietet verschiedene Spezialfelder, die das Spiel strategischer und spannender
                             machen:
                         </p>
                     </div>
 
                     <div class="tutorial-step" data-step="4">
-                        <h3>Bombenfelder</h3>
-                        <p>
+                        <h3 data-i18n="bombs">Bombenfelder</h3>
+                        <p data-i18n="tutorialBomb tutorialBombText">
                             Bombenfelder zünden mit <span data-probability="bombTrigger"></span> Chance und entfernen
                             alle ungeschützten Symbole im 3x3-Umfeld.
                         </p>
@@ -405,8 +502,8 @@
                     </div>
 
                     <div class="tutorial-step" data-step="5">
-                        <h3>Schildfelder</h3>
-                        <p>
+                        <h3 data-i18n="shields">Schildfelder</h3>
+                        <p data-i18n="tutorialShieldText">
                             Jedes Schild schützt sein Feld bis zum Rundenende vor Bomben, Tausch, Joker und Shift.
                             Zusätzlich wehrt es einmal einen gegnerischen Spezialeffekt ab. Das älteste bereite Schild
                             kontert zuerst. Ecken und andere Schilde lösen keinen Konter aus.
@@ -415,14 +512,16 @@
                     </div>
 
                     <div class="tutorial-step" data-step="6">
-                        <h3>Tauschfelder</h3>
-                        <p>Tauschfelder ermöglichen es, zwei Felder auf dem Spielfeld miteinander zu tauschen.</p>
+                        <h3 data-i18n="swaps">Tauschfelder</h3>
+                        <p data-i18n="tutorialSwapText">
+                            Tauschfelder ermöglichen es, zwei Felder auf dem Spielfeld miteinander zu tauschen.
+                        </p>
                         <div class="field-example swap-field-example">🔄</div>
                     </div>
 
                     <div class="tutorial-step" data-step="7">
-                        <h3>Jokerfelder</h3>
-                        <p>
+                        <h3 data-i18n="wildCards">Jokerfelder</h3>
+                        <p data-i18n="tutorialWild tutorialWildText">
                             Jokerfelder übernehmen mit <span data-probability="wildTrigger"></span> Chance ein
                             ungeschütztes gegnerisches Feld und wandeln es in dein Symbol um.
                         </p>
@@ -430,8 +529,8 @@
                     </div>
 
                     <div class="tutorial-step" data-step="8">
-                        <h3>Kreuzfelder</h3>
-                        <p>
+                        <h3 data-i18n="crosses">Kreuzfelder</h3>
+                        <p data-i18n="tutorialCross tutorialCrossText">
                             Kreuzfelder besetzen mit <span data-probability="directionalTrigger"></span> Chance die vier
                             benachbarten freien Felder oben, unten, links und rechts. Am Rand kann der Effekt abprallen.
                         </p>
@@ -439,8 +538,8 @@
                     </div>
 
                     <div class="tutorial-step" data-step="9">
-                        <h3>Diagonalfelder</h3>
-                        <p>
+                        <h3 data-i18n="diagonals">Diagonalfelder</h3>
+                        <p data-i18n="tutorialDiagonal tutorialDiagonalText">
                             Diagonalfelder besetzen mit <span data-probability="directionalTrigger"></span> Chance die
                             vier diagonal benachbarten freien Felder. Am Rand kann der Effekt abprallen.
                         </p>
@@ -448,8 +547,8 @@
                     </div>
 
                     <div class="tutorial-step" data-step="10">
-                        <h3>Shift-Felder</h3>
-                        <p>
+                        <h3 data-i18n="shifts">Shift-Felder</h3>
+                        <p data-i18n="tutorialShift tutorialShiftText">
                             Shift-Felder schieben mit <span data-probability="shiftTrigger"></span> Chance alle
                             ungeschützten Symbole der aktuellen Reihe nach rechts zusammen. Schildfelder wirken als
                             feste Blocker.
@@ -458,16 +557,16 @@
                     </div>
 
                     <div class="tutorial-step" data-step="11">
-                        <h3>Spiegelfelder</h3>
-                        <p>
+                        <h3 data-i18n="mirrors">Spiegelfelder</h3>
+                        <p data-i18n="tutorialMirror tutorialMirrorText">
                             Spiegelfelder kopieren dein Symbol mit <span data-probability="mirrorTrigger"></span> Chance
                             zusätzlich auf das gegenüberliegende, punktgespiegelte freie Feld.
                         </p>
                         <div class="field-example">🪞</div>
                     </div>
                     <div class="tutorial-step" data-step="12">
-                        <h3>Eckfelder</h3>
-                        <p>
+                        <h3 data-i18n="corners">Eckfelder</h3>
+                        <p data-i18n="tutorialCornerText">
                             Die vier Ecken des Spielfelds sind besondere Bonusfelder: Wer sie zuerst besetzt, erhält
                             einmalig einen direkten Extrazug.
                         </p>
@@ -475,19 +574,24 @@
                     </div>
 
                     <div class="tutorial-step" data-step="13">
-                        <h3>Hilfe-Button</h3>
-                        <p>
+                        <h3 data-i18n="help">Hilfe-Button</h3>
+                        <p data-i18n="helpText">
                             Über den Button „Legende“ unter dem Spielfeld kannst du alle Feldtypen jederzeit
                             nachschlagen.
                         </p>
-                        <p>Viel Spaß beim Spielen!</p>
+                        <p data-i18n="enjoy">Viel Spaß beim Spielen!</p>
                     </div>
 
                     <div class="tutorial-navigation">
-                        <button type="button" class="tutorial-prev">Zurück</button>
-                        <div class="tutorial-dots" role="group" aria-label="Tutorialschritte"></div>
-                        <button type="button" class="tutorial-next">Weiter</button>
-                        <button type="button" class="tutorial-close">Schließen</button>
+                        <button data-i18n="back" type="button" class="tutorial-prev">Zurück</button>
+                        <div
+                            data-i18n-aria-label="steps"
+                            class="tutorial-dots"
+                            role="group"
+                            aria-label="Tutorialschritte"
+                        ></div>
+                        <button data-i18n="next" type="button" class="tutorial-next">Weiter</button>
+                        <button data-i18n="close" type="button" class="tutorial-close">Schließen</button>
                     </div>
                 </div>
             </dialog>
@@ -495,11 +599,11 @@
             <!-- Legende für Spezialfelder -->
             <dialog class="legend-container" aria-labelledby="legend-title">
                 <div class="legend-panel">
-                    <h2 id="legend-title" tabindex="-1" autofocus>Feldtypen-Legende</h2>
+                    <h2 data-i18n="legendTitle" id="legend-title" tabindex="-1" autofocus>Feldtypen-Legende</h2>
                     <div class="legend-content">
                         <div class="legend-item">
                             <div class="legend-symbol bomb-symbol">💣</div>
-                            <div class="legend-description">
+                            <div data-i18n="legendBomb legendChance" class="legend-description">
                                 Bombenfeld: Entfernt alle Symbole in einem 3x3-Bereich (<span
                                     data-probability="bombTrigger"
                                 ></span>
@@ -508,25 +612,27 @@
                         </div>
                         <div class="legend-item">
                             <div class="legend-symbol shield-symbol">🛡️</div>
-                            <div class="legend-description">
+                            <div data-i18n="legendShield" class="legend-description">
                                 Schildfeld: Ein durchgezogener Rand zeigt einen verfügbaren Konter an. Nach dem Konter
                                 bleibt das Feld mit gestricheltem Rand bis zum Rundenende geschützt.
                             </div>
                         </div>
                         <div class="legend-item">
                             <div class="legend-symbol swap-symbol">🔄</div>
-                            <div class="legend-description">Tauschfeld: Ermöglicht das Tauschen von zwei Feldern.</div>
+                            <div data-i18n="legendSwap" class="legend-description">
+                                Tauschfeld: Ermöglicht das Tauschen von zwei Feldern.
+                            </div>
                         </div>
                         <div class="legend-item">
                             <div class="legend-symbol wild-symbol">🃏</div>
-                            <div class="legend-description">
+                            <div data-i18n="legendWild legendWildText" class="legend-description">
                                 Jokerfeld: Übernimmt mit <span data-probability="wildTrigger"></span> Chance ein
                                 ungeschütztes gegnerisches Feld und wandelt es in dein Symbol um.
                             </div>
                         </div>
                         <div class="legend-item">
                             <div class="legend-symbol cross-symbol">➕</div>
-                            <div class="legend-description">
+                            <div data-i18n="legendCross legendCrossText" class="legend-description">
                                 Kreuzfeld: Setzt das Symbol mit
                                 <span data-probability="directionalTrigger"></span> Chance auf die direkt benachbarten
                                 Felder oben, unten, links und rechts.
@@ -534,7 +640,7 @@
                         </div>
                         <div class="legend-item">
                             <div class="legend-symbol diagonal-symbol">✖️</div>
-                            <div class="legend-description">
+                            <div data-i18n="legendDiagonal legendDiagonalText" class="legend-description">
                                 Diagonalfeld: Setzt das Symbol mit
                                 <span data-probability="directionalTrigger"></span> Chance auf die vier direkt diagonal
                                 benachbarten Felder.
@@ -542,7 +648,7 @@
                         </div>
                         <div class="legend-item">
                             <div class="legend-symbol">⏩</div>
-                            <div class="legend-description">
+                            <div data-i18n="legendShift legendShiftText" class="legend-description">
                                 Shift-Feld: Schiebt mit <span data-probability="shiftTrigger"></span> Chance alle
                                 ungeschützten Symbole der aktuellen Reihe nach rechts zusammen (Schildfelder
                                 blockieren).
@@ -550,7 +656,7 @@
                         </div>
                         <div class="legend-item">
                             <div class="legend-symbol">🪞</div>
-                            <div class="legend-description">
+                            <div data-i18n="legendMirror tutorialMirrorText" class="legend-description">
                                 Spiegelfeld: Kopiert dein gesetztes Symbol mit
                                 <span data-probability="mirrorTrigger"></span> Chance zusätzlich auf das
                                 gegenüberliegende, punktgespiegelte freie Feld.
@@ -558,35 +664,38 @@
                         </div>
                         <div class="legend-item">
                             <div class="legend-symbol corner-symbol">⭐</div>
-                            <div class="legend-description">Eckfeld: Gewährt einen Extrazug.</div>
+                            <div data-i18n="legendCorner" class="legend-description">
+                                Eckfeld: Gewährt einen Extrazug.
+                            </div>
                         </div>
                     </div>
                     <section id="ricochet-demo" class="ricochet-demo" aria-labelledby="ricochet-demo-title">
-                        <h3 id="ricochet-demo-title">Beispiele für alle Felder</h3>
+                        <h3 data-i18n="demos" id="ricochet-demo-title">Beispiele für alle Felder</h3>
                         <div class="ricochet-demo-controls">
                             <select id="demo-type" aria-labelledby="ricochet-demo-title"></select>
-                            <button type="button" id="play-demo">Beispiel abspielen</button>
+                            <button data-i18n="replay" type="button" id="play-demo">Beispiel abspielen</button>
                         </div>
                         <div class="ricochet-demo-stage"><div class="ricochet-demo-grid" aria-hidden="true"></div></div>
                         <p class="ricochet-demo-result" role="status"></p>
-                        <h3>Ricochet: der Rand-Abpraller</h3>
-                        <p>
+                        <h3 data-i18n="ricochet">Ricochet: der Rand-Abpraller</h3>
+                        <p data-i18n="ricochetText">
                             Kreuz und Diagonale können am Rand abprallen. Das Symbol landet zwei Felder vom Start
                             entfernt, wenn das Ziel frei und kein Spezialfeld ist.
                         </p>
                         <div class="ricochet-demo-controls">
-                            <button type="button" data-ricochet-demo="cross">Kreuz zeigen</button>
-                            <button type="button" data-ricochet-demo="diagonal">Diagonal zeigen</button>
+                            <button data-i18n="showCross" type="button" data-ricochet-demo="cross">Kreuz zeigen</button>
+                            <button data-i18n="showDiagonal" type="button" data-ricochet-demo="diagonal">
+                                Diagonal zeigen
+                            </button>
                         </div>
                     </section>
-                    <button class="legend-close">Schließen</button>
+                    <button data-i18n="close" class="legend-close">Schließen</button>
                 </div>
             </dialog>
-            <div id="tsparticles" aria-hidden="true"></div>
+            <div id="particle-layer" aria-hidden="true"></div>
         </div>
 
-        <script src="https://cdn.jsdelivr.net/npm/tsparticles@2.9.3/tsparticles.bundle.min.js"></script>
-        <script src="src/ui/english.js"></script>
+        <script src="src/ui/translations.js"></script>
         <script src="src/ui/language.js"></script>
         <script src="src/core/game-config.js"></script>
         <script src="src/fields/special-field-registry.js"></script>
@@ -613,8 +722,10 @@
         <script src="src/core/turn-controller.js"></script>
         <script src="src/ui/input-controller.js"></script>
         <script src="src/core/score-controller.js"></script>
+        <script src="src/core/round-clock.js"></script>
         <script src="src/core/round-controller.js"></script>
         <script src="src/core/game-controller.js"></script>
+        <script src="src/ui/app-controls.js"></script>
         <script src="src/ui/tutorial-startup.js"></script>
     </body>
 </html>

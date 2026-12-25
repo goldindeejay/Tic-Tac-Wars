@@ -4,14 +4,14 @@
 const TicTacFieldPreview = (() => {
     const { ai, probabilities } = TicTacConfig;
 
-    // Joker und Computer-Tausch wählen unter den ungeschützten Gegnerfeldern gleichverteilt.
-    function randomTarget(board, index, targets, chance, swap) {
+    // Beim Joker dienen die Zweiggewichte als Wahrscheinlichkeiten, beim Tausch entscheidet die Suche.
+    function targetBranches(board, index, targets, chance, swap) {
         if (!targets.length) return [{ board, probability: 1 }];
         const branches = targets.map((target) => {
             const changed = board.slice();
             if (swap) changed[index] = board[target];
             changed[target] = board[index];
-            return { board: changed, probability: chance / targets.length };
+            return { board: changed, target, probability: chance / targets.length };
         });
         if (chance < 1) branches.push({ board, probability: 1 - chance });
         return branches;
@@ -27,11 +27,12 @@ const TicTacFieldPreview = (() => {
         const { boardSize: size, computerSymbol: computer, playerSymbol: human } = settings;
         const board = round.board.slice();
         board[index] = computer;
-        const move = { branches: [{ board, probability: 1 }], bonus: 0, extraTurn: false };
+        const move = { index, branches: [{ board, probability: 1 }], bonus: 0, extraTurn: false };
         const field = TicTacFieldRegistry.findAt(round.specialFields, index);
         if (!field) return move;
         const { shields, extraTurn } = round.activeSpecialEffects;
-        if (field.counterable && shields.some((shield) => shield.owner === human && shield.counterAvailable)) {
+        move.counter = field.counterable && shields.find((shield) => shield.owner === human && shield.counterAvailable);
+        if (move.counter) {
             move.bonus = ai.counterUsedBonus;
             return move;
         }
@@ -46,6 +47,7 @@ const TicTacFieldPreview = (() => {
                 if (move.extraTurn) move.bonus = ai.extraTurnBonus;
                 return move;
             case 'shield':
+                move.shield = true;
                 move.bonus = ai.shieldBonus;
                 return move;
             case 'swap':
@@ -55,7 +57,8 @@ const TicTacFieldPreview = (() => {
                     if (symbol === human && !blocked(i)) targets.push(i);
                 });
                 const swap = field.type === 'swap';
-                move.branches = randomTarget(board, index, targets, swap ? 1 : probabilities.wildTrigger, swap);
+                move.choice = swap && targets.length > 0;
+                move.branches = targetBranches(board, index, targets, swap ? 1 : probabilities.wildTrigger, swap);
                 return move;
             }
             case 'bomb':
@@ -95,5 +98,31 @@ const TicTacFieldPreview = (() => {
         return move;
     }
 
-    return Object.freeze({ preview });
+    // Nur der eigentliche Zug verbraucht sein Feld. Auch nach einer Verschiebung
+    // bleiben überrollte Felder verbraucht. Die Vorschau verändert die Runde nie.
+    function nextState({ round, settings }, move, board) {
+        const { computerSymbol, playerSymbol } = settings;
+        const specialFields = {};
+        for (const [type, indices] of Object.entries(round.specialFields)) {
+            specialFields[type] = indices.filter((i) => i !== move.index && !board[i]);
+        }
+        const shields = round.activeSpecialEffects.shields.map((shield) =>
+            shield === move.counter ? { ...shield, counterAvailable: false } : shield
+        );
+        if (move.shield) shields.push({ owner: computerSymbol, cellIndex: move.index, counterAvailable: true });
+        const next = move.extraTurn
+            ? settings
+            : { ...settings, computerSymbol: playerSymbol, playerSymbol: computerSymbol };
+        return {
+            settings: next,
+            round: {
+                board,
+                specialFields,
+                currentPlayer: next.computerSymbol,
+                activeSpecialEffects: { extraTurn: move.extraTurn, shields }
+            }
+        };
+    }
+
+    return Object.freeze({ preview, nextState });
 })();

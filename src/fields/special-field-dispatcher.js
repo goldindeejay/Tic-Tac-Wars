@@ -8,7 +8,7 @@ const TicTacSpecialFieldDispatcher = (() => {
          * @param {number} index Zuletzt gesetztes Symbol.
          * @param {number|null} [remainingTurnMs=null] Null bedeutet ohne Uhr, 0 bedeutet Zeitablauf.
          */
-        function dispatch(index, remainingTurnMs = null) {
+        function dispatch(index, remainingTurnMs = null, beginSwapSelection) {
             const { round } = gameState;
             round.lastTriggeredIndex = index;
             const field = registry.findAt(round.specialFields, index);
@@ -17,7 +17,7 @@ const TicTacSpecialFieldDispatcher = (() => {
             context.consumeSpecialField(index);
             const counter = field.counterable && handlers.shield.findCounter(gameState);
             if (counter) return handlers.shield.counterWithShield(context, counter);
-            field.activate(handlers, context, index, remainingTurnMs);
+            field.activate(handlers, { ...context, beginSwapSelection }, index, remainingTurnMs);
         }
         return { dispatch };
     }

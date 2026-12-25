@@ -98,8 +98,10 @@ const TicTacGameState = (() => {
             difficulty,
             player1Name:
                 options.player1Name ||
-                (playMode === 'human' ? TicTacLanguage.text('Spieler 1') : TicTacLanguage.text('Spieler')),
-            player2Name: options.player2Name || (playMode === 'human' ? TicTacLanguage.text('Spieler 2') : 'Computer'),
+                (playMode === 'human' ? TicTacLanguage.text('playerOne') : TicTacLanguage.text('player')),
+            player2Name:
+                options.player2Name ||
+                (playMode === 'human' ? TicTacLanguage.text('playerTwo') : TicTacLanguage.text('computerName')),
             specialFieldsEnabled,
             enabledTypes: Object.freeze(enabledTypes),
             comebackEnabled: specialFieldsEnabled && Boolean(options.comebackEnabled),
@@ -134,5 +136,84 @@ const TicTacGameState = (() => {
         return { settings: createSettings(), scores: { player: 0, computer: 0, ties: 0 }, round: createRound() };
     }
 
-    return Object.freeze({ phase, transition, createSettings, createRound, create });
+    /** Prüft die Runde zwischen zwei Eingaben oder nach einer geplanten Aktion. */
+    function validate({ round, settings }, timerActive = false) {
+        const { board, currentPlayer, swap, specialFields, winningCellIndices } = round;
+        const validIndex = (index) => Number.isInteger(index) && index >= 0 && index < board.length;
+        const symbols = ['X', 'O'];
+        const idle = round.phase === phase.MENU || round.phase === phase.STARTING;
+        function check(valid, field) {
+            if (!valid) throw new Error('Invalid game state: ' + field);
+        }
+        check(Object.values(phase).includes(round.phase), 'phase');
+        check(
+            Array.isArray(board) && board.length === (round.phase === phase.MENU ? 0 : settings.boardSize ** 2),
+            'board size'
+        );
+        check(
+            [...board].every((mark) => mark === '' || symbols.includes(mark)),
+            'board symbol'
+        );
+        check(idle ? currentPlayer === '' : symbols.includes(currentPlayer), 'current player');
+        if (round.phase === phase.HUMAN || round.phase === phase.COMPUTER) {
+            check(
+                (round.phase === phase.COMPUTER) ===
+                    (settings.playMode === 'computer' && currentPlayer === settings.computerSymbol),
+                'turn owner'
+            );
+        }
+        const occupied = new Set();
+        for (const { type } of TicTacFieldRegistry.all) {
+            check(Array.isArray(specialFields[type]), type);
+            for (const index of specialFields[type]) {
+                // Zwischen Setzen und Dispatch trägt das auslösende Feld schon ein Symbol.
+                check(
+                    validIndex(index) && !occupied.has(index) && (!board[index] || round.phase === phase.RESOLVING),
+                    type
+                );
+                occupied.add(index);
+            }
+        }
+        for (const { cellIndex, owner, counterAvailable } of round.activeSpecialEffects.shields) {
+            check(
+                validIndex(cellIndex) &&
+                    !occupied.has(cellIndex) &&
+                    symbols.includes(owner) &&
+                    board[cellIndex] === owner &&
+                    typeof counterAvailable === 'boolean',
+                'shield'
+            );
+            occupied.add(cellIndex);
+        }
+        if (round.phase === phase.SWAP) {
+            check(
+                validIndex(swap?.source) && board[swap.source] === currentPlayer && !occupied.has(swap.source),
+                'swap source'
+            );
+            check(
+                Array.isArray(swap.targets) &&
+                    swap.targets.length > 0 &&
+                    new Set(swap.targets).size === swap.targets.length &&
+                    swap.targets.every(
+                        (i) => validIndex(i) && !occupied.has(i) && board[i] && board[i] !== currentPlayer
+                    ),
+                'swap targets'
+            );
+        } else check(swap === null, 'swap outside selection');
+        check(
+            Array.isArray(winningCellIndices) &&
+                (!winningCellIndices.length ||
+                    (round.phase === phase.FINISHED &&
+                        winningCellIndices.length === settings.requiredToWin &&
+                        new Set(winningCellIndices).size === winningCellIndices.length &&
+                        winningCellIndices.every(
+                            (i) => validIndex(i) && board[i] && board[i] === board[winningCellIndices[0]]
+                        ))),
+            'winning cells'
+        );
+        check(!timerActive || (settings.blitzEnabled && [phase.HUMAN, phase.SWAP].includes(round.phase)), 'turn timer');
+        return true;
+    }
+
+    return Object.freeze({ phase, transition, validate, createSettings, createRound, create });
 })();

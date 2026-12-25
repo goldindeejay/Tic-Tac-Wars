@@ -58,7 +58,8 @@ const TicTacInputController = (() => {
             } else if (settings.blitzEnabled) {
                 timer.startTurnTimer(ui.gameContainer, () => {
                     if (!isCurrentTurn()) return;
-                    play(ai.chooseRandomMove(round.board), phase.HUMAN, true);
+                    const index = ai.chooseRandomMove(round.board);
+                    if (index !== -1) play(index, phase.HUMAN, true);
                 });
             }
         }
@@ -74,10 +75,14 @@ const TicTacInputController = (() => {
             transition(round, phase.RESOLVING);
             const computer = expectedPhase === phase.COMPUTER;
             const remaining = timer.pauseTurnTimer();
-            if (timedOut) addMoveLog(TicTacLanguage.text('⚡ Zeit abgelaufen! Zufallszug ausgeführt.'));
+            if (timedOut) addMoveLog(TicTacLanguage.text('autoMove'));
             placeSymbol(index, round.currentPlayer, computer);
             if (computer) dispatch(index);
-            else scheduleRoundTask(() => dispatch(index, timedOut ? 0 : remaining), timings.animationDelay);
+            else
+                scheduleRoundTask(
+                    () => dispatch(index, timedOut ? 0 : remaining, beginSwapSelection),
+                    timings.animationDelay
+                );
         }
 
         /**
@@ -93,7 +98,7 @@ const TicTacInputController = (() => {
             round.swap = selection;
             const timeout = () => {
                 if (gameState.round.swap !== selection) return;
-                addMoveLog(TicTacLanguage.text('⚡ Zeit abgelaufen! Tauschziel automatisch gewählt.'));
+                addMoveLog(TicTacLanguage.text('autoSwap'));
                 selectSwapTarget(targets[Math.floor(Math.random() * targets.length)]);
             };
             if (remaining !== null) {
@@ -108,10 +113,8 @@ const TicTacInputController = (() => {
         function selectSwapTarget(index) {
             if (!gameState.round.swap.targets.includes(index)) {
                 ui.statusText.textContent = board.getShield(gameState, index)
-                    ? TicTacLanguage.text('Dieses Feld ist durch ein Schild geschützt und kann nicht getauscht werden!')
-                    : TicTacLanguage.text(
-                          'Bitte wähle ein markiertes Gegnerfeld zum Tauschen (oder klicke auf „Tausch abbrechen“)!'
-                      );
+                    ? TicTacLanguage.text('protectedTarget')
+                    : TicTacLanguage.text('chooseTarget');
                 return;
             }
             resolveSwap(index);
@@ -119,6 +122,7 @@ const TicTacInputController = (() => {
 
         function resolveSwap(target) {
             const { round } = gameState;
+            if (round.phase !== phase.SWAP || !round.swap) return;
             const { source } = round.swap;
             transition(round, phase.RESOLVING);
             round.swap = null;

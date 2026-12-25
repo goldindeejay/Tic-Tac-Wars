@@ -5,13 +5,10 @@
 const TicTacTournamentTimer = (() => {
     let seriesTarget = 1; // 1 = Einzelspiel, 2 = Best of 3, 3 = Best of 5
     let blitzEnabled = false;
-    let refreshIntervalId = null;
-    let turnTimeoutId = null;
-    let deadlineMs = null;
     const { turnDuration, timerRefresh } = TicTacConfig.timings;
     const { timerWarningFraction, timerCriticalFraction } = TicTacConfig.ui;
     const blitzLabel = () =>
-        `⚡ Blitz (${turnDuration / 1000}s): ${blitzEnabled ? TicTacLanguage.text('AN') : TicTacLanguage.text('AUS')}`;
+        `⚡ Blitz (${turnDuration / 1000}s): ${blitzEnabled ? TicTacLanguage.text('on') : TicTacLanguage.text('off')}`;
 
     function injectMenuOptions(onReset) {
         const difficultySection = document.querySelector('.difficulty-container');
@@ -21,11 +18,11 @@ const TicTacTournamentTimer = (() => {
         tournamentSection.id = 'tournament-mode-section';
         tournamentSection.className = 'mode-section';
         tournamentSection.innerHTML = `
-            <div class="mode-title">Turnier & Tempo</div>
+            <div class="mode-title" data-i18n="series">Turnier & Tempo</div>
             <div class="difficulty-buttons" id="series-buttons">
-                <button type="button" class="difficulty-button series-btn active" data-target="1">Einzelspiel</button>
-                <button type="button" class="difficulty-button series-btn" data-target="2">Best of 3 🏆</button>
-                <button type="button" class="difficulty-button series-btn" data-target="3">Best of 5 🏆</button>
+                <button type="button" class="difficulty-button series-btn active" data-target="1" data-i18n="single">Einzelspiel</button>
+                <button type="button" class="difficulty-button series-btn" data-target="2" data-i18n="bestThree">Best of 3 🏆</button>
+                <button type="button" class="difficulty-button series-btn" data-target="3" data-i18n="bestFive">Best of 5 🏆</button>
                 <button type="button" class="difficulty-button" id="blitz-mode-btn">${blitzLabel()}</button>
             </div>
         `;
@@ -33,70 +30,82 @@ const TicTacTournamentTimer = (() => {
         difficultySection.insertAdjacentElement('afterend', tournamentSection);
 
         tournamentSection.querySelectorAll('.series-btn').forEach((btn) => {
+            btn.setAttribute('aria-pressed', String(btn.classList.contains('active')));
             btn.addEventListener('click', () => {
-                tournamentSection.querySelectorAll('.series-btn').forEach((b) => b.classList.remove('active'));
+                tournamentSection.querySelectorAll('.series-btn').forEach((b) => {
+                    b.classList.remove('active');
+                    b.setAttribute('aria-pressed', 'false');
+                });
                 btn.classList.add('active');
+                btn.setAttribute('aria-pressed', 'true');
                 seriesTarget = parseInt(btn.dataset.target, 10) || 1;
                 if (typeof onReset === 'function') onReset();
             });
         });
 
         const blitzButton = document.getElementById('blitz-mode-btn');
+        blitzButton.setAttribute('aria-pressed', 'false');
         blitzButton.addEventListener('click', () => {
             blitzEnabled = !blitzEnabled;
             blitzButton.classList.toggle('active', blitzEnabled);
+            blitzButton.setAttribute('aria-pressed', String(blitzEnabled));
             blitzButton.textContent = blitzLabel();
         });
     }
 
-    function stopTurnTimer() {
-        clearInterval(refreshIntervalId);
-        clearTimeout(turnTimeoutId);
-        refreshIntervalId = turnTimeoutId = deadlineMs = null;
-        const bar = document.getElementById('blitz-timer-wrap');
-        if (bar) bar.style.visibility = 'hidden';
-    }
-
-    function pauseTurnTimer() {
-        const remainingMs = deadlineMs === null ? null : Math.max(0, deadlineMs - performance.now());
-        stopTurnTimer();
-        return remainingMs;
-    }
-
-    function startTurnTimer(gameContainer, onTimeout, remainingTurnMs = turnDuration) {
-        stopTurnTimer();
-        if (!gameContainer) return;
-
-        let timerContainer = document.getElementById('blitz-timer-wrap');
-        if (!timerContainer) {
-            timerContainer = document.createElement('div');
-            timerContainer.id = 'blitz-timer-wrap';
-            timerContainer.innerHTML = '<div id="blitz-timer-fill"></div>';
-            const board = gameContainer.querySelector('.game-board');
-            if (board) board.insertAdjacentElement('beforebegin', timerContainer);
+    function createTurnTimer(clock) {
+        let countdown = null;
+        let refresh = null;
+        function stopTurnTimer() {
+            refresh?.cancel();
+            countdown?.cancel();
+            refresh = countdown = null;
+            const bar = document.getElementById('blitz-timer-wrap');
+            if (bar) bar.style.visibility = 'hidden';
         }
-        timerContainer.style.visibility = 'visible';
-        const fill = document.getElementById('blitz-timer-fill');
-        deadlineMs = performance.now() + remainingTurnMs;
-        const render = () => {
-            const remainingMs = Math.max(0, deadlineMs - performance.now());
-            if (fill) {
-                // Die Zielwahl setzt denselben Zug fort. 3 von 10 Sekunden entsprechen 30 %.
-                fill.style.width = (remainingMs / turnDuration) * 100 + '%';
-                fill.style.background =
-                    remainingMs <= turnDuration * timerCriticalFraction
-                        ? '#e63946'
-                        : remainingMs <= turnDuration * timerWarningFraction
-                          ? '#ff9900'
-                          : '#4caf50';
-            }
-        };
-        render();
-        refreshIntervalId = setInterval(render, timerRefresh);
-        turnTimeoutId = setTimeout(() => {
+
+        function pauseTurnTimer() {
+            const remainingMs = countdown?.remaining() ?? null;
             stopTurnTimer();
-            onTimeout?.();
-        }, remainingTurnMs);
+            return remainingMs;
+        }
+
+        function startTurnTimer(gameContainer, onTimeout, remainingTurnMs = turnDuration) {
+            stopTurnTimer();
+            if (!gameContainer) return;
+
+            let timerContainer = document.getElementById('blitz-timer-wrap');
+            if (!timerContainer) {
+                timerContainer = document.createElement('div');
+                timerContainer.id = 'blitz-timer-wrap';
+                timerContainer.innerHTML = '<div id="blitz-timer-fill"></div>';
+                const board = gameContainer.querySelector('.game-board');
+                if (board) board.insertAdjacentElement('beforebegin', timerContainer);
+            }
+            timerContainer.style.visibility = 'visible';
+            const fill = document.getElementById('blitz-timer-fill');
+            countdown = clock.schedule(() => {
+                stopTurnTimer();
+                onTimeout?.();
+            }, remainingTurnMs);
+            const render = () => {
+                const remainingMs = countdown.remaining();
+                if (fill) {
+                    // Die Zielwahl setzt denselben Zug fort. 3 von 10 Sekunden entsprechen 30 %.
+                    fill.style.width = (remainingMs / turnDuration) * 100 + '%';
+                    fill.style.background =
+                        remainingMs <= turnDuration * timerCriticalFraction
+                            ? '#e63946'
+                            : remainingMs <= turnDuration * timerWarningFraction
+                              ? '#ff9900'
+                              : '#4caf50';
+                }
+                if (remainingMs > timerRefresh) refresh = clock.schedule(render, timerRefresh);
+            };
+            render();
+        }
+
+        return { startTurnTimer, stopTurnTimer, pauseTurnTimer, isActive: () => countdown !== null };
     }
 
     function checkSeriesWinner(gameState, statusElement) {
@@ -108,7 +117,7 @@ const TicTacTournamentTimer = (() => {
             const champion =
                 playerOneWins >= seriesTarget ? gameState.settings.player1Name : gameState.settings.player2Name;
             if (statusElement)
-                statusElement.textContent = TicTacLanguage.text`🏆 TURNIERSIEGER: ${champion} (${playerOneWins} : ${playerTwoWins})!`;
+                statusElement.textContent = TicTacLanguage.text('seriesWinner', champion, playerOneWins, playerTwoWins);
             if (typeof createConfettiEffect === 'function') createConfettiEffect();
             gameState.scores.player = 0;
             gameState.scores.computer = 0;
@@ -121,16 +130,22 @@ const TicTacTournamentTimer = (() => {
     function resetOptions() {
         seriesTarget = 1;
         blitzEnabled = false;
-        stopTurnTimer();
         document.getElementById('blitz-timer-wrap')?.remove();
         const tournamentSection = document.getElementById('tournament-mode-section');
         if (tournamentSection) {
-            tournamentSection.querySelectorAll('.series-btn').forEach((b) => b.classList.remove('active'));
+            tournamentSection.querySelectorAll('.series-btn').forEach((b) => {
+                b.classList.remove('active');
+                b.setAttribute('aria-pressed', 'false');
+            });
             const first = tournamentSection.querySelector('.series-btn[data-target="1"]');
-            if (first) first.classList.add('active');
+            if (first) {
+                first.classList.add('active');
+                first.setAttribute('aria-pressed', 'true');
+            }
             const blitzButton = document.getElementById('blitz-mode-btn');
             if (blitzButton) {
                 blitzButton.classList.remove('active');
+                blitzButton.setAttribute('aria-pressed', String(blitzEnabled));
                 blitzButton.textContent = blitzLabel();
             }
         }
@@ -140,9 +155,7 @@ const TicTacTournamentTimer = (() => {
         injectMenuOptions,
         readOptions: () => ({ seriesTarget, blitzEnabled }),
         resetOptions,
-        startTurnTimer,
-        stopTurnTimer,
-        pauseTurnTimer,
+        createTurnTimer,
         checkSeriesWinner
     };
 })();

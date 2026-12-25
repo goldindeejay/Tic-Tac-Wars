@@ -29,10 +29,10 @@ const TicTacSpecialFieldActions = (() => {
         const cell = ui.cellContainer.children[index];
 
         if (Math.random() > probabilities.bombTrigger) {
-            ui.statusText.textContent = TicTacLanguage.text`Blindgänger! Die Bombe hat nicht gezündet (${TicTacConfig.chanceLabel('bombTrigger')} Chance).`;
+            ui.statusText.textContent = TicTacLanguage.text('bombFailed', TicTacConfig.chanceLabel('bombTrigger'));
             ui.statusText.classList.add('updated');
             context.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), timings.statusPulseDelay);
-            showSpecialEffectIndicator('bomb', TicTacLanguage.text('Blindgänger! Bombe nicht gezündet.'));
+            showSpecialEffectIndicator('bomb', TicTacLanguage.text('dud'));
             return finishFailedEffect(context, timings.dudIndicatorDelay);
         }
 
@@ -42,11 +42,11 @@ const TicTacSpecialFieldActions = (() => {
         context.particles.explosion(rect.left + rect.width / 2, rect.top + rect.height / 2);
 
         const neighbors = getNeighborIndices(index);
-        ui.statusText.textContent = TicTacLanguage.text('Bombenfeld aktiviert! Benachbarte Felder werden zerstört.');
+        ui.statusText.textContent = TicTacLanguage.text('bombActivated');
         ui.statusText.classList.add('updated');
         context.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), timings.statusPulseDelay);
 
-        showSpecialEffectIndicator('bomb', TicTacLanguage.text('Bombenfeld aktiviert!'));
+        showSpecialEffectIndicator('bomb', TicTacLanguage.text('bombLog'));
         context.playSound('bomb');
 
         context.scheduleRoundTask(() => {
@@ -108,12 +108,8 @@ const TicTacSpecialFieldActions = (() => {
         }
 
         if (candidates.length > 0 && Math.random() > probabilities.wildTrigger) {
-            ui.statusText.textContent = TicTacLanguage.text`Joker-Energie schwach! Keine Übernahme ausgelöst (${TicTacConfig.chanceLabel('wildTrigger')} Chance).`;
-            showSpecialEffectIndicator(
-                'wild',
-                TicTacLanguage.text('Joker ohne Übernahme!'),
-                timings.longIndicatorDelay
-            );
+            ui.statusText.textContent = TicTacLanguage.text('wildFailed', TicTacConfig.chanceLabel('wildTrigger'));
+            showSpecialEffectIndicator('wild', TicTacLanguage.text('wildMiss'), timings.longIndicatorDelay);
         } else if (candidates.length > 0) {
             const targetIndex = candidates.at(Math.floor(Math.random() * candidates.length));
             gameState.round.board[targetIndex] = owner;
@@ -130,18 +126,12 @@ const TicTacSpecialFieldActions = (() => {
                 );
                 context.scheduleRoundTask(() => targetCell.classList.remove('wild-active'), timings.longIndicatorDelay);
             }
-            ui.statusText.textContent = TicTacLanguage.text`Übernahme-Joker! Ein gegnerisches Feld (${opponent} → ${owner}) wurde übernommen!`;
-            showSpecialEffectIndicator(
-                'wild',
-                TicTacLanguage.text('Übernahme-Joker: Gegnerfeld bekehrt!'),
-                timings.longIndicatorDelay
-            );
+            ui.statusText.textContent = TicTacLanguage.text('wildCapture', opponent, owner);
+            showSpecialEffectIndicator('wild', TicTacLanguage.text('wildLog'), timings.longIndicatorDelay);
             context.playSound('wild');
         } else {
-            ui.statusText.textContent = TicTacLanguage.text(
-                'Jokerfeld besetzt! (Kein ungeschütztes Gegnerfeld zur Übernahme frei.)'
-            );
-            showSpecialEffectIndicator('wild', TicTacLanguage.text('Jokerfeld besetzt!'), timings.longIndicatorDelay);
+            ui.statusText.textContent = TicTacLanguage.text('wildUnavailable');
+            showSpecialEffectIndicator('wild', TicTacLanguage.text('wildClaimed'), timings.longIndicatorDelay);
         }
 
         ui.statusText.classList.add('updated');
@@ -165,14 +155,13 @@ const TicTacSpecialFieldActions = (() => {
             scheduleRoundTask
         } = context;
         if (!isValidCellIndex(gameState, index)) return;
-        const label = type === 'cross' ? TicTacLanguage.text('Kreuzfeld') : TicTacLanguage.text('Diagonalfeld');
+        const label = type === 'cross' ? TicTacLanguage.text('cross') : TicTacLanguage.text('diagonal');
         if (Math.random() > probabilities.directionalTrigger) {
             ui.statusText.textContent =
-                label +
-                TicTacLanguage.text` überladen! Ausbreitung fehlgeschlagen (${TicTacConfig.chanceLabel('directionalTrigger')} Chance).`;
+                label + TicTacLanguage.text('directionFailed', TicTacConfig.chanceLabel('directionalTrigger'));
             ui.statusText.classList.add('updated');
             scheduleRoundTask(() => ui.statusText.classList.remove('updated'), timings.statusPulseDelay);
-            showSpecialEffectIndicator(type, label + TicTacLanguage.text(' nicht ausgelöst!'));
+            showSpecialEffectIndicator(type, label + TicTacLanguage.text('missed'));
             return finishFailedEffect(context, timings.dudIndicatorDelay);
         }
 
@@ -188,8 +177,8 @@ const TicTacSpecialFieldActions = (() => {
         );
         const bounces = targets.filter((target) => target.bounce).length;
         const motion = !fieldAnimations.reduced();
-        const detail = bounces ? ' · ' + bounces + TicTacLanguage.text(' Abpraller') : '';
-        const status = label + TicTacLanguage.text(' aktiviert!') + detail;
+        const detail = bounces ? ' · ' + bounces + TicTacLanguage.text('bounces') : '';
+        const status = label + TicTacLanguage.text('activated') + detail;
         cell.classList.add(type + '-active');
         fieldAnimations.pulse(cell, type, scheduleRoundTask);
         ui.statusText.textContent = status;
@@ -250,10 +239,10 @@ const TicTacSpecialFieldActions = (() => {
         if (!isValidCellIndex(gameState, index)) return;
 
         if (Math.random() > probabilities.shiftTrigger) {
-            ui.statusText.textContent = TicTacLanguage.text`Shift-Feld überladen! Verschiebung fehlgeschlagen (${TicTacConfig.chanceLabel('shiftTrigger')} Chance).`;
+            ui.statusText.textContent = TicTacLanguage.text('shiftFailed', TicTacConfig.chanceLabel('shiftTrigger'));
             ui.statusText.classList.add('updated');
             context.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), timings.statusPulseDelay);
-            showSpecialEffectIndicator('shift', TicTacLanguage.text('Shift-Feld nicht ausgelöst!'));
+            showSpecialEffectIndicator('shift', TicTacLanguage.text('shiftMiss'));
             return finishFailedEffect(context, timings.dudIndicatorDelay);
         }
 
@@ -290,15 +279,13 @@ const TicTacSpecialFieldActions = (() => {
         });
 
         ui.statusText.textContent = anyMoved
-            ? TicTacLanguage.text`Shift-Feld aktiviert! Reihe ${row + 1} wurde nach rechts zusammengeschoben.`
-            : TicTacLanguage.text`Shift-Feld aktiviert, aber Reihe ${row + 1} war bereits blockiert!`;
+            ? TicTacLanguage.text('shiftRow', row + 1)
+            : TicTacLanguage.text('shiftBlocked', row + 1);
         ui.statusText.classList.add('updated');
         context.scheduleRoundTask(() => ui.statusText.classList.remove('updated'), timings.statusPulseDelay);
         showSpecialEffectIndicator(
             'shift',
-            anyMoved
-                ? TicTacLanguage.text`Shift: Reihe ${row + 1} verschoben!`
-                : TicTacLanguage.text`Shift: Reihe ${row + 1} blockiert!`
+            anyMoved ? TicTacLanguage.text('shiftedRow', row + 1) : TicTacLanguage.text('blockedRow', row + 1)
         );
         context.playSound('special');
 
@@ -322,8 +309,8 @@ const TicTacSpecialFieldActions = (() => {
         if (!isValidCellIndex(gameState, index)) return;
 
         if (Math.random() > probabilities.mirrorTrigger) {
-            ui.statusText.textContent = TicTacLanguage.text`Spiegelfeld blind! Keine Spiegelung ausgelöst (${TicTacConfig.chanceLabel('mirrorTrigger')} Chance).`;
-            showSpecialEffectIndicator('mirror', TicTacLanguage.text('Spiegelfeld nicht ausgelöst!'));
+            ui.statusText.textContent = TicTacLanguage.text('mirrorFailed', TicTacConfig.chanceLabel('mirrorTrigger'));
+            showSpecialEffectIndicator('mirror', TicTacLanguage.text('mirrorMiss'));
             return finishFailedEffect(context, timings.shortIndicatorDelay);
         }
 
@@ -356,13 +343,13 @@ const TicTacSpecialFieldActions = (() => {
 
         const boardSize = gameState.settings.boardSize;
         ui.statusText.textContent = copied
-            ? TicTacLanguage.text`Spiegelfeld aktiviert! Symbol auf (Z${Math.floor(target / boardSize) + 1}/S${(target % boardSize) + 1}) gespiegelt.`
-            : TicTacLanguage.text('Spiegelfeld aktiviert, aber Zielfeld war bereits blockiert!');
+            ? TicTacLanguage.text('mirrorCopy', Math.floor(target / boardSize) + 1, (target % boardSize) + 1)
+            : TicTacLanguage.text('mirrorBlocked');
         showSpecialEffectIndicator(
             'mirror',
             copied
-                ? TicTacLanguage.text`Spiegelfeld → Z${Math.floor(target / boardSize) + 1}/S${(target % boardSize) + 1}`
-                : TicTacLanguage.text('Spiegelziel blockiert!')
+                ? TicTacLanguage.text('mirrorLog', Math.floor(target / boardSize) + 1, (target % boardSize) + 1)
+                : TicTacLanguage.text('mirrorOccupied')
         );
         context.playSound('special');
         context.scheduleRoundTask(() => {

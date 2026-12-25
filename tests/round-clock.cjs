@@ -3,6 +3,7 @@ module.exports = function installRoundClock(browserWindow) {
     const pending = new Map();
     let now = 0;
     let nextId = 0;
+    browserWindow.performance = { now: () => now };
     browserWindow.setTimeout = (callback, delay = 0) => {
         const id = ++nextId;
         pending.set(id, { callback, at: now + delay });

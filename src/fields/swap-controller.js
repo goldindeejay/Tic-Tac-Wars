@@ -25,20 +25,18 @@ const TicTacSwapController = (() => {
         if (!targets.length) {
             if (computer || !gameState.round.board.some((symbol, i) => i !== source && symbol))
                 return advanceToNextTurn();
-            ui.statusText.textContent = TicTacLanguage.text(
-                'Tauschfeld aktiviert, aber kein ungeschütztes Gegnerfeld verfügbar!'
-            );
-            context.showSpecialEffectIndicator('swap', TicTacLanguage.text('Kein Gegnerfeld zum Tauschen frei!'));
+            ui.statusText.textContent = TicTacLanguage.text('swapUnavailable');
+            context.showSpecialEffectIndicator('swap', TicTacLanguage.text('noTarget'));
             return scheduleRoundTask(() => finishSwap(context), timings.effectIndicatorDelay);
         }
         if (computer) {
-            const target = targets[Math.floor(Math.random() * targets.length)];
+            const target = context.chooseSwapTarget(gameState, source, targets);
             return scheduleRoundTask(() => performSwap(context, source, target), timings.animationDelay);
         }
         for (const index of targets) ui.cellContainer.children[index].classList.add('swap-target');
         animateCell(context, source);
-        showStatus(context, TicTacLanguage.text('Tauschfeld aktiviert! Wähle ein markiertes Gegnerfeld zum Tauschen.'));
-        context.showSpecialEffectIndicator('swap', TicTacLanguage.text('Wähle ein Gegnerfeld zum Tauschen!'));
+        showStatus(context, TicTacLanguage.text('swapPrompt'));
+        context.showSpecialEffectIndicator('swap', TicTacLanguage.text('swapTarget'));
         context.playSound('special');
         const button = createCancelButton(ui);
         context.refreshCellLabels();
@@ -62,7 +60,7 @@ const TicTacSwapController = (() => {
     function createCancelButton(ui) {
         const button = document.createElement('button');
         button.id = 'cancel-swap-btn';
-        button.textContent = TicTacLanguage.text('❌ Tausch abbrechen');
+        button.textContent = TicTacLanguage.text('cancel');
         button.type = 'button';
         const anchor = ui.gameContainer.querySelector('.game-board') || ui.statusText;
         anchor.insertAdjacentElement('afterend', button);
@@ -103,10 +101,10 @@ const TicTacSwapController = (() => {
             cell.classList.toggle('o-symbol', board[index] === 'O');
             animateCell(context, index);
         }
-        showStatus(context, TicTacLanguage.text('Symbole getauscht!'));
+        showStatus(context, TicTacLanguage.text('swapped'));
         const position = (index) =>
-            TicTacLanguage.text`Z${Math.floor(index / boardSize) + 1}/S${(index % boardSize) + 1}`;
-        showSpecialEffectIndicator('swap', TicTacLanguage.text`Tausch: (${position(source)} ↔ ${position(target)})`);
+            TicTacLanguage.text('coordinates', Math.floor(index / boardSize) + 1, (index % boardSize) + 1);
+        showSpecialEffectIndicator('swap', TicTacLanguage.text('swapLog', position(source), position(target)));
         scheduleRoundTask(() => {
             for (const index of [source, target]) ui.cellContainer.children[index].classList.remove('swap-active');
             finishSwap(context);

@@ -6,12 +6,14 @@ const TicTacAudioStats = (() => {
     const STATS_KEY = 'tictacwars_lifetime_stats_v1';
     const AUDIO_PREF_KEY = 'tictacwars_audio_prefs_v1';
     let audioContext = null;
-    const audioPreferences = { muted: false, volume: 0.35, theme: 'retro' };
+    const tracks = Object.freeze({ classic: 'Arcade', neon: 'Neon', lagoon: 'Lagoon' });
+    const audioPreferences = { track: 'classic', muted: false, volume: 0.35, theme: 'retro' };
 
     try {
         const saved = JSON.parse(localStorage.getItem(AUDIO_PREF_KEY));
         if (Number.isFinite(saved?.volume) && saved.volume >= 0 && saved.volume <= 1)
             audioPreferences.volume = saved.volume;
+        if (Object.hasOwn(tracks, saved?.track)) audioPreferences.track = saved.track;
         if (typeof saved?.muted === 'boolean') audioPreferences.muted = saved.muted;
         if (['retro', 'scifi', 'soft'].includes(saved?.theme)) audioPreferences.theme = saved.theme;
     } catch {
@@ -21,7 +23,24 @@ const TicTacAudioStats = (() => {
     let stats = { wins: 0, losses: 0, ties: 0, streak: 0, bestStreak: 0 };
     try {
         const savedStats = JSON.parse(localStorage.getItem(STATS_KEY));
-        if (savedStats && typeof savedStats === 'object') stats = Object.assign(stats, savedStats);
+        if (savedStats && typeof savedStats === 'object' && !Array.isArray(savedStats)) {
+            for (const key of Object.keys(stats)) {
+                const value = savedStats[key];
+                if (Number.isSafeInteger(value) && value >= 0 && value < Number.MAX_SAFE_INTEGER) stats[key] = value;
+            }
+            stats.streak = Math.min(stats.streak, stats.wins);
+            stats.bestStreak = Math.min(stats.wins, Math.max(stats.streak, stats.bestStreak));
+            if (Array.isArray(savedStats.history))
+                stats.history = savedStats.history
+                    .filter((entry) =>
+                        typeof entry === 'string'
+                            ? /^(🏆 Sieg|💀 Niederlage|🤝 Remis) \(.{1,20}\)$/.test(entry)
+                            : ['win', 'lose', 'tie'].includes(entry?.outcome) &&
+                              typeof entry.timeLabel === 'string' &&
+                              entry.timeLabel.length <= 20
+                    )
+                    .slice(0, TicTacConfig.ui.matchHistoryLimit);
+        }
     } catch {
         // Bei unlesbaren Daten beginnt die Statistik mit null Punkten.
     }
@@ -147,14 +166,7 @@ const TicTacAudioStats = (() => {
     }
 
     function resetStats() {
-        if (
-            !confirm(
-                TicTacLanguage.text(
-                    'Möchtest du deine dauerhafte Gesamtbilanz und Siegesserie wirklich auf 0 zurücksetzen?'
-                )
-            )
-        )
-            return;
+        if (!confirm(TicTacLanguage.text('resetStats'))) return;
         stats = { wins: 0, losses: 0, ties: 0, streak: 0, bestStreak: 0, history: [] };
         saveStats();
         renderStatsBanner();
@@ -164,9 +176,13 @@ const TicTacAudioStats = (() => {
         // Auch das ursprüngliche deutschsprachige Speicherformat weiterhin anzeigen.
         if (typeof entry === 'string') {
             const legacy = /^(🏆 Sieg|💀 Niederlage|🤝 Remis) (.*)$/.exec(entry);
-            return legacy ? TicTacLanguage.text(legacy[1]) + ' ' + legacy[2] : entry;
+            return legacy
+                ? TicTacLanguage.text({ '🏆 Sieg': 'win', '💀 Niederlage': 'loss', '🤝 Remis': 'draw' }[legacy[1]]) +
+                      ' ' +
+                      legacy[2]
+                : entry;
         }
-        const label = { win: '🏆 Sieg', lose: '💀 Niederlage', tie: '🤝 Remis' }[entry?.outcome];
+        const label = { win: 'win', lose: 'loss', tie: 'draw' }[entry?.outcome];
         return label ? TicTacLanguage.text(label) + ' (' + entry.timeLabel + ')' : '';
     }
 
@@ -180,11 +196,18 @@ const TicTacAudioStats = (() => {
             banner.className = 'lifetime-stats';
             scoresElement.insertAdjacentElement('afterend', banner);
         }
-        banner.textContent = TicTacLanguage.text`Gesamtbilanz: ${stats.wins} Siege | ${stats.losses} Niederlagen | ${stats.ties} Remis • Serie: ${stats.streak} (Rekord: ${stats.bestStreak}) `;
+        banner.textContent = TicTacLanguage.text(
+            'stats',
+            stats.wins,
+            stats.losses,
+            stats.ties,
+            stats.streak,
+            stats.bestStreak
+        );
         const resetStatsButton = document.createElement('button');
         resetStatsButton.type = 'button';
         resetStatsButton.id = 'reset-lifetime-stats-btn';
-        resetStatsButton.textContent = TicTacLanguage.text('Zurücksetzen');
+        resetStatsButton.textContent = TicTacLanguage.text('reset');
         resetStatsButton.onclick = resetStats;
         banner.appendChild(resetStatsButton);
 
@@ -197,7 +220,10 @@ const TicTacAudioStats = (() => {
         const recentMatches = Array.isArray(stats.history) ? stats.history : [];
         historyElement.textContent =
             recentMatches.length > 0
-                ? TicTacLanguage.text`Letzte Partien: ${recentMatches.slice(0, TicTacConfig.ui.matchHistoryLimit).map(describeMatch).join(' • ')}`
+                ? TicTacLanguage.text(
+                      'history',
+                      recentMatches.slice(0, TicTacConfig.ui.matchHistoryLimit).map(describeMatch).join(' • ')
+                  )
                 : '';
     }
 
@@ -206,15 +232,48 @@ const TicTacAudioStats = (() => {
         button.type = 'button';
         button.id = 'music-toggle';
         button.textContent = '♫';
-        button.title = TicTacLanguage.text('Musik');
+        button.title = TicTacLanguage.text('music');
         button.setAttribute('aria-label', button.title);
         button.setAttribute('aria-pressed', 'false');
-        button.disabled = !(window.AudioContext || window.webkitAudioContext);
+        const selector = document.createElement('select');
+        selector.id = 'music-track';
+        selector.setAttribute('aria-label', TicTacLanguage.text('musicTrack'));
+        for (const [id, title] of Object.entries(tracks)) {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = title;
+            option.selected = id === audioPreferences.track;
+            selector.appendChild(option);
+        }
+        let player = null;
+        selector.onchange = () => {
+            player?.pause();
+            player = null;
+            track?.stop();
+            track = null;
+            audioPreferences.track = selector.value;
+            saveAudioPreferences();
+            sync();
+        };
+
         let enabled = false;
         let track = null;
         function sync() {
             const audible = enabled && !document.hidden && !audioPreferences.muted && audioPreferences.volume > 0;
-            if (audible) {
+            if (audioPreferences.track !== 'classic') {
+                if (audible) {
+                    player ??= new Audio('assets/audio/' + audioPreferences.track + '.mp3');
+                    const active = player;
+                    active.loop = true;
+                    active.volume = audioPreferences.volume;
+                    if (active.paused)
+                        active.play().catch((error) => {
+                            if (active !== player || error.name === 'AbortError') return;
+                            enabled = false;
+                            sync();
+                        });
+                } else player?.pause();
+            } else if (audible) {
                 const context = ensureAudio();
                 if (!context) {
                     enabled = false;
@@ -234,7 +293,7 @@ const TicTacAudioStats = (() => {
             sync();
         };
         document.addEventListener('visibilitychange', sync);
-        return { button, sync };
+        return { button, selector, sync };
     }
 
     function initAudioControls() {
@@ -246,7 +305,7 @@ const TicTacAudioStats = (() => {
         const muteButton = document.createElement('button');
         muteButton.type = 'button';
         muteButton.textContent = audioPreferences.muted ? '🔇' : '🔊';
-        muteButton.title = TicTacLanguage.text('Ton an/aus');
+        muteButton.title = TicTacLanguage.text('mute');
 
         muteButton.setAttribute('aria-label', muteButton.title);
         muteButton.setAttribute('aria-pressed', String(audioPreferences.muted));
@@ -256,14 +315,14 @@ const TicTacAudioStats = (() => {
         volumeSlider.max = '1';
         volumeSlider.step = '0.05';
         volumeSlider.value = String(audioPreferences.volume);
-        volumeSlider.title = TicTacLanguage.text('Lautstärke');
+        volumeSlider.title = TicTacLanguage.text('volume');
 
         const themeSelector = document.createElement('select');
-        themeSelector.title = TicTacLanguage.text('Klangwelt wählen');
+        themeSelector.title = TicTacLanguage.text('soundTheme');
         [
             ['retro', '8-Bit'],
             ['scifi', 'Sci-Fi'],
-            ['soft', TicTacLanguage.text('Dezent')]
+            ['soft', TicTacLanguage.text('soft')]
         ].forEach(([themeValue, label]) => {
             const option = document.createElement('option');
             option.value = themeValue;
@@ -293,7 +352,9 @@ const TicTacAudioStats = (() => {
             playSound('place');
         };
 
-        bar.append(muteButton, volumeSlider, music.button, themeSelector);
+        volumeSlider.setAttribute('aria-label', volumeSlider.title);
+        themeSelector.setAttribute('aria-label', themeSelector.title);
+        bar.append(muteButton, volumeSlider, themeSelector, music.button, music.selector);
         (document.querySelector('.container') || document.body).appendChild(bar);
         renderStatsBanner();
     }

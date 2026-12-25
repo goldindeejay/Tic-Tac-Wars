@@ -18,6 +18,7 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint
+      - run: npm run check:offline
       - name: Syntax check
         run: |
           shopt -s globstar
@@ -41,10 +42,11 @@ jobs:
         with:
           node-version: '24'
       - run: npm run benchmark
+      - run: npm run balance
       - uses: actions/upload-artifact@v4
         with:
           name: benchmarks
-          path: benchmarks/results.json
+          path: benchmarks/*.json
           if-no-files-found: error
 
   browser-smoke:
@@ -65,3 +67,24 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Browser smoke tests
         run: npm run test:browser -- ${{ matrix.browser }}
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Release v')
+    needs: [test, benchmark, browser-smoke]
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm run package
+      - name: Publish the tested commit and standalone ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          test "$(git log -1 --format=%s)" = "Release $version"
+          gh release create "$version" "dist/tic-tac-wars-$version.zip" --target "$GITHUB_SHA" --title "Tic-Tac-Wars $version" --notes-file "docs/releases/$version.md"

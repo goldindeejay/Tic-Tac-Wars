@@ -9,7 +9,9 @@
     position: relative;
 }
 
-#tsparticles {
+#particle-layer {
+    overflow: hidden;
+    contain: strict;
     position: fixed;
     inset: 0;
     width: 100%;
@@ -142,6 +144,12 @@
     flex-wrap: wrap;
 }
 
+.restart-button,
+.menu-button,
+.play-button {
+    color: var(--color-panel);
+    font-weight: bold;
+}
 .restart-button {
     background-color: var(--color-success);
 }
@@ -213,4 +221,8 @@
     width: 100%;
     background: var(--color-success);
     transition: width 0.2s linear;
+}
+
+#particle-layer i {
+    position: absolute;
 }

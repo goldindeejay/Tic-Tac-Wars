@@ -13,6 +13,9 @@ execFileSync(
     [
         '--test',
         '--experimental-test-coverage',
+        '--test-coverage-lines=80',
+        '--test-coverage-branches=75',
+        '--test-coverage-functions=78',
         '--test-coverage-include=src/**/*.js',
         '--test-reporter=spec',
         '--test-reporter-destination=stdout',

@@ -12,6 +12,21 @@
     position: relative;
 }
 
+.cell[class*='-field']::before {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font-size: clamp(1.2rem, 4.6vw, 1.8rem);
+    filter: drop-shadow(0 1px 3px #0006);
+    pointer-events: none;
+}
+.cell.cross-field::before,
+.cell.diagonal-field::before,
+.cell.bomb-field::before {
+    filter: brightness(1.6) drop-shadow(0 1px 3px #0006);
+}
+
 .field-symbol {
     position: absolute;
     top: 5px;
@@ -23,65 +38,30 @@
 
 .cell.bomb-field::before {
     content: '💣';
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 1rem;
-    opacity: 0.7;
 }
 
 .cell.shield-field::before {
     content: '🛡️';
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 1rem;
-    opacity: 0.7;
 }
 
 .cell.swap-field::before {
     content: '🔄';
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 1rem;
-    opacity: 0.7;
 }
 
 .cell.wild-field::before {
     content: '🃏';
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 1rem;
-    opacity: 0.7;
 }
 
 .cell.cross-field::before {
     content: '➕';
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 1rem;
-    opacity: 0.7;
 }
 
 .cell.diagonal-field::before {
     content: '✖️';
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 1rem;
-    opacity: 0.7;
 }
 
 .cell.shift-field::before {
     content: '⏩';
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 1rem;
-    opacity: 0.7;
 }
 .cell.shift-active {
     background-color: var(--color-shift);
@@ -93,11 +73,6 @@
 
 .cell.corner-field::before {
     content: '⭐';
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 1rem;
-    opacity: 0.7;
 }
 
 /* Aktivierte Spezialfelder */
@@ -230,11 +205,6 @@
 
 .cell.mirror-field::before {
     content: '🪞';
-    position: absolute;
-    top: 5px;
-    left: 5px;
-    font-size: 1rem;
-    opacity: 0.75;
 }
 .cell.mirror-active {
     background-color: var(--color-mirror);
